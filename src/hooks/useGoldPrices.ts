@@ -32,7 +32,8 @@ async function fetchUSDtoEGP(): Promise<number> {
 
 export interface GoldPrices {
   perGram: Record<GoldKarat, number>;
-  lastUpdated: string;
+  lastUpdatedDate: string;
+  lastUpdatedTime: string;
   currency: string;
 }
 
@@ -53,9 +54,11 @@ export function useGoldPrices() {
         "18K": Math.round(pricePerGram24K * KARAT_PURITY["18K"]),
       };
 
+      const now = new Date();
       return {
         perGram,
-        lastUpdated: new Date().toLocaleDateString("ar-EG"),
+        lastUpdatedDate: now.toLocaleDateString("ar-EG"),
+        lastUpdatedTime: now.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' }),
         currency: "ج.م",
       };
     },

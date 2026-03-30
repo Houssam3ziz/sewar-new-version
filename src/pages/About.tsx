@@ -157,9 +157,9 @@ export default function AboutPage() {
 
           <div className="grid md:grid-cols-3 gap-6">
             {[
-              { icon: Phone, title: "اتصل بنا", value: "+966 50 000 0000", dir: "ltr" as const },
-              { icon: Mail, title: "البريد الإلكتروني", value: "info@sewar.sa" },
-              { icon: MapPin, title: "موقعنا", value: "الرياض، المملكة العربية السعودية" },
+              { icon: Phone, title: "اتصل بنا", value: "+20 100 000 0000", dir: "ltr" as const },
+              { icon: Mail, title: "البريد الإلكتروني", value: "info@sewar.eg" },
+              { icon: MapPin, title: "موقعنا", value: "القاهرة، مصر" },
             ].map((item, i) => (
               <motion.div
                 key={i}

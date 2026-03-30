@@ -66,7 +66,7 @@ export default function ContactSection() {
                   <label className="text-sm font-medium text-foreground/80 font-body px-1">رقم الهاتف</label>
                   <input
                     type="tel"
-                    placeholder="+20 XXXXXXXXXX"
+                    placeholder="+20 1XX XXX XXXX"
                     dir="ltr"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -121,8 +121,8 @@ export default function ContactSection() {
                 </div>
                 <div className="space-y-1 pt-1">
                   <h4 className="font-heading text-xl text-foreground">اتصل بنا</h4>
-                  <p className="text-muted-foreground font-body text-sm transition-colors group-hover:text-foreground" dir="ltr">+966 50 000 0000</p>
-                  <p className="text-muted-foreground font-body text-sm transition-colors group-hover:text-foreground" dir="ltr">+966 55 000 0000</p>
+                  <p className="text-muted-foreground font-body text-sm transition-colors group-hover:text-foreground" dir="ltr">+20 100 000 0000</p>
+                  <p className="text-muted-foreground font-body text-sm transition-colors group-hover:text-foreground" dir="ltr">+20 120 000 0000</p>
                 </div>
               </div>
 
@@ -132,7 +132,7 @@ export default function ContactSection() {
                 </div>
                 <div className="space-y-1 pt-1">
                   <h4 className="font-heading text-xl text-foreground">البريد الإلكتروني</h4>
-                  <p className="text-muted-foreground font-body text-sm transition-colors group-hover:text-foreground">info@sewar.sa</p>
+                  <p className="text-muted-foreground font-body text-sm transition-colors group-hover:text-foreground">info@sewar.eg</p>
                 </div>
               </div>
 
@@ -143,7 +143,7 @@ export default function ContactSection() {
                 <div className="space-y-1 pt-1">
                   <h4 className="font-heading text-xl text-foreground">معرضنا</h4>
                   <p className="text-muted-foreground font-body text-sm leading-relaxed transition-colors group-hover:text-foreground">
-                    الرياض، العليا<br />المملكة العربية السعودية
+                    القاهرة، التجمع الخامس<br />مصر
                   </p>
                 </div>
               </div>
@@ -153,7 +153,7 @@ export default function ContactSection() {
               <div className="absolute inset-0 bg-gold/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-10 mix-blend-overlay"></div>
               <iframe
                 title="موقع المتجر"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d463876.0131542164!2d46.54!3d24.71!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e2f03890d489399%3A0xba974d1c98e79fd5!2sRiyadh!5e0!3m2!1sen!2ssa!4v1"
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d110502.60385586036!2d31.18842384375!3d30.0594838!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14583fa60b21beeb%3A0x79dfb29652962b3b!2sCairo%2C%20Cairo%20Governorate!5e0!3m2!1sen!2seg!4v1"
                 className="w-full h-full grayscale-[20%] group-hover:grayscale-0 transition-all duration-500"
                 loading="lazy"
               />

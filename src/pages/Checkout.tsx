@@ -82,38 +82,72 @@ export default function CheckoutPage() {
       <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-primary/5 blur-[150px] rounded-full pointer-events-none -translate-y-1/2"></div>
 
       <div className="container mx-auto max-w-6xl relative z-10">
-        <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6 border-b border-border/50 pb-8">
-          <div>
-            <Link to="/products" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-4 group">
-              <ArrowRight className="w-4 h-4 rotate-180 group-hover:translate-x-1 transition-transform" />
-              <span>العودة للمنتجات</span>
-            </Link>
-            <h1 className="font-heading text-4xl md:text-5xl text-foreground mt-2">
-              إتمام <span className="gold-text">الطلب</span>
-            </h1>
-          </div>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground bg-white/30 backdrop-blur-sm p-3 rounded-2xl border border-white/50">
-            <div className="flex items-center gap-1.5 border-l border-border pl-4">
-              <Lock className="w-4 h-4 text-primary" />
-              <span>دفع آمن</span>
-            </div>
-            <div className="flex items-center gap-1.5 border-l border-border pl-4">
-              <ShieldCheck className="w-4 h-4 text-primary" />
+        <div className="flex flex-col items-center text-center mb-16 space-y-6">
+          <Link to="/products" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors group">
+            <ArrowRight className="w-4 h-4 rotate-180 group-hover:translate-x-1 transition-transform" />
+            <span>العودة للمنتجات</span>
+          </Link>
+          <h1 className="font-heading text-4xl md:text-6xl text-foreground">
+            إتمام <span className="gold-text">الطلب</span>
+          </h1>
+          <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-gold" />
               <span>ضمان سِوَار</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Truck className="w-4 h-4 text-primary" />
-              <span>شحن مؤمّن</span>
+            <div className="w-px h-4 bg-border/50"></div>
+            <div className="flex items-center gap-2">
+              <Truck className="w-5 h-5 text-gold" />
+              <span>توصيل مؤمّن بالكامل</span>
             </div>
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-12 gap-12">
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          {/* Order Summary Side */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            className="lg:col-span-5 lg:order-2"
+          >
+            <div className="bg-white rounded-3xl lg:rounded-[2rem] border border-border shadow-xl overflow-hidden sticky top-32">
+              <div className="bg-muted/50 p-4 md:p-6 border-b border-border">
+                <h3 className="font-heading text-lg md:text-xl">ملخص الطلب</h3>
+              </div>
+              <div className="p-4 md:p-6 space-y-5 max-h-[400px] overflow-y-auto">
+                {items.map((item) => (
+                  <div key={item.product.id} className="flex gap-3 md:gap-4">
+                    <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden border border-border bg-muted flex-shrink-0">
+                      <img src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="flex-1 min-w-0 flex flex-col justify-center">
+                      <h4 className="font-medium text-foreground leading-tight text-xs md:text-sm mb-1 truncate">{item.product.name}</h4>
+                      <p className="text-[10px] text-muted-foreground">{item.quantity} × {(getProductPrice(item.product, goldPrices?.perGram)).toLocaleString("ar-EG")} ج.م</p>
+                    </div>
+                    <div className="flex items-center font-bold text-xs md:text-sm whitespace-nowrap">
+                      {(getProductPrice(item.product, goldPrices?.perGram) * item.quantity).toLocaleString("ar-EG")} ج.م
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <div className="p-6 md:p-8 bg-gold/[0.03] border-t border-border">
+                <div className="flex justify-between items-end">
+                  <div>
+                    <p className="text-[10px] md:text-xs text-muted-foreground font-medium mb-1">المبلغ الإجمالي المستحق</p>
+                    <p className="text-2xl md:text-4xl font-heading text-primary font-bold">{total.toLocaleString("ar-EG")} ج.م</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
           {/* Order Form */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-7"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="lg:col-span-7 lg:order-1"
           >
             <form onSubmit={handleSubmit} className="space-y-8">
               <div className="bg-card/50 backdrop-blur-sm p-8 rounded-3xl border border-border shadow-sm">
@@ -173,61 +207,6 @@ export default function CheckoutPage() {
                 تأكيد وإرسال الطلب
               </button>
             </form>
-          </motion.div>
-
-          {/* Order Summary Side */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="lg:col-span-5"
-          >
-            <div className="bg-white rounded-3xl border border-border shadow-xl overflow-hidden sticky top-32">
-              <div className="bg-muted/50 p-6 border-b border-border">
-                <h3 className="font-heading text-xl">ملخص الطلب</h3>
-              </div>
-              <div className="p-6 space-y-6 max-h-[400px] overflow-y-auto scrollbar-none">
-                {items.map((item) => (
-                  <div key={item.product.id} className="flex gap-4">
-                    <div className="w-20 h-20 rounded-xl overflow-hidden border border-border bg-muted flex-shrink-0">
-                      <img src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 flex flex-col justify-center">
-                      <h4 className="font-medium text-foreground leading-tight mb-1">{item.product.name}</h4>
-                      <p className="text-xs text-muted-foreground mb-2">عيار {item.product.karat.replace('K', '')} | {item.product.weight} جرام</p>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-bold">{item.quantity} × {(getProductPrice(item.product, goldPrices?.perGram)).toLocaleString("ar-EG")} ج.م</span>
-                        <span className="text-primary font-bold">{(getProductPrice(item.product, goldPrices?.perGram) * item.quantity).toLocaleString("ar-EG")} ج.م</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              
-              <div className="p-6 bg-muted/20 space-y-4 border-t border-border">
-                <div className="flex justify-between text-muted-foreground">
-                  <span>المجموع الفرعي</span>
-                  <span>{total.toLocaleString("ar-EG")} ج.م</span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>التوصيل</span>
-                  <span className="text-green font-medium">مجاني</span>
-                </div>
-                <div className="border-t border-border/50 pt-4 flex justify-between items-end">
-                  <div>
-                    <p className="text-sm text-muted-foreground font-medium mb-1">المبلغ الإجمالي</p>
-                    <p className="text-3xl font-heading text-primary font-bold">{total.toLocaleString("ar-EG")} ج.م</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 bg-primary/5 space-y-3">
-                <div className="flex items-center gap-2 text-xs text-primary font-medium">
-                  <CreditCard className="w-4 h-4" />
-                  <span>طريقة الدفع: نقداً عند الاستلام</span>
-                </div>
-              </div>
-            </div>
           </motion.div>
         </div>
       </div>

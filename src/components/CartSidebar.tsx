@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { X, Plus, Minus, Trash2 } from "lucide-react";
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCartStore } from "@/store/cartStore";
 import { getProductPrice } from "@/data/products";
@@ -10,6 +10,7 @@ export default function CartSidebar() {
   const { data: prices } = useGoldPrices();
 
   const total = items.reduce((s, i) => s + getProductPrice(i.product, prices?.perGram) * i.quantity, 0);
+  const itemCount = items.reduce((s, i) => s + i.quantity, 0);
 
   return (
     <AnimatePresence>
@@ -19,74 +20,139 @@ export default function CartSidebar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-brown/40 z-50"
+            className="fixed inset-0 bg-brown/60 backdrop-blur-sm z-[100]"
             onClick={() => setCartOpen(false)}
           />
           <motion.aside
-            initial={{ x: "-100%" }}
+            initial={{ x: "100%" }}
             animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-full w-full max-w-md bg-background z-50 shadow-2xl flex flex-col"
+            exit={{ x: "100%" }}
+            transition={{ type: "tween", duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed top-0 right-0 h-full w-full max-w-[400px] bg-background z-[101] shadow-[-10px_0_40px_rgba(0,0,0,0.1)] flex flex-col border-r border-gold/10"
           >
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <h2 className="font-heading text-xl text-foreground">سلة التسوق</h2>
-              <button onClick={() => setCartOpen(false)} className="p-1 text-muted-foreground hover:text-foreground">
-                <X className="w-5 h-5" />
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-border/50">
+              <div className="flex items-center gap-3">
+                <div className="bg-gold/10 p-2 rounded-lg">
+                  <ShoppingBag className="w-5 h-5 text-gold" />
+                </div>
+                <div>
+                  <h2 className="font-heading text-xl text-foreground">سلة التسوق</h2>
+                  <p className="text-xs text-muted-foreground font-body">{itemCount} قطعة</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setCartOpen(false)} 
+                className="p-2 rounded-full hover:bg-muted transition-colors group"
+              >
+                <X className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
               </button>
             </div>
 
-            {items.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                السلة فارغة
-              </div>
-            ) : (
-              <>
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-5">
+              {items.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center space-y-4 opacity-60">
+                  <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center">
+                    <ShoppingBag className="w-10 h-10 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="font-heading text-lg">سلة التسوق فارغة</p>
+                    <p className="text-sm font-body max-w-[200px]">ابدأ بإضافة بعض المجوهرات الرائعة إلى سلة التسوق الخاصة بك.</p>
+                  </div>
+                  <button 
+                    onClick={() => setCartOpen(false)}
+                    className="text-gold font-bold text-sm flex items-center gap-2 hover:gap-3 transition-all"
+                  >
+                    <span>تصفح المنتجات</span>
+                    <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
                   {items.map((item) => {
                     const price = getProductPrice(item.product, prices?.perGram);
                     return (
-                      <div key={item.product.id} className="flex gap-3 bg-card rounded-lg p-3 border border-border">
-                        <img
-                          src={item.product.image}
-                          alt={item.product.name}
-                          className="w-20 h-20 rounded-md object-cover"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-medium text-foreground text-sm truncate">{item.product.name}</h4>
-                          <p className="text-xs text-muted-foreground">{item.product.weight} جرام • {item.product.karat}</p>
-                          <p className="text-sm font-bold text-primary mt-1">{(price * item.quantity).toLocaleString("ar-EG")} ج.م</p>
-                          <div className="flex items-center gap-2 mt-2">
-                            <button onClick={() => updateQuantity(item.product.id, item.quantity - 1)} className="p-1 rounded bg-muted hover:bg-border">
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="text-sm font-bold w-6 text-center">{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.product.id, item.quantity + 1)} className="p-1 rounded bg-muted hover:bg-border">
-                              <Plus className="w-3 h-3" />
-                            </button>
-                            <button onClick={() => removeItem(item.product.id)} className="p-1 rounded text-destructive hover:bg-destructive/10 mr-auto">
-                              <Trash2 className="w-3 h-3" />
-                            </button>
+                      <motion.div 
+                        layout
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        key={item.product.id} 
+                        className="flex gap-4 bg-white rounded-2xl p-3 shadow-sm border border-gold/5 group relative"
+                      >
+                        <div className="w-24 h-24 rounded-xl overflow-hidden bg-muted flex-shrink-0 border border-border/50">
+                          <img
+                            src={item.product.image}
+                            alt={item.product.name}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0 flex flex-col justify-between py-1">
+                          <div>
+                            <h4 className="font-heading text-sm md:text-base text-foreground leading-tight">{item.product.name}</h4>
+                            <p className="text-[10px] md:text-xs text-muted-foreground mt-1 font-body">
+                              {item.product.weight} جرام • {item.product.karat}
+                            </p>
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm md:text-base font-bold gold-text">
+                              {(price * item.quantity).toLocaleString("ar-EG")} <span className="text-[10px] opacity-70">ج.م</span>
+                            </p>
+                            
+                            <div className="flex items-center bg-muted/50 rounded-full p-1 border border-border/30">
+                              <button 
+                                onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                                className="w-6 h-6 flex items-center justify-center rounded-full bg-white shadow-sm hover:text-gold transition-colors"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="w-8 text-center text-xs font-bold font-body">{item.quantity}</span>
+                              <button 
+                                onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                                className="w-6 h-6 flex items-center justify-center rounded-full bg-white shadow-sm hover:text-gold transition-colors"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                        
+                        <button 
+                          onClick={() => removeItem(item.product.id)}
+                          className="absolute -top-2 -left-2 w-7 h-7 bg-white text-destructive rounded-full shadow-md border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </motion.div>
                     );
                   })}
                 </div>
-                <div className="p-4 border-t border-border space-y-3">
-                  <div className="flex justify-between font-heading text-lg">
-                    <span>المجموع</span>
-                    <span className="text-primary font-bold">{total.toLocaleString("ar-EG")} ج.م</span>
+              )}
+            </div>
+
+            {/* Footer */}
+            {items.length > 0 && (
+              <div className="p-6 border-t border-border/50 bg-muted/30 space-y-4">
+                <div className="space-y-2">
+                  <div className="flex justify-between font-heading text-lg pt-2">
+                    <span>الإجمالي المستحق</span>
+                    <span className="gold-text font-bold text-2xl">{total.toLocaleString("ar-EG")} ج.م</span>
                   </div>
-                  <Link
-                    to="/checkout"
-                    onClick={() => setCartOpen(false)}
-                    className="block text-center gold-gradient text-cream py-3 rounded-lg font-bold hover:opacity-90 transition-opacity"
-                  >
-                    إتمام الطلب
-                  </Link>
                 </div>
-              </>
+                
+                <Link
+                  to="/checkout"
+                  onClick={() => setCartOpen(false)}
+                  className="block w-full text-center gold-gradient text-white py-4 rounded-xl font-bold text-lg shadow-[0_10px_30px_rgba(212,175,55,0.3)] hover:shadow-[0_15px_40px_rgba(212,175,55,0.4)] hover:-translate-y-0.5 transition-all duration-300"
+                >
+                  إتمام الطلب
+                </Link>
+                
+                <p className="text-[10px] text-center text-muted-foreground font-body">
+                  تطبق الشروط والأحكام • توصيل آمن ومؤمن بالكامل
+                </p>
+              </div>
             )}
           </motion.aside>
         </>

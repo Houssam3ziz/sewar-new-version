@@ -6,7 +6,7 @@ export default function BestSellers() {
   const bestSellers = products.filter((p) => p.isBestSeller);
 
   return (
-    <section className="py-20 px-4 bg-muted">
+    <section id="best-sellers" className="py-20 px-4 bg-muted">
       <div className="container mx-auto">
         <motion.h2
           initial={{ opacity: 0, y: 20 }}

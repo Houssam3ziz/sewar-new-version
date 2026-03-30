@@ -51,19 +51,19 @@ export default function Footer() {
                 <div className="w-10 h-10 rounded-full bg-cream/5 flex items-center justify-center group-hover:bg-gold/20 group-hover:shadow-[0_0_15px_rgba(212,175,55,0.3)] transition-all duration-300 shrink-0">
                   <Phone size={18} className="text-gold" />
                 </div>
-                <span dir="ltr" className="group-hover:text-cream transition-colors">+966 50 000 0000</span>
+                <span dir="ltr" className="group-hover:text-cream transition-colors">+20 100 000 0000</span>
               </li>
               <li className="flex items-center gap-4 text-cream/80 group">
                 <div className="w-10 h-10 rounded-full bg-cream/5 flex items-center justify-center group-hover:bg-gold/20 group-hover:shadow-[0_0_15px_rgba(212,175,55,0.3)] transition-all duration-300 shrink-0">
                   <Mail size={18} className="text-gold" />
                 </div>
-                <span className="group-hover:text-cream transition-colors">info@sewar.sa</span>
+                <span className="group-hover:text-cream transition-colors">info@sewar.eg</span>
               </li>
               <li className="flex items-start gap-4 text-cream/80 group">
                 <div className="w-10 h-10 rounded-full bg-cream/5 flex items-center justify-center shrink-0 group-hover:bg-gold/20 group-hover:shadow-[0_0_15px_rgba(212,175,55,0.3)] transition-all duration-300 mt-0.5">
                   <MapPin size={18} className="text-gold" />
                 </div>
-                <span className="leading-relaxed group-hover:text-cream transition-colors mt-2">الرياض، المملكة العربية السعودية</span>
+                <span className="leading-relaxed group-hover:text-cream transition-colors mt-2">القاهرة، مصر</span>
               </li>
             </ul>
           </div>
@@ -71,12 +71,8 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-10 pt-6 border-t border-cream/10 flex flex-col md:flex-row items-center justify-between text-sm text-cream/50 font-body gap-4 md:gap-0">
+        <div className="mt-10 pt-6 border-t border-cream/10 flex items-center justify-center text-sm text-cream/50 font-body">
           <p>© {new Date().getFullYear()} سِوَار — جميع الحقوق محفوظة.</p>
-          <div className="flex gap-6">
-            <Link to="#" className="hover:text-gold transition-colors">سياسة الخصوصية</Link>
-            <Link to="#" className="hover:text-gold transition-colors">الشروط والأحكام</Link>
-          </div>
         </div>
       </div>
     </footer>

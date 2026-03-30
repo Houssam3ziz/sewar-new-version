@@ -9,7 +9,7 @@ export default function HeroSection() {
   const { data: prices, isLoading } = useGoldPrices();
 
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-32 pb-16">
       <img
         src={heroBg}
         alt="مجوهرات سوار الذهبية"
@@ -26,7 +26,7 @@ export default function HeroSection() {
           transition={{ duration: 0.8 }}
           className="mb-4 flex justify-center"
         >
-          <img src={logoImg} alt="سِوار" className="h-28 md:h-40 w-auto" />
+          <img src={logoImg} alt="سِوار" className="h-28 md:h-48 w-auto" />
         </motion.div>
         <motion.p
           initial={{ opacity: 0, y: 20 }}

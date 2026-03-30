@@ -36,8 +36,10 @@ export default function ProductsPage() {
   const FilterButton = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
     <button
       onClick={onClick}
-      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-        active ? "gold-gradient text-cream" : "bg-card border border-border text-foreground hover:border-primary/40"
+      className={`px-5 py-1.5 rounded-full text-sm font-medium font-body transition-all duration-300 ${
+        active 
+          ? "gold-gradient text-white shadow-[0_4px_15px_rgba(212,175,55,0.25)] border-transparent" 
+          : "bg-white/80 border border-gold/20 text-foreground/80 hover:border-gold/50 hover:bg-gold/5 hover:text-gold"
       }`}
     >
       {children}
@@ -45,40 +47,71 @@ export default function ProductsPage() {
   );
 
   return (
-    <div className="pt-24 pb-20 px-4 min-h-screen">
-      <div className="container mx-auto">
+    <div className="pt-24 pb-20 px-4 min-h-screen bg-background relative">
+      {/* Optional decorative background artifact to add a luxurious feel */}
+      <div className="absolute top-0 right-0 w-full h-[500px] bg-gold/5 blur-[120px] rounded-full pointer-events-none -translate-y-1/2"></div>
+      
+      <div className="container mx-auto relative z-10">
         <motion.h1
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          className="font-heading text-4xl md:text-5xl text-center mb-12 text-foreground"
+          className="font-heading text-4xl md:text-5xl lg:text-6xl text-center mb-16 text-foreground tracking-tight"
         >
           جميع <span className="gold-text">المنتجات</span>
         </motion.h1>
 
-        <div className="flex flex-wrap gap-3 mb-6 justify-center">
-          <FilterButton active={selectedCategory === "all"} onClick={() => setSelectedCategory("all")}>الكل</FilterButton>
-          {categories.map((c) => (
-            <FilterButton key={c.nameEn} active={selectedCategory === c.name} onClick={() => setSelectedCategory(c.name)}>
-              {c.name}
-            </FilterButton>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap gap-3 mb-8 justify-center">
-          <FilterButton active={selectedKarat === "all"} onClick={() => setSelectedKarat("all")}>جميع العيارات</FilterButton>
-          {(["24K", "21K", "18K"] as GoldKarat[]).map((k) => (
-            <FilterButton key={k} active={selectedKarat === k} onClick={() => setSelectedKarat(k)}>{k}</FilterButton>
-          ))}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="px-4 py-2 rounded-lg text-sm border border-border bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+        <div className="flex flex-col items-center gap-4 mb-12">
+          {/* Main Categories Pills */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="flex flex-wrap gap-2 justify-center bg-white/30 p-1.5 md:p-2 rounded-[2rem] border border-gold/10 shadow-sm backdrop-blur-md"
           >
-            <option value="default">ترتيب افتراضي</option>
-            <option value="price-asc">السعر: الأقل أولاً</option>
-            <option value="price-desc">السعر: الأعلى أولاً</option>
-            <option value="popular">الأكثر شعبية</option>
-          </select>
+            <FilterButton active={selectedCategory === "all"} onClick={() => setSelectedCategory("all")}>الكل</FilterButton>
+            {categories.map((c) => (
+              <FilterButton key={c.nameEn} active={selectedCategory === c.name} onClick={() => setSelectedCategory(c.name)}>
+                {c.name}
+              </FilterButton>
+            ))}
+          </motion.div>
+
+          {/* Secondary Filters: Karats and Sort */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="flex flex-wrap items-center gap-3 justify-center w-full max-w-4xl"
+          >
+            <div className="flex flex-wrap items-center gap-1.5 bg-white/30 p-1.5 md:p-2 rounded-[2rem] border border-gold/10 shadow-sm backdrop-blur-md flex-1 md:flex-none justify-center">
+              <FilterButton active={selectedKarat === "all"} onClick={() => setSelectedKarat("all")}>جميع العيارات</FilterButton>
+              {(["24K", "21K", "18K"] as GoldKarat[]).map((k) => (
+                <FilterButton key={k} active={selectedKarat === k} onClick={() => setSelectedKarat(k)}>
+                  <span dir="ltr">{k}</span>
+                </FilterButton>
+              ))}
+            </div>
+
+            {/* Custom Select Dropdown */}
+            <div className="relative group w-full sm:w-auto min-w-[200px]">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="w-full appearance-none px-5 py-2.5 rounded-full text-sm font-medium font-body border border-gold/20 bg-white shadow-sm text-foreground focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/50 transition-all cursor-pointer hover:border-gold/50"
+                dir="rtl"
+              >
+                <option value="default">ترتيب افتراضي</option>
+                <option value="price-asc">السعر: الأقل أولاً</option>
+                <option value="price-desc">السعر: الأعلى أولاً</option>
+                <option value="popular">الأكثر شعبية</option>
+              </select>
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-gold/60 group-hover:text-gold transition-colors">
+                <svg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          </motion.div>
         </div>
 
         {filtered.length === 0 ? (

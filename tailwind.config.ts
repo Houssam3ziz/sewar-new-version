@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -14,8 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        heading: ['"Playfair Display"', 'serif'],
-        body: ['"Cairo"', 'sans-serif'],
+        heading: ['"Playfair Display"', '"Amiri"', 'serif'],
+        body: ['"Outfit"', '"Tajawal"', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -102,5 +103,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;

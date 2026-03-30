@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowRight, ShoppingBag, ShieldCheck, Truck, RefreshCcw, ZoomIn } from "lucide-react";
+import { ArrowRight, ShoppingBag, ShieldCheck, Truck, RefreshCcw, ZoomIn, Heart } from "lucide-react";
 import { products, getProductPrice } from "@/data/products";
 import { useCartStore } from "@/store/cartStore";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
+import { useFavoritesStore } from "@/store/favoritesStore";
 import { motion, AnimatePresence } from "framer-motion";
 import NotFound from "./NotFound";
 
@@ -17,6 +18,8 @@ export default function ProductDetails() {
   const [lensPos, setLensPos] = useState({ x: 0, y: 0 });
   const imgRef = useRef<HTMLDivElement>(null);
   const addItem = useCartStore((s) => s.addItem);
+  const { toggleFavorite, itemIds } = useFavoritesStore();
+  const isFavorite = itemIds.includes(product?.id || "");
   const { data: prices } = useGoldPrices();
 
   useEffect(() => {
@@ -160,13 +163,25 @@ export default function ProductDetails() {
               </div>
             </div>
 
-            <button
-              onClick={() => addItem(product)}
-              className="w-full gold-gradient text-cream py-4 rounded-xl flex items-center justify-center gap-3 hover:opacity-90 transition-all font-heading text-lg shadow-lg hover:shadow-xl hover:-translate-y-1"
-            >
-              <ShoppingBag className="w-6 h-6" />
-              أضف إلى السلة
-            </button>
+            <div className="flex gap-4">
+              <button
+                onClick={() => addItem(product)}
+                className="flex-1 gold-gradient text-cream py-4 rounded-xl flex items-center justify-center gap-3 hover:opacity-90 transition-all font-heading text-lg shadow-lg hover:shadow-xl hover:-translate-y-1"
+              >
+                <ShoppingBag className="w-6 h-6" />
+                أضف إلى السلة
+              </button>
+              <button
+                onClick={() => toggleFavorite(product.id)}
+                className={`w-14 h-14 md:w-16 md:h-16 rounded-xl flex items-center justify-center transition-all border-2 shrink-0 ${
+                  isFavorite 
+                    ? "bg-primary/10 border-primary text-primary" 
+                    : "bg-card border-border text-muted-foreground hover:border-primary/50"
+                }`}
+              >
+                <Heart className={`w-5 h-5 md:w-6 md:h-6 ${isFavorite ? "fill-primary" : ""}`} />
+              </button>
+            </div>
             
             <div className="pt-8 border-t border-border grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-muted-foreground">
               <div className="flex flex-col items-center gap-3 text-center p-4 hover:bg-card rounded-xl transition-colors">

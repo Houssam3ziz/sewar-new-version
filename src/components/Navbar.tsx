@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ShoppingBag, Menu, X } from "lucide-react";
+import { ShoppingBag, Menu, X, Heart } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
+import { useFavoritesStore } from "@/store/favoritesStore";
 import { motion, AnimatePresence } from "framer-motion";
 import logo from "@/assets/logo-nav.png";
 
@@ -15,7 +16,9 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const { items, toggleCart } = useCartStore();
+  const { itemIds } = useFavoritesStore();
   const itemCount = items.reduce((s, i) => s + i.quantity, 0);
+  const favoriteCount = itemIds.length;
 
   return (
     <nav className="fixed top-0 right-0 left-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
@@ -39,6 +42,14 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-4">
+          <Link to="/favorites" className="relative p-2 text-foreground/70 hover:text-primary transition-colors">
+            <Heart className={`w-5 h-5 ${favoriteCount > 0 ? "fill-primary text-primary" : ""}`} />
+            {favoriteCount > 0 && (
+              <span className="absolute -top-0.5 -left-0.5 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-bold">
+                {favoriteCount}
+              </span>
+            )}
+          </Link>
           <button onClick={toggleCart} className="relative p-2 text-foreground/70 hover:text-primary transition-colors">
             <ShoppingBag className="w-5 h-5" />
             {itemCount > 0 && (

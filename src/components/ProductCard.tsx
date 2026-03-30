@@ -1,10 +1,11 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, Heart } from "lucide-react";
 import type { Product } from "@/data/products";
 import { getProductPrice } from "@/data/products";
 import { useCartStore } from "@/store/cartStore";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
+import { useFavoritesStore } from "@/store/favoritesStore";
 
 interface Props {
   product: Product;
@@ -13,6 +14,8 @@ interface Props {
 
 export default function ProductCard({ product, index = 0 }: Props) {
   const addItem = useCartStore((s) => s.addItem);
+  const { toggleFavorite, itemIds } = useFavoritesStore();
+  const isFavorite = itemIds.includes(product.id);
   const { data: prices } = useGoldPrices();
   const price = getProductPrice(product, prices?.perGram);
 
@@ -36,6 +39,21 @@ export default function ProductCard({ product, index = 0 }: Props) {
         <span className="absolute top-3 right-3 bg-primary/90 text-primary-foreground text-xs px-2 py-1 rounded">
           {product.karat}
         </span>
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFavorite(product.id);
+          }}
+          className={`absolute top-3 left-3 p-2 rounded-full backdrop-blur-md border transition-all ${
+            isFavorite 
+              ? "bg-primary border-primary text-primary-foreground scale-110 shadow-lg" 
+              : "bg-white/40 border-white/40 text-background hover:bg-white/60 hover:scale-110"
+          }`}
+          aria-label={isFavorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
+        >
+          <Heart className={`w-4 h-4 ${isFavorite ? "fill-current" : ""}`} />
+        </button>
       </Link>
 
       <div className="p-4 space-y-2">

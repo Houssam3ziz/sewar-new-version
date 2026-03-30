@@ -17,7 +17,7 @@ export default function Footer() {
               <img src={logo} alt="سِوَار" className="h-20 w-auto hover:opacity-90 transition-opacity drop-shadow-sm" loading="lazy" />
             </Link>
             <p className="text-cream/70 text-sm leading-relaxed max-w-sm font-body">
-              وجهتك المثالية لأرقى المجوهرات الذهبية. نقدم تشكيلة فاخرة من الخواتم والقلائد والأساور والأقراط التي تعكس أصالة الماضي وإشراقة الحاضر.
+              وجهتك المثالية لأرقى المجوهرات الذهبية. نقدم تشكيلة فاخرة من الخواتم والقلائد والأساور والأقراط التي تجمع بين رقي التصميم وإشراقة الحاضر.
             </p>
           </div>
 

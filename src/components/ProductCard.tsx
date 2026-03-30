@@ -1,0 +1,61 @@
+import { motion } from "framer-motion";
+import { ShoppingBag } from "lucide-react";
+import type { Product } from "@/data/products";
+import { getProductPrice } from "@/data/products";
+import { useCartStore } from "@/store/cartStore";
+import { useGoldPrices } from "@/hooks/useGoldPrices";
+
+interface Props {
+  product: Product;
+  index?: number;
+}
+
+export default function ProductCard({ product, index = 0 }: Props) {
+  const addItem = useCartStore((s) => s.addItem);
+  const { data: prices } = useGoldPrices();
+  const price = getProductPrice(product, prices?.perGram);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5, delay: index * 0.1 }}
+      className="group bg-card rounded-lg overflow-hidden border border-border hover:border-primary/40 transition-all duration-300 hover:shadow-lg"
+    >
+      <div className="relative aspect-square overflow-hidden">
+        <img
+          src={product.image}
+          alt={product.name}
+          loading="lazy"
+          width={400}
+          height={400}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        />
+        <span className="absolute top-3 right-3 bg-primary/90 text-primary-foreground text-xs px-2 py-1 rounded">
+          {product.karat}
+        </span>
+      </div>
+
+      <div className="p-4 space-y-2">
+        <h3 className="font-heading text-foreground text-lg leading-tight">{product.name}</h3>
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>{product.weight} جرام</span>
+          <span>{product.category}</span>
+        </div>
+        <div className="flex items-center justify-between pt-2">
+          <span className="font-heading text-xl text-primary font-bold">
+            {price.toLocaleString("ar-EG")} ج.م
+          </span>
+          <button
+            onClick={() => addItem(product)}
+            className="gold-gradient p-2 rounded-lg text-cream hover:opacity-90 transition-opacity"
+            aria-label="أضف إلى السلة"
+          >
+            <ShoppingBag className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

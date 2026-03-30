@@ -1,0 +1,65 @@
+import { useQuery } from "@tanstack/react-query";
+import type { GoldKarat } from "@/data/products";
+
+const TROY_OUNCE_GRAMS = 31.1035;
+const KARAT_PURITY: Record<GoldKarat, number> = {
+  "24K": 1,
+  "21K": 21 / 24,
+  "18K": 18 / 24,
+};
+
+// Fallback EGP rate if exchange API fails
+const FALLBACK_USD_TO_EGP = 50.5;
+
+async function fetchGoldPriceUSD(): Promise<number> {
+  const res = await fetch("https://freegoldapi.com/data/latest.json");
+  if (!res.ok) throw new Error("Failed to fetch gold price");
+  const data: { date: string; price: number }[] = await res.json();
+  // Last entry is the most recent
+  return data[data.length - 1].price;
+}
+
+async function fetchUSDtoEGP(): Promise<number> {
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (!res.ok) throw new Error("Exchange rate fetch failed");
+    const data = await res.json();
+    return data.rates?.EGP ?? FALLBACK_USD_TO_EGP;
+  } catch {
+    return FALLBACK_USD_TO_EGP;
+  }
+}
+
+export interface GoldPrices {
+  perGram: Record<GoldKarat, number>;
+  lastUpdated: string;
+  currency: string;
+}
+
+export function useGoldPrices() {
+  return useQuery<GoldPrices>({
+    queryKey: ["gold-prices-egp"],
+    queryFn: async () => {
+      const [pricePerOunceUSD, usdToEgp] = await Promise.all([
+        fetchGoldPriceUSD(),
+        fetchUSDtoEGP(),
+      ]);
+
+      const pricePerGram24K = (pricePerOunceUSD / TROY_OUNCE_GRAMS) * usdToEgp;
+
+      const perGram: Record<GoldKarat, number> = {
+        "24K": Math.round(pricePerGram24K),
+        "21K": Math.round(pricePerGram24K * KARAT_PURITY["21K"]),
+        "18K": Math.round(pricePerGram24K * KARAT_PURITY["18K"]),
+      };
+
+      return {
+        perGram,
+        lastUpdated: new Date().toLocaleDateString("ar-EG"),
+        currency: "ج.م",
+      };
+    },
+    staleTime: 1000 * 60 * 30, // 30 min
+    refetchInterval: 1000 * 60 * 30,
+  });
+}

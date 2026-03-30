@@ -13,6 +13,7 @@ export interface Product {
   karat: GoldKarat;
   weight: number; // grams
   image: string;
+  images?: string[]; // Multiple images for gallery
   isBestSeller?: boolean;
   isFeatured?: boolean;
 }
@@ -32,10 +33,10 @@ export const fallbackGoldPrices: Record<GoldKarat, number> = {
 };
 
 export const products: Product[] = [
-  { id: "1", name: "خاتم سوليتير كلاسيكي", category: "خواتم", karat: "18K", weight: 3.5, image: catRings, isBestSeller: true },
-  { id: "2", name: "قلادة الأميرة", category: "قلائد", karat: "21K", weight: 8.2, image: catNecklaces, isBestSeller: true },
-  { id: "3", name: "سوار الأناقة", category: "أساور", karat: "21K", weight: 12, image: catBracelets, isBestSeller: true },
-  { id: "4", name: "أقراط القطرة الذهبية", category: "أقراط", karat: "18K", weight: 4.8, image: catEarrings, isBestSeller: true },
+  { id: "1", name: "خاتم سوليتير كلاسيكي", category: "خواتم", karat: "18K", weight: 3.5, image: catRings, images: [catRings, catBracelets, catEarrings], isBestSeller: true },
+  { id: "2", name: "قلادة الأميرة", category: "قلائد", karat: "21K", weight: 8.2, image: catNecklaces, images: [catNecklaces, catRings, catBracelets], isBestSeller: true },
+  { id: "3", name: "سوار الأناقة", category: "أساور", karat: "21K", weight: 12, image: catBracelets, images: [catBracelets, catEarrings, catNecklaces], isBestSeller: true },
+  { id: "4", name: "أقراط القطرة الذهبية", category: "أقراط", karat: "18K", weight: 4.8, image: catEarrings, images: [catEarrings, catNecklaces, catRings], isBestSeller: true },
   { id: "5", name: "خاتم الوعد", category: "خواتم", karat: "21K", weight: 4.0, image: catRings, isFeatured: true },
   { id: "6", name: "قلادة الهلال", category: "قلائد", karat: "24K", weight: 6.5, image: catNecklaces, isFeatured: true },
   { id: "7", name: "سوار التويست", category: "أساور", karat: "18K", weight: 15, image: catBracelets, isFeatured: true },

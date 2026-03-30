@@ -35,7 +35,7 @@ export default function AboutPage() {
               — منذ عام 2004 —
             </span>
             <h1 className="font-heading text-5xl md:text-6xl lg:text-7xl mb-6 text-foreground leading-tight">
-              قصة <span className="gold-text">سِوار</span>
+              قصة <span className="gold-text" style={{ fontFamily: '"Amiri", serif' }}>سِوَار</span>
             </h1>
           </motion.div>
 
@@ -90,7 +90,7 @@ export default function AboutPage() {
             className="text-center mb-14"
           >
             <h2 className="font-heading text-3xl md:text-4xl text-foreground mb-3">
-              لماذا <span className="gold-text">سِوار</span>؟
+              لماذا <span className="gold-text" style={{ fontFamily: '"Amiri", serif' }}>سِوَار</span>؟
             </h2>
             <p className="text-muted-foreground max-w-xl mx-auto">ما يميزنا ليس فقط جودة الذهب، بل التجربة الكاملة التي نقدمها لعملائنا</p>
           </motion.div>
@@ -136,7 +136,7 @@ export default function AboutPage() {
               نؤمن بأن كل قطعة ذهبية تحمل قصة، ومهمتنا أن نصنع قصصاً تدوم للأبد
             </p>
             <div className="w-16 h-[1px] gold-gradient mx-auto mb-4" />
-            <p className="text-cream/50 text-sm">فريق سِوار</p>
+            <p className="text-cream/50 text-sm">فريق <span style={{ fontFamily: '"Amiri", serif' }}>سِوَار</span></p>
           </motion.div>
         </div>
       </section>

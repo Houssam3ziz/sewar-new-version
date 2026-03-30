@@ -1,0 +1,205 @@
+import { useState, useEffect, useRef } from "react";
+import { useParams, Link } from "react-router-dom";
+import { ArrowRight, ShoppingBag, ShieldCheck, Truck, RefreshCcw, ZoomIn } from "lucide-react";
+import { products, getProductPrice } from "@/data/products";
+import { useCartStore } from "@/store/cartStore";
+import { useGoldPrices } from "@/hooks/useGoldPrices";
+import { motion, AnimatePresence } from "framer-motion";
+import NotFound from "./NotFound";
+
+const ZOOM = 2;
+
+export default function ProductDetails() {
+  const { id } = useParams();
+  const product = products.find((p) => p.id === id);
+  const [selectedImage, setSelectedImage] = useState<string>("");
+  const [isZooming, setIsZooming] = useState(false);
+  const [lensPos, setLensPos] = useState({ x: 0, y: 0 });
+  const imgRef = useRef<HTMLDivElement>(null);
+  const addItem = useCartStore((s) => s.addItem);
+  const { data: prices } = useGoldPrices();
+
+  useEffect(() => {
+    if (product) {
+      setSelectedImage(product.image);
+    }
+  }, [product]);
+
+  if (!product) {
+    return <NotFound />;
+  }
+
+  const gallery = product.images || [product.image];
+  const price = getProductPrice(product, prices?.perGram);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = imgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setLensPos({ x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) });
+  };
+
+  return (
+    <div className="min-h-screen pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto" dir="rtl">
+      <Link 
+        to="/products"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-8"
+      >
+        <ArrowRight className="w-4 h-4 rotate-180" />
+        العودة للمنتجات
+      </Link>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-16">
+        {/* Image Section */}
+        <div className="flex gap-4">
+          {/* Vertical Thumbnails */}
+          {gallery.length > 1 && (
+            <div className="flex flex-col gap-3 overflow-y-auto max-h-[500px] md:max-h-[600px] scrollbar-none">
+              {gallery.map((img, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setSelectedImage(img)}
+                  className={`w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
+                    selectedImage === img
+                      ? "border-primary shadow-lg scale-105"
+                      : "border-border opacity-60 hover:opacity-100 hover:border-primary/50"
+                  }`}
+                >
+                  <img
+                    src={img}
+                    alt={`${product.name} ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Main Large Image with Zoom */}
+          <motion.div
+            ref={imgRef}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+            className="relative flex-1 aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-card border border-border shadow-xl cursor-zoom-in select-none"
+            onMouseEnter={() => setIsZooming(true)}
+            onMouseLeave={() => setIsZooming(false)}
+            onMouseMove={handleMouseMove}
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={selectedImage}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="w-full h-full"
+                style={{
+                  transform: `scale(${isZooming ? ZOOM : 1})`,
+                  transformOrigin: `${lensPos.x}% ${lensPos.y}%`,
+                  transition: "transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                  willChange: "transform",
+                }}
+              >
+                <img
+                  src={selectedImage}
+                  alt={product.name}
+                  className="w-full h-full object-cover pointer-events-none"
+                />
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Zoom hint badge — hidden while zooming */}
+            {!isZooming && (
+              <span className="absolute bottom-4 left-4 flex items-center gap-1.5 bg-black/40 text-white text-xs px-3 py-1.5 rounded-full backdrop-blur-sm">
+                <ZoomIn className="w-3.5 h-3.5" />
+                تكبير
+              </span>
+            )}
+
+            <span className="absolute top-4 right-4 bg-primary text-primary-foreground font-heading px-4 py-1.5 rounded-full text-sm shadow">
+              عيار {product.karat.replace('K', '')}
+            </span>
+          </motion.div>
+        </div>
+
+        {/* Details Section */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="flex flex-col justify-center gap-8"
+        >
+          <div className="space-y-4">
+            <h1 className="text-4xl md:text-5xl font-heading text-foreground">
+              {product.name}
+            </h1>
+            <p className="text-3xl font-heading text-primary font-bold">
+              {price.toLocaleString("ar-EG")} ج.م
+            </p>
+          </div>
+
+          <div className="space-y-8">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                <span className="block text-sm text-muted-foreground mb-1">الوزن التقريبي</span>
+                <span className="font-heading text-lg">{product.weight} جرام</span>
+              </div>
+              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                <span className="block text-sm text-muted-foreground mb-1">العيار</span>
+                <span className="font-heading text-lg">عيار {product.karat.replace('K', '')}</span>
+              </div>
+              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                <span className="block text-sm text-muted-foreground mb-1">التصنيف</span>
+                <span className="font-heading text-lg">{product.category}</span>
+              </div>
+              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                <span className="block text-sm text-muted-foreground mb-1">كود المنتج</span>
+                <span className="font-heading text-lg">SW-{product.id.padStart(4, '0')}</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => addItem(product)}
+              className="w-full gold-gradient text-cream py-4 rounded-xl flex items-center justify-center gap-3 hover:opacity-90 transition-all font-heading text-lg shadow-lg hover:shadow-xl hover:-translate-y-1"
+            >
+              <ShoppingBag className="w-6 h-6" />
+              أضف إلى السلة
+            </button>
+            
+            <div className="pt-8 border-t border-border grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-muted-foreground">
+              <div className="flex flex-col items-center gap-3 text-center p-4 hover:bg-card rounded-xl transition-colors">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="font-heading text-foreground mb-1">ضمان الجودة</h4>
+                  <p className="text-xs">مجوهرات أصلية 100%</p>
+                </div>
+              </div>
+              <div className="flex flex-col items-center gap-3 text-center p-4 hover:bg-card rounded-xl transition-colors">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                  <Truck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="font-heading text-foreground mb-1">توصيل آمن</h4>
+                  <p className="text-xs">توصيل مؤمن لجميع المحافظات</p>
+                </div>
+              </div>
+              <div className="flex flex-col items-center gap-3 text-center p-4 hover:bg-card rounded-xl transition-colors">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                  <RefreshCcw className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="font-heading text-foreground mb-1">استبدال سهل</h4>
+                  <p className="text-xs">سياسة استبدال مرنة</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}

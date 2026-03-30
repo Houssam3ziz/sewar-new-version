@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import type { Product } from "@/data/products";
 import { getProductPrice } from "@/data/products";
@@ -23,7 +24,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
       transition={{ duration: 0.5, delay: index * 0.1 }}
       className="group bg-card rounded-lg overflow-hidden border border-border hover:border-primary/40 transition-all duration-300 hover:shadow-lg"
     >
-      <div className="relative aspect-square overflow-hidden">
+      <Link to={`/product/${product.id}`} className="block relative aspect-square overflow-hidden">
         <img
           src={product.image}
           alt={product.name}
@@ -35,10 +36,12 @@ export default function ProductCard({ product, index = 0 }: Props) {
         <span className="absolute top-3 right-3 bg-primary/90 text-primary-foreground text-xs px-2 py-1 rounded">
           {product.karat}
         </span>
-      </div>
+      </Link>
 
       <div className="p-4 space-y-2">
-        <h3 className="font-heading text-foreground text-lg leading-tight">{product.name}</h3>
+        <Link to={`/product/${product.id}`}>
+          <h3 className="font-heading text-foreground text-lg leading-tight hover:text-primary transition-colors">{product.name}</h3>
+        </Link>
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{product.weight} جرام</span>
           <span>{product.category}</span>

@@ -14,7 +14,7 @@ export default function Footer() {
           {/* Logo and Description */}
           <div className="flex flex-col items-start">
             <Link to="/" className="inline-block mb-4">
-              <img src={logo} alt="سِوار" className="h-20 w-auto hover:opacity-90 transition-opacity drop-shadow-sm" loading="lazy" />
+              <img src={logo} alt="سِوَار" className="h-20 w-auto hover:opacity-90 transition-opacity drop-shadow-sm" loading="lazy" />
             </Link>
             <p className="text-cream/70 text-sm leading-relaxed max-w-sm font-body">
               وجهتك المثالية لأرقى المجوهرات الذهبية. نقدم تشكيلة فاخرة من الخواتم والقلائد والأساور والأقراط التي تعكس أصالة الماضي وإشراقة الحاضر.
@@ -72,7 +72,7 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-10 pt-6 border-t border-cream/10 flex flex-col md:flex-row items-center justify-between text-sm text-cream/50 font-body gap-4 md:gap-0">
-          <p>© {new Date().getFullYear()} سِوار — جميع الحقوق محفوظة.</p>
+          <p>© {new Date().getFullYear()} سِوَار — جميع الحقوق محفوظة.</p>
           <div className="flex gap-6">
             <Link to="#" className="hover:text-gold transition-colors">سياسة الخصوصية</Link>
             <Link to="#" className="hover:text-gold transition-colors">الشروط والأحكام</Link>

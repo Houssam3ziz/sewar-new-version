@@ -98,4 +98,11 @@
   .gold-border {
     border-color: hsl(var(--gold));
   }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
 }

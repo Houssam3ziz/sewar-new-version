@@ -26,7 +26,7 @@ export default function HeroSection() {
           transition={{ duration: 0.8 }}
           className="mb-4 flex justify-center"
         >
-          <img src={logoImg} alt="سِوار" className="h-28 md:h-48 w-auto" />
+          <img src={logoImg} alt="سِوَار" className="h-28 md:h-48 w-auto" />
         </motion.div>
         <motion.p
           initial={{ opacity: 0, y: 20 }}

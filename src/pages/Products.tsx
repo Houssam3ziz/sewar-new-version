@@ -1,9 +1,11 @@
 import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { categories, type Category, type GoldKarat, getProductPrice } from "@/data/products";
+import { type Category, type GoldKarat, getProductPrice } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
+import ProductSkeleton from "@/components/ProductSkeleton";
 import { useProducts } from "@/hooks/useProducts";
+import { useCategories } from "@/hooks/useCategories";
 import { mapBackendProductToUI } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 
@@ -17,7 +19,10 @@ export default function ProductsPage() {
   const [selectedKarat, setSelectedKarat] = useState<GoldKarat | "all">("all");
   const [sortBy, setSortBy] = useState<SortOption>("default");
 
-  const { data, isLoading } = useProducts();
+  const { data, isLoading: productsLoading } = useProducts();
+  const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
+  
+  const isLoading = productsLoading || categoriesLoading;
   
   const products = useMemo(() => {
     return data?.map(mapBackendProductToUI) || [];
@@ -57,8 +62,19 @@ export default function ProductsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <Loader2 className="w-12 h-12 animate-spin text-gold" />
+      <div className="pt-24 pb-20 px-4 min-h-screen bg-background relative">
+        <div className="container mx-auto">
+          <div className="h-16 w-64 bg-muted animate-pulse rounded-2xl mx-auto mb-16" />
+          <div className="flex flex-col items-center gap-8 mb-12">
+            <div className="h-12 w-96 bg-muted animate-pulse rounded-full" />
+            <div className="h-10 w-80 bg-muted animate-pulse rounded-full" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {[...Array(8)].map((_, i) => (
+              <ProductSkeleton key={i} index={i} />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -86,8 +102,8 @@ export default function ProductsPage() {
             className="flex flex-wrap gap-2 justify-center bg-white/30 p-1.5 md:p-2 rounded-[2rem] border border-gold/10 shadow-sm backdrop-blur-md"
           >
             <FilterButton active={selectedCategory === "all"} onClick={() => setSelectedCategory("all")}>الكل</FilterButton>
-            {categories.map((c) => (
-              <FilterButton key={c.nameEn} active={selectedCategory === c.name} onClick={() => setSelectedCategory(c.name)}>
+            {categoriesData?.map((c) => (
+              <FilterButton key={c.id} active={selectedCategory === c.name} onClick={() => setSelectedCategory(c.name as Category)}>
                 {c.name}
               </FilterButton>
             ))}

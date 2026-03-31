@@ -1,13 +1,39 @@
 import { useFavoritesStore } from "@/store/favoritesStore";
-import { products, getProductPrice } from "@/data/products";
+import { getProductPrice } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
+import ProductSkeleton from "@/components/ProductSkeleton";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart } from "lucide-react";
+import { Heart, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useProducts } from "@/hooks/useProducts";
+import { useMemo } from "react";
+import { mapBackendProductToUI } from "@/lib/api";
 
 export default function Favorites() {
   const { itemIds } = useFavoritesStore();
-  const favoriteProducts = products.filter((p) => itemIds.includes(p.id));
+  const { data: productsData, isLoading } = useProducts();
+  
+  const favoriteProducts = useMemo(() => {
+    if (!productsData) return [];
+    return productsData
+      .map(mapBackendProductToUI)
+      .filter((p) => itemIds.includes(p.id));
+  }, [productsData, itemIds]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen pt-24 pb-20 px-4 md:px-8 relative bg-background">
+        <div className="container mx-auto">
+          <div className="h-16 w-64 bg-muted animate-pulse rounded-2xl mx-auto mb-16" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            {[...Array(4)].map((_, i) => (
+              <ProductSkeleton key={i} index={i} />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen pt-24 pb-20 px-4 md:px-8 relative overflow-hidden bg-background">

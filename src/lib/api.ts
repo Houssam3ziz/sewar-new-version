@@ -81,6 +81,7 @@ export const mapBackendProductToUI = (bp: BackendProduct): Product => {
     category: (bp.category?.name || "") as UICategory,
     karat: `${bp.karat || 21}K` as GoldKarat,
     weight: bp.weight || 0,
+    laborPrice: bp.price ? parseFloat(bp.price) : 0,
     image: bp.image || "",
     images: bp.additional_images?.map(img => img.image) || [],
     isBestSeller: bp.is_best_seller,

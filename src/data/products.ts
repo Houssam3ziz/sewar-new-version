@@ -12,6 +12,7 @@ export interface Product {
   category: Category;
   karat: GoldKarat;
   weight: number; // grams
+  laborPrice?: number; // Added: "prizes comes from product api" (Masna'eya)
   image: string;
   images?: string[]; // Multiple images for gallery
   isBestSeller?: boolean;
@@ -36,5 +37,6 @@ export const products: Product[] = [];
 
 export function getProductPrice(product: Product, livePrices?: Record<GoldKarat, number>): number {
   const prices = livePrices ?? fallbackGoldPrices;
-  return product.weight * prices[product.karat];
+  const goldBasePrice = product.weight * prices[product.karat];
+  return goldBasePrice + (product.laborPrice || 0);
 }

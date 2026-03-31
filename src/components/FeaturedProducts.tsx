@@ -1,12 +1,25 @@
 import { motion } from "framer-motion";
-import { products } from "@/data/products";
 import ProductCard from "./ProductCard";
+import { useProducts } from "@/hooks/useProducts";
+import { mapBackendProductToUI } from "@/lib/api";
+import { Loader2 } from "lucide-react";
 
 export default function FeaturedProducts() {
-  const featured = products.filter((p) => p.isFeatured);
+  const { data, isLoading } = useProducts();
+  const featured = data
+    ?.filter((p) => p.is_featured)
+    .map(mapBackendProductToUI) || [];
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="w-10 h-10 animate-spin text-gold" />
+      </div>
+    );
+  }
 
   return (
-    <section className="py-20 px-4">
+    <section id="featured" className="py-20 px-4">
       <div className="container mx-auto">
         <motion.h2
           initial={{ opacity: 0, y: 20 }}

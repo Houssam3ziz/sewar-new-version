@@ -1,8 +1,19 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { categories } from "@/data/products";
+import { useCategories } from "@/hooks/useCategories";
+import { Loader2 } from "lucide-react";
 
 export default function CategoriesSection() {
+  const { data: categories, isLoading } = useCategories();
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="w-10 h-10 animate-spin text-gold" />
+      </div>
+    );
+  }
+
   return (
     <section className="py-20 px-4">
       <div className="container mx-auto">
@@ -16,9 +27,9 @@ export default function CategoriesSection() {
         </motion.h2>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {categories.map((cat, i) => (
+          {categories?.map((cat, i) => (
             <motion.div
-              key={cat.nameEn}
+              key={cat.id}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}

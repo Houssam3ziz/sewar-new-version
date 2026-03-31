@@ -65,8 +65,8 @@ export default function ProductCard({ product, index = 0 }: Props) {
           <span>{product.category}</span>
         </div>
         <div className="flex items-center justify-between pt-2">
-          <span className="font-heading text-xl text-primary font-bold">
-            {price.toLocaleString("ar-EG")} ج.م
+          <span className="font-heading text-xl text-primary font-bold font-numbers">
+            {price.toLocaleString("en-US")} ج.م
           </span>
           <button
             onClick={() => addItem(product)}

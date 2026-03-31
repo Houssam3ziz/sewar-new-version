@@ -4,12 +4,14 @@ import { useNavigate, Link } from "react-router-dom";
 import { useCartStore } from "@/store/cartStore";
 import { getProductPrice } from "@/data/products";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
-import { CheckCircle, ArrowRight, ShieldCheck, Truck, Lock, CreditCard } from "lucide-react";
+import { useCreateOrder } from "@/hooks/useOrder";
+import { CheckCircle, ArrowRight, ShieldCheck, Truck, Lock, CreditCard, Loader2 } from "lucide-react";
 
 export default function CheckoutPage() {
   const { items, clearCart } = useCartStore();
   const navigate = useNavigate();
   const { data: goldPrices } = useGoldPrices();
+  const { mutateAsync: createOrder, isPending } = useCreateOrder();
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -18,6 +20,7 @@ export default function CheckoutPage() {
     email: "",
     address: "",
   });
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
   const total = useMemo(() => 
     items.reduce((s, i) => s + getProductPrice(i.product, goldPrices?.perGram) * i.quantity, 0),
@@ -70,10 +73,69 @@ export default function CheckoutPage() {
     );
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const validate = () => {
+    const newErrors: { [key: string]: string } = {};
+    
+    if (!form.name.trim()) {
+      newErrors.name = "الاسم الكامل مطلوب";
+    } else if (form.name.trim().length < 3) {
+      newErrors.name = "الاسم يجب أن يكون 3 أحرف على الأقل";
+    }
+
+    const phoneRegex = /^01[0125][0-9]{8}$/;
+    if (!form.phone.trim()) {
+      newErrors.phone = "رقم الهاتف مطلوب";
+    } else if (!phoneRegex.test(form.phone.trim())) {
+      newErrors.phone = "رقم الهاتف غير صحيح (يجب أن يبدأ بـ 01 ومكون من 11 رقم)";
+    }
+
+    if (form.phone2.trim() && !phoneRegex.test(form.phone2.trim())) {
+      newErrors.phone2 = "رقم الهاتف الإضافي غير صحيح";
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!form.email.trim()) {
+      newErrors.email = "البريد الإلكتروني مطلوب";
+    } else if (!emailRegex.test(form.email.trim())) {
+      newErrors.email = "البريد الإلكتروني غير صحيح";
+    }
+
+    if (!form.address.trim()) {
+      newErrors.address = "العنوان بالتفصيل مطلوب";
+    } else if (form.address.trim().length < 10) {
+      newErrors.address = "يرجى إدخال عنوان أكثر تفصيلاً";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    clearCart();
+    
+    if (!validate()) {
+      return;
+    }
+    
+    try {
+      await createOrder({
+        full_name: form.name,
+        phone_primary: form.phone,
+        phone_secondary: form.phone2,
+        email: form.email,
+        address: form.address,
+        items: items.map(item => ({
+          product: parseInt(item.product.id),
+          quantity: item.quantity,
+          price: getProductPrice(item.product, goldPrices?.perGram).toString()
+        }))
+      });
+      
+      setSubmitted(true);
+      clearCart();
+    } catch (error) {
+      // Error is handled in the hook
+    }
   };
 
   return (
@@ -123,10 +185,10 @@ export default function CheckoutPage() {
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col justify-center">
                       <h4 className="font-medium text-foreground leading-tight text-xs md:text-sm mb-1 truncate">{item.product.name}</h4>
-                      <p className="text-[10px] text-muted-foreground">{item.quantity} × {(getProductPrice(item.product, goldPrices?.perGram)).toLocaleString("ar-EG")} ج.م</p>
+                      <p className="text-[10px] text-muted-foreground font-numbers">{item.quantity} × {(getProductPrice(item.product, goldPrices?.perGram)).toLocaleString("en-US")} ج.م</p>
                     </div>
-                    <div className="flex items-center font-bold text-xs md:text-sm whitespace-nowrap">
-                      {(getProductPrice(item.product, goldPrices?.perGram) * item.quantity).toLocaleString("ar-EG")} ج.م
+                    <div className="flex items-center font-bold text-xs md:text-sm whitespace-nowrap font-numbers">
+                      {(getProductPrice(item.product, goldPrices?.perGram) * item.quantity).toLocaleString("en-US")} ج.م
                     </div>
                   </div>
                 ))}
@@ -136,7 +198,7 @@ export default function CheckoutPage() {
                 <div className="flex justify-between items-end">
                   <div>
                     <p className="text-[10px] md:text-xs text-muted-foreground font-medium mb-1">المبلغ الإجمالي المستحق</p>
-                    <p className="text-2xl md:text-4xl font-heading text-primary font-bold">{total.toLocaleString("ar-EG")} ج.م</p>
+                    <p className="text-2xl md:text-4xl font-heading text-primary font-bold font-numbers">{total.toLocaleString("en-US")} ج.م</p>
                   </div>
                 </div>
               </div>
@@ -156,42 +218,67 @@ export default function CheckoutPage() {
                   <div className="sm:col-span-2 space-y-2">
                     <label className="text-sm font-medium pr-1">الاسم الكامل</label>
                     <input
-                      type="text" required placeholder="مثال: محمد أحمد علي"
-                      value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      className="w-full px-5 py-4 rounded-xl border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
+                      type="text" placeholder="مثال: محمد أحمد علي"
+                      value={form.name} 
+                      onChange={(e) => {
+                        setForm({ ...form, name: e.target.value });
+                        if (errors.name) setErrors({ ...errors, name: "" });
+                      }}
+                      className={`w-full px-5 py-4 rounded-xl border ${errors.name ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
+                    {errors.name && <p className="text-red-500 text-xs mt-1 pr-1">{errors.name}</p>}
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium pr-1">رقم الهاتف (أساسي)</label>
                     <input
-                      type="tel" required placeholder="01xxxxxxxxx"
-                      value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      className="w-full px-5 py-4 rounded-xl border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
+                      type="tel" placeholder="01xxxxxxxxx"
+                      value={form.phone} 
+                      onChange={(e) => {
+                        setForm({ ...form, phone: e.target.value });
+                        if (errors.phone) setErrors({ ...errors, phone: "" });
+                      }}
+                      className={`w-full px-5 py-4 rounded-xl border ${errors.phone ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
+                    {errors.phone && <p className="text-red-500 text-xs mt-1 pr-1">{errors.phone}</p>}
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium pr-1">رقم هاتف إضافي (اختياري)</label>
                     <input
                       type="tel" placeholder="01xxxxxxxxx"
-                      value={form.phone2} onChange={(e) => setForm({ ...form, phone2: e.target.value })}
-                      className="w-full px-5 py-4 rounded-xl border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
+                      value={form.phone2} 
+                      onChange={(e) => {
+                        setForm({ ...form, phone2: e.target.value });
+                        if (errors.phone2) setErrors({ ...errors, phone2: "" });
+                      }}
+                      className={`w-full px-5 py-4 rounded-xl border ${errors.phone2 ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
+                    {errors.phone2 && <p className="text-red-500 text-xs mt-1 pr-1">{errors.phone2}</p>}
                   </div>
                   <div className="sm:col-span-2 space-y-2">
                     <label className="text-sm font-medium pr-1">البريد الإلكتروني</label>
                     <input
-                      type="email" required placeholder="yourname@example.com"
-                      value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="w-full px-5 py-4 rounded-xl border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
+                      type="email" placeholder="yourname@example.com"
+                      value={form.email} 
+                      onChange={(e) => {
+                        setForm({ ...form, email: e.target.value });
+                        if (errors.email) setErrors({ ...errors, email: "" });
+                      }}
+                      className={`w-full px-5 py-4 rounded-xl border ${errors.email ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
+                    {errors.email && <p className="text-red-500 text-xs mt-1 pr-1">{errors.email}</p>}
                   </div>
                   <div className="sm:col-span-2 space-y-2">
                     <label className="text-sm font-medium pr-1">العنوان الكامل بالتفصيل</label>
                     <textarea
-                      required rows={3} placeholder="المحافظة، المدينة، اسم الشارع، رقم المبنى"
-                      value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })}
-                      className="w-full px-5 py-4 rounded-xl border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm resize-none"
+                      rows={3} placeholder="المحافظة، المدينة، اسم الشارع، رقم المبنى"
+                      value={form.address} 
+                      onChange={(e) => {
+                        setForm({ ...form, address: e.target.value });
+                        if (errors.address) setErrors({ ...errors, address: "" });
+                      }}
+                      className={`w-full px-5 py-4 rounded-xl border ${errors.address ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm resize-none`}
                     />
+                    {errors.address && <p className="text-red-500 text-xs mt-1 pr-1">{errors.address}</p>}
                   </div>
                 </div>
               </div>
@@ -203,8 +290,19 @@ export default function CheckoutPage() {
                 </p>
               </div>
 
-              <button type="submit" className="w-full gold-gradient text-cream py-5 rounded-2xl font-bold text-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all">
-                تأكيد وإرسال الطلب
+              <button 
+                type="submit" 
+                disabled={isPending}
+                className="w-full gold-gradient text-cream py-5 rounded-2xl font-bold text-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+              >
+                {isPending ? (
+                  <>
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                    جاري إرسال الطلب...
+                  </>
+                ) : (
+                  "تأكيد وإرسال الطلب"
+                )}
               </button>
             </form>
           </motion.div>

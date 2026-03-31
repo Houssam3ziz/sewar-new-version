@@ -57,8 +57,8 @@ export function useGoldPrices() {
       const now = new Date();
       return {
         perGram,
-        lastUpdatedDate: now.toLocaleDateString("ar-EG"),
-        lastUpdatedTime: now.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' }),
+        lastUpdatedDate: now.toLocaleDateString("en-US"),
+        lastUpdatedTime: now.toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit' }),
         currency: "ج.م",
       };
     },

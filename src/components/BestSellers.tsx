@@ -1,9 +1,22 @@
 import { motion } from "framer-motion";
-import { products } from "@/data/products";
 import ProductCard from "./ProductCard";
+import { useProducts } from "@/hooks/useProducts";
+import { mapBackendProductToUI } from "@/lib/api";
+import { Loader2 } from "lucide-react";
 
 export default function BestSellers() {
-  const bestSellers = products.filter((p) => p.isBestSeller);
+  const { data, isLoading } = useProducts();
+  const bestSellers = data
+    ?.filter((p) => p.is_best_seller)
+    .map(mapBackendProductToUI) || [];
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="w-10 h-10 animate-spin text-gold" />
+      </div>
+    );
+  }
 
   return (
     <section id="best-sellers" className="py-20 px-4 bg-muted">

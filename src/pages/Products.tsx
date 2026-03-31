@@ -1,8 +1,11 @@
 import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { products, categories, type Category, type GoldKarat, getProductPrice } from "@/data/products";
+import { categories, type Category, type GoldKarat, getProductPrice } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
+import { useProducts } from "@/hooks/useProducts";
+import { mapBackendProductToUI } from "@/lib/api";
+import { Loader2 } from "lucide-react";
 
 type SortOption = "default" | "price-asc" | "price-desc" | "popular";
 
@@ -13,6 +16,12 @@ export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState<Category | "all">(initialCat || "all");
   const [selectedKarat, setSelectedKarat] = useState<GoldKarat | "all">("all");
   const [sortBy, setSortBy] = useState<SortOption>("default");
+
+  const { data, isLoading } = useProducts();
+  
+  const products = useMemo(() => {
+    return data?.map(mapBackendProductToUI) || [];
+  }, [data]);
 
   const filtered = useMemo(() => {
     let result = [...products];
@@ -31,7 +40,7 @@ export default function ProductsPage() {
         break;
     }
     return result;
-  }, [selectedCategory, selectedKarat, sortBy]);
+  }, [products, selectedCategory, selectedKarat, sortBy]);
 
   const FilterButton = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
     <button
@@ -45,6 +54,14 @@ export default function ProductsPage() {
       {children}
     </button>
   );
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <Loader2 className="w-12 h-12 animate-spin text-gold" />
+      </div>
+    );
+  }
 
   return (
     <div className="pt-24 pb-20 px-4 min-h-screen bg-background relative">

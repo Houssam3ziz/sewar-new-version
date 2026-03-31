@@ -96,8 +96,8 @@ export default function CartSidebar() {
                           </div>
                           
                           <div className="flex items-center justify-between">
-                            <p className="text-sm md:text-base font-bold gold-text">
-                              {(price * item.quantity).toLocaleString("ar-EG")} <span className="text-[10px] opacity-70">ج.م</span>
+                            <p className="text-sm md:text-base font-bold gold-text font-numbers">
+                              {(price * item.quantity).toLocaleString("en-US")} <span className="text-[10px] opacity-70">ج.م</span>
                             </p>
                             
                             <div className="flex items-center bg-muted/50 rounded-full p-1 border border-border/30">
@@ -107,7 +107,7 @@ export default function CartSidebar() {
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
-                              <span className="w-8 text-center text-xs font-bold font-body">{item.quantity}</span>
+                              <span className="w-8 text-center text-xs font-bold font-body font-numbers">{item.quantity}</span>
                               <button 
                                 onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
                                 className="w-6 h-6 flex items-center justify-center rounded-full bg-white shadow-sm hover:text-gold transition-colors"
@@ -137,7 +137,7 @@ export default function CartSidebar() {
                 <div className="space-y-2">
                   <div className="flex justify-between font-heading text-lg pt-2">
                     <span>الإجمالي المستحق</span>
-                    <span className="gold-text font-bold text-2xl">{total.toLocaleString("ar-EG")} ج.م</span>
+                    <span className="gold-text font-bold text-2xl font-numbers">{total.toLocaleString("en-US")} ج.م</span>
                   </div>
                 </div>
                 

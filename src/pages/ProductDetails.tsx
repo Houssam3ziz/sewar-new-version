@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowRight, ShoppingBag, ShieldCheck, Truck, RefreshCcw, ZoomIn, Heart } from "lucide-react";
-import { products, getProductPrice } from "@/data/products";
+import { ArrowRight, ShoppingBag, ShieldCheck, Truck, RefreshCcw, ZoomIn, Heart, Loader2 } from "lucide-react";
+import { getProductPrice } from "@/data/products";
 import { useCartStore } from "@/store/cartStore";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
 import { useFavoritesStore } from "@/store/favoritesStore";
+import { useProduct } from "@/hooks/useProduct";
+import { mapBackendProductToUI } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import NotFound from "./NotFound";
 
@@ -12,7 +14,9 @@ const ZOOM = 2;
 
 export default function ProductDetails() {
   const { id } = useParams();
-  const product = products.find((p) => p.id === id);
+  const { data, isLoading } = useProduct(id);
+  const product = useMemo(() => data ? mapBackendProductToUI(data) : null, [data]);
+
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [isZooming, setIsZooming] = useState(false);
   const [lensPos, setLensPos] = useState({ x: 0, y: 0 });
@@ -28,11 +32,19 @@ export default function ProductDetails() {
     }
   }, [product]);
 
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <Loader2 className="w-12 h-12 animate-spin text-gold" />
+      </div>
+    );
+  }
+
   if (!product) {
     return <NotFound />;
   }
 
-  const gallery = product.images || [product.image];
+  const gallery = product.images && product.images.length > 0 ? product.images : [product.image];
   const price = getProductPrice(product, prices?.perGram);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -138,8 +150,8 @@ export default function ProductDetails() {
             <h1 className="text-4xl md:text-5xl font-heading text-foreground">
               {product.name}
             </h1>
-            <p className="text-3xl font-heading text-primary font-bold">
-              {price.toLocaleString("ar-EG")} ج.م
+            <p className="text-3xl font-heading text-primary font-bold font-numbers">
+              {price.toLocaleString("en-US")} ج.م
             </p>
           </div>
 
@@ -147,11 +159,11 @@ export default function ProductDetails() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">الوزن التقريبي</span>
-                <span className="font-heading text-lg">{product.weight} جرام</span>
+                <span className="font-heading text-lg font-numbers">{product.weight} جرام</span>
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">العيار</span>
-                <span className="font-heading text-lg">عيار {product.karat.replace('K', '')}</span>
+                <span className="font-heading text-lg font-numbers">عيار {product.karat.replace('K', '')}</span>
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">التصنيف</span>
@@ -159,7 +171,7 @@ export default function ProductDetails() {
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">كود المنتج</span>
-                <span className="font-heading text-lg">SW-{product.id.padStart(4, '0')}</span>
+                <span className="font-heading text-lg font-numbers">SW-{product.id.padStart(4, '0')}</span>
               </div>
             </div>
 

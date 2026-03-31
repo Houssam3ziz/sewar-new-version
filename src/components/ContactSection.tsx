@@ -1,16 +1,47 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Phone, MapPin, Send, Mail } from "lucide-react";
+import { Phone, MapPin, Send, Mail, Loader2 } from "lucide-react";
+import { useContactForm } from "@/hooks/useContactForm";
 
 export default function ContactSection() {
   const [form, setForm] = useState({ name: "", phone: "", message: "" });
-  const [sent, setSent] = useState(false);
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const { mutate, isPending, isSuccess } = useContactForm();
+
+  const validate = () => {
+    const newErrors: { [key: string]: string } = {};
+    
+    if (!form.name.trim()) {
+      newErrors.name = "الاسم الكامل مطلوب";
+    }
+
+    const phoneRegex = /^01[0125][0-9]{8}$/;
+    if (!form.phone.trim()) {
+      newErrors.phone = "رقم الهاتف مطلوب";
+    } else if (!phoneRegex.test(form.phone.trim().replace(/\s/g, '').replace('+20', ''))) {
+      if (!form.phone.includes('+20') && !phoneRegex.test(form.phone.trim())) {
+        newErrors.phone = "رقم الهاتف غير صحيح (01XXXXXXXXX)";
+      }
+    }
+
+    if (!form.message.trim()) {
+      newErrors.message = "الرسالة مطلوبة";
+    } else if (form.message.trim().length < 10) {
+      newErrors.message = "يرجى كتابة رسالة أكثر تفصيلاً";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSent(true);
-    setForm({ name: "", phone: "", message: "" });
-    setTimeout(() => setSent(false), 3000);
+    if (!validate()) return;
+    mutate(form, {
+      onSuccess: () => {
+        setForm({ name: "", phone: "", message: "" });
+      },
+    });
   };
 
   return (
@@ -57,22 +88,30 @@ export default function ContactSection() {
                     type="text"
                     placeholder="أدخل اسمك الكريم"
                     value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border border-border/80 bg-background/50 focus:bg-white focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all placeholder:text-muted-foreground/50 font-body"
+                    disabled={isPending}
+                    onChange={(e) => {
+                      setForm({ ...form, name: e.target.value });
+                      if (errors.name) setErrors({ ...errors, name: "" });
+                    }}
+                    className={`w-full px-4 py-3 rounded-xl border ${errors.name ? 'border-red-500' : 'border-border/80'} bg-background/50 focus:bg-white focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all placeholder:text-muted-foreground/50 font-body disabled:opacity-50`}
                   />
+                  {errors.name && <p className="text-red-500 text-[10px] mt-1 pr-1">{errors.name}</p>}
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground/80 font-body px-1">رقم الهاتف</label>
                   <input
                     type="tel"
-                    placeholder="+20 1XX XXX XXXX"
+                    placeholder="01XXXXXXXXX"
                     dir="ltr"
                     value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border border-border/80 bg-background/50 focus:bg-white focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all placeholder:text-muted-foreground/50 font-body text-right"
+                    disabled={isPending}
+                    onChange={(e) => {
+                      setForm({ ...form, phone: e.target.value });
+                      if (errors.phone) setErrors({ ...errors, phone: "" });
+                    }}
+                    className={`w-full px-4 py-3 rounded-xl border ${errors.phone ? 'border-red-500' : 'border-border/80'} bg-background/50 focus:bg-white focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all placeholder:text-muted-foreground/50 font-body text-right disabled:opacity-50`}
                   />
+                  {errors.phone && <p className="text-red-500 text-[10px] mt-1 pr-1">{errors.phone}</p>}
                 </div>
               </div>
               <div className="space-y-2">
@@ -81,21 +120,35 @@ export default function ContactSection() {
                   placeholder="كيف يمكننا مساعدتك؟"
                   rows={4}
                   value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  required
-                  className="w-full px-4 py-3 rounded-xl border border-border/80 bg-background/50 focus:bg-white focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all placeholder:text-muted-foreground/50 font-body resize-none"
+                  disabled={isPending}
+                  onChange={(e) => {
+                    setForm({ ...form, message: e.target.value });
+                    if (errors.message) setErrors({ ...errors, message: "" });
+                  }}
+                  className={`w-full px-4 py-3 rounded-xl border ${errors.message ? 'border-red-500' : 'border-border/80'} bg-background/50 focus:bg-white focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all placeholder:text-muted-foreground/50 font-body resize-none disabled:opacity-50`}
                 />
+                {errors.message && <p className="text-red-500 text-[10px] mt-1 pr-1">{errors.message}</p>}
               </div>
               
               <button
                 type="submit"
-                className="w-full gold-gradient text-white px-6 py-3 rounded-xl font-bold font-body text-lg flex items-center justify-center gap-3 shadow-[0_10px_20px_rgba(212,175,55,0.2)] hover:shadow-[0_15px_30px_rgba(212,175,55,0.3)] hover:-translate-y-1 transition-all duration-300"
+                disabled={isPending}
+                className="w-full gold-gradient text-white px-6 py-3 rounded-xl font-bold font-body text-lg flex items-center justify-center gap-3 shadow-[0_10px_20px_rgba(212,175,55,0.2)] hover:shadow-[0_15px_30px_rgba(212,175,55,0.3)] hover:-translate-y-1 transition-all duration-300 disabled:opacity-70 disabled:hover:translate-y-0 disabled:cursor-not-allowed"
               >
-                <span>إرسال</span>
-                <Send className="w-5 h-5 rtl:rotate-180" />
+                {isPending ? (
+                  <>
+                    <span>جاري الإرسال...</span>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  </>
+                ) : (
+                  <>
+                    <span>إرسال</span>
+                    <Send className="w-5 h-5 rtl:rotate-180" />
+                  </>
+                )}
               </button>
               
-              {sent && (
+              {isSuccess && (
                 <motion.p 
                   initial={{ opacity: 0, y: 10 }} 
                   animate={{ opacity: 1, y: 0 }} 

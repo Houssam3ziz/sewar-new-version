@@ -1,6 +1,5 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { Phone, Mail, MapPin, Gem, Shield, Star, Crown, ArrowDown, ArrowUp, Instagram, Facebook } from "lucide-react";
-import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Phone, Mail, MapPin, Gem, Shield, Star, Crown, ArrowDown, Instagram, Facebook } from "lucide-react";
 
 const TiktokIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -62,17 +61,6 @@ const ValuesSection = () => (
 );
 
 export default function AboutPage() {
-  const [showScrollTop, setShowScrollTop] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 400);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
   const scrollDown = () => {
     const heroHeight = window.innerHeight * 0.9;
     window.scrollTo({ top: heroHeight, behavior: "smooth" });
@@ -80,21 +68,6 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen bg-offwhite/30 font-body relative">
-      {/* Floating Scroll to Top - Right Side */}
-      <AnimatePresence>
-        {showScrollTop && (
-          <motion.button
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            onClick={scrollToTop}
-            className="fixed bottom-8 right-8 z-[100] w-14 h-14 rounded-2xl gold-gradient text-cream flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-transform group"
-          >
-            <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <ArrowUp className="w-6 h-6 group-hover:-translate-y-1 transition-transform" />
-          </motion.button>
-        )}
-      </AnimatePresence>
 
       {/* Cinematic Hero Section */}
       <section className="relative min-h-[90vh] flex items-center justify-center pt-24 pb-20 px-4 overflow-hidden">

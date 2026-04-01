@@ -77,7 +77,7 @@ export default function Footer() {
         </div>
 
         {/* Social Links & Bottom Bar */}
-        <div className="mt-16 pt-8 border-t border-cream/10 flex flex-col md:flex-row items-center justify-between gap-8">
+        <div className="mt-16 pt-4 border-t border-cream/10 flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="flex items-center gap-6">
             <a 
               href="https://www.instagram.com/s.ewar.eg" 

@@ -120,9 +120,14 @@ export default function Footer() {
             </a>
           </div>
 
-          <p className="text-sm text-cream/50 font-body order-last md:order-none">
-            © {new Date().getFullYear()} سِوَار — جميع الحقوق محفوظة.
-          </p>
+          <div className="flex flex-col items-center md:items-start gap-1">
+            <p className="text-sm text-cream/50 font-body">
+              © {new Date().getFullYear()} سِوَار — جميع الحقوق محفوظة.
+            </p>
+            <p className="text-[10px] text-cream/30 font-body">
+              Designed & Developed by <span className="text-gold/60">Noura</span> & <span className="text-gold/60">Kiro0oz</span>
+            </p>
+          </div>
         </div>
       </div>
     </footer>

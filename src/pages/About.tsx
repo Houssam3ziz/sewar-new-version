@@ -1,6 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { Phone, Mail, MapPin, Gem, Shield, Star, Crown, ArrowDown, ArrowUp } from "lucide-react";
+import { Phone, Mail, MapPin, Gem, Shield, Star, Crown, ArrowDown, ArrowUp, Instagram, Facebook } from "lucide-react";
 import { useState, useEffect } from "react";
+
+const TiktokIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"></path>
+  </svg>
+);
 
 const values = [
   { icon: Crown, title: "حرفية استثنائية", desc: "كل قطعة تُصنع بيد حرفيين متمرسين، حيث تلتقي الدقة بالإبداع لتخرج تحفة فنية لا مثيل لها." },
@@ -189,117 +195,128 @@ export default function AboutPage() {
         <div className="absolute top-1/4 -right-20 w-96 h-96 bg-gold/5 rounded-full blur-[100px] pointer-events-none" />
         <div className="absolute bottom-1/4 -left-20 w-80 h-80 bg-primary/5 rounded-full blur-[90px] pointer-events-none" />
 
-        <div className="container mx-auto max-w-6xl relative z-10">
+        <div className="container mx-auto max-w-4xl relative z-10">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-center mb-16"
+            className="text-center mb-10"
           >
-            <h2 className="font-heading text-4xl md:text-5xl text-foreground mb-4 leading-tight">
+            <h2 className="font-heading text-3xl md:text-4xl text-foreground mb-4 leading-tight">
               تواصل <span className="gold-text">معنا</span>
             </h2>
-            <div className="w-20 h-1 gold-gradient mx-auto rounded-full mb-6" />
-            <p className="text-muted-foreground font-body max-w-2xl mx-auto text-lg">
-              نحن هنا لخدمتكم ومساعدتكم في اختيار أفضل القطع التي تناسب أذواقكم الرفيعة
-            </p>
+            <div className="w-16 h-1 gold-gradient mx-auto rounded-full mb-6" />
           </motion.div>
 
-          {/* Info Cards */}
-          <div className="grid md:grid-cols-3 gap-8 mb-16">
-            {[
-              { 
-                icon: Phone, 
-                title: "اتصل بنا", 
-                value: "+20 100 000 0000", 
-                label: "تواصل هاتفي مباشر",
-                dir: "ltr" as const 
-              },
-              { 
-                icon: Mail, 
-                title: "البريد الإلكتروني", 
-                value: "info@sewar.eg",
-                label: "استفسارات عامة"
-              },
-              { 
-                icon: MapPin, 
-                title: "معرضنا", 
-                value: "القاهرة، مصر",
-                label: "تفضلوا بزيارتنا"
-              },
-            ].map((item, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="group p-10 rounded-[2.5rem] border border-gold/10 bg-white/50 backdrop-blur-sm hover:border-gold/30 hover:shadow-[0_20px_50px_rgba(184,142,54,0.08)] transition-all duration-500 text-center relative overflow-hidden"
-              >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gold/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700" />
-                
-                <div className="relative z-10">
-                  <div className="inline-flex w-20 h-20 rounded-2xl gold-gradient items-center justify-center mb-6 shadow-lg rotate-3 group-hover:rotate-0 transition-transform duration-500">
-                    <item.icon className="w-8 h-8 text-cream" />
-                  </div>
-                  <span className="block text-primary/60 text-xs font-bold tracking-widest uppercase mb-2">{item.label}</span>
-                  <h3 className="font-heading text-2xl mb-3 text-foreground">{item.title}</h3>
-                  <p className="text-muted-foreground text-sm font-medium hover:text-primary transition-colors cursor-pointer" dir={item.dir}>
-                    {item.value}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Map Location Section */}
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="relative"
+            className="bg-white rounded-[2.5rem] border border-gold/10 shadow-xl overflow-hidden flex flex-col lg:flex-row relative"
           >
-            {/* Map Frame Accent */}
-            <div className="absolute -inset-4 border border-gold/10 rounded-[3rem] pointer-events-none" />
-            
-            <div className="rounded-[2.5rem] overflow-hidden border border-gold/20 shadow-[0_30px_70px_rgba(0,0,0,0.1)] relative h-[550px] w-full group bg-card">
-              {/* Overlay Badge */}
-              <div className="absolute top-8 left-8 z-20 bg-white/90 backdrop-blur-md px-6 py-3 rounded-2xl border border-gold/20 shadow-xl flex items-center gap-3">
-                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-sm font-bold text-foreground font-body">جاهزون لاستقبالكم</span>
+            {/* Background Decorative Accent */}
+            <div className="absolute top-0 right-0 w-48 h-48 bg-gold/5 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/2" />
+
+            {/* Information Side (Right in RTL) */}
+            <div className="lg:w-[40%] p-8 md:p-10 flex flex-col order-1 lg:order-1 bg-white relative z-10 border-l border-gold/5">
+              <div className="mb-10">
+                <span className="text-gold text-[10px] font-bold tracking-[0.2em] uppercase mb-2 block">تـواصل معنا</span>
+                <h2 className="font-heading text-3xl text-foreground mb-3">معلومات <span className="gold-text">الأتصال</span></h2>
+                <div className="w-10 h-1 bg-gold/20 rounded-full" />
               </div>
 
-              {/* Map Protective Overlay */}
-              <div className="absolute inset-0 bg-gold/5 pointer-events-none z-10 group-hover:bg-transparent transition-colors duration-700" />
-              
+              <div className="space-y-8 flex-1">
+                {/* Phone Numbers */}
+                <div className="flex gap-5 group">
+                  <div className="w-12 h-12 rounded-xl bg-gold/5 border border-gold/10 flex items-center justify-center shrink-0 group-hover:bg-gold transition-all duration-500 shadow-sm">
+                    <Phone className="w-5 h-5 text-gold group-hover:text-cream transition-colors" />
+                  </div>
+                  <div>
+                    <h4 className="font-heading text-base mb-0.5 group-hover:text-gold transition-colors">اتصل بنا</h4>
+                    <div className="flex flex-col gap-0.5 font-numbers text-sm text-muted-foreground" dir="ltr">
+                      <a href="tel:+201028189295" className="hover:text-primary transition-colors">+20 102 818 9295</a>
+                      <a href="tel:+201033283368" className="hover:text-primary transition-colors">+20 103 328 3368</a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Email */}
+                <div className="flex gap-5 group">
+                  <div className="w-12 h-12 rounded-xl bg-gold/5 border border-gold/10 flex items-center justify-center shrink-0 group-hover:bg-gold transition-all duration-500 shadow-sm">
+                    <Mail className="w-5 h-5 text-gold group-hover:text-cream transition-colors" />
+                  </div>
+                  <div>
+                    <h4 className="font-heading text-base mb-0.5 group-hover:text-gold transition-colors">البريد الإلكتروني</h4>
+                    <a href="mailto:sewarstore547@gmail.com" className="text-muted-foreground hover:text-primary transition-colors text-xs break-all">
+                      sewarstore547@gmail.com
+                    </a>
+                  </div>
+                </div>
+
+                {/* Address */}
+                <div className="flex gap-5 group">
+                  <div className="w-12 h-12 rounded-xl bg-gold/5 border border-gold/10 flex items-center justify-center shrink-0 group-hover:bg-gold transition-all duration-500 shadow-sm">
+                    <MapPin className="w-5 h-5 text-gold group-hover:text-cream transition-colors" />
+                  </div>
+                  <div>
+                    <h4 className="font-heading text-base mb-0.5 group-hover:text-gold transition-colors">معرضنا</h4>
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                      شارع عبدالرحمن على شارع المحطة<br />حلوان، القاهرة - مصر
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Social Links Row */}
+              <div className="mt-12 pt-6 border-t border-gold/2">
+                <span className="text-[10px] font-bold text-primary uppercase tracking-[0.3em] mb-3 block">تابعوا بريقنا</span>
+                <div className="flex items-center gap-2.5">
+                  {[
+                    { icon: Facebook, href: "https://www.facebook.com/share/18MFTCURdr/?mibextid=wwXIfr", title: "Facebook" },
+                    { icon: Instagram, href: "https://www.instagram.com/s.ewar.eg", title: "Instagram" },
+                    { icon: TiktokIcon, href: "https://www.tiktok.com/@s.ewar", title: "TikTok" }
+                  ].map((social, idx) => (
+                    <a
+                      key={idx}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-10 h-10 rounded-lg bg-gold/5 border border-gold/10 flex items-center justify-center text-gold hover:bg-gold hover:text-white transition-all duration-500 hover:-translate-y-1 shadow-sm"
+                      title={social.title}
+                    >
+                      <social.icon className="w-4 h-4" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Map Side (Left in RTL) */}
+            <div className="lg:w-[60%] h-[350px] lg:h-auto min-h-[400px] bg-gold/5 relative order-2 lg:order-2 overflow-hidden group">
+              {/* Overlay Badge */}
+              <div className="absolute top-6 right-6 z-20 bg-white/95 backdrop-blur-md px-4 py-2 rounded-xl border border-gold/10 shadow-lg flex items-center gap-2 group-hover:translate-x-1 transition-transform duration-700">
+                <div className="w-2 h-2 rounded-full bg-green-500" />
+                <span className="text-[10px] font-bold text-foreground font-body uppercase tracking-wider">نستقبلكم دائماً</span>
+              </div>
+
               <iframe
                 title="موقع سِوَار"
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d110502.60385586036!2d31.18842384375!3d30.0594838!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14583fa60b21beeb%3A0x79dfb29652962b3b!2sCairo%2C%20Cairo%20Governorate!5e0!3m2!1sen!2seg!4v1"
-                className="w-full h-full grayscale-[25%] group-hover:grayscale-0 transition-all duration-1000 scale-[1.02] group-hover:scale-100"
+                className="w-full h-full grayscale-[15%] group-hover:grayscale-0 transition-all duration-1000 scale-[1.01] group-hover:scale-100"
                 style={{ border: 0 }}
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
 
-              {/* Bottom Info Bar */}
-              <div className="absolute bottom-0 inset-x-0 bg-white/80 backdrop-blur-md border-t border-gold/10 p-6 z-20 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center">
-                    <MapPin className="text-gold w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-primary/60 font-bold uppercase tracking-wider">العنوان</p>
-                    <p className="text-sm font-medium text-foreground">القاهرة، مصر — الفرع الرئيسي</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => window.open("https://goo.gl/maps/cairo", "_blank")}
-                  className="bg-brown text-cream px-8 py-3 rounded-xl font-bold text-sm hover:bg-gold transition-all duration-300 shadow-lg"
-                >
-                  فتح في خرائط Google
-                </button>
-              </div>
+              {/* Floating Action Badge */}
+              <button 
+                onClick={() => window.open("https://goo.gl/maps/cairo", "_blank")}
+                className="absolute bottom-6 right-6 z-20 gold-gradient text-white px-6 py-3 rounded-xl font-bold text-xs hover:shadow-2xl transition-all duration-500 flex items-center gap-2 group/btn shadow-[0_10px_30px_rgba(212,175,55,0.3)]"
+              >
+                <MapPin className="w-4 h-4 group-hover/btn:animate-bounce" />
+                <span>فتح في خرائط Google</span>
+              </button>
             </div>
           </motion.div>
         </div>

@@ -263,9 +263,10 @@ export default function ContactSection() {
               <div className="absolute inset-0 bg-gold/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-10 mix-blend-overlay"></div>
               <iframe
                 title="موقع المتجر"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d110502.60385586036!2d31.18842384375!3d30.0594838!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14583fa60b21beeb%3A0x79dfb29652962b3b!2sCairo%2C%20Cairo%20Governorate!5e0!3m2!1sen!2seg!4v1"
+                src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d2909.9962604413677!2d31.33278214032154!3d29.847304464568282!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjnCsDUwJzQzLjEiTiAzMcKwMjAnMDUuMCJF!5e0!3m2!1sen!2seg!4v1775214677407!5m2!1sen!2seg"
                 className="w-full h-full grayscale-[20%] group-hover:grayscale-0 transition-all duration-500"
                 loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
               />
             </div>
           </motion.div>

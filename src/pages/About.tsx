@@ -274,7 +274,7 @@ export default function AboutPage() {
 
               <iframe
                 title="موقع سِوَار"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d110502.60385586036!2d31.18842384375!3d30.0594838!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14583fa60b21beeb%3A0x79dfb29652962b3b!2sCairo%2C%20Cairo%20Governorate!5e0!3m2!1sen!2seg!4v1"
+                src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d2909.9962604413677!2d31.33278214032154!3d29.847304464568282!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjnCsDUwJzQzLjEiTiAzMcKwMjAnMDUuMCJF!5e0!3m2!1sen!2seg!4v1775214677407!5m2!1sen!2seg"
                 className="w-full h-full grayscale-[15%] group-hover:grayscale-0 transition-all duration-1000 scale-[1.01] group-hover:scale-100"
                 style={{ border: 0 }}
                 allowFullScreen
@@ -284,7 +284,7 @@ export default function AboutPage() {
 
               {/* Floating Action Badge */}
               <button 
-                onClick={() => window.open("https://goo.gl/maps/cairo", "_blank")}
+                onClick={() => window.open("https://www.google.com/maps/search/?api=1&query=29.8473,31.3328", "_blank")}
                 className="absolute bottom-6 right-6 z-20 gold-gradient text-white px-6 py-3 rounded-xl font-bold text-xs hover:shadow-2xl transition-all duration-500 flex items-center gap-2 group/btn shadow-[0_10px_30px_rgba(212,175,55,0.3)]"
               >
                 <MapPin className="w-4 h-4 group-hover/btn:animate-bounce" />

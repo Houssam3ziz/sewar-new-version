@@ -1,11 +1,11 @@
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
 import { useCartStore } from "@/store/cartStore";
 import { getProductPrice } from "@/data/products";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
 import { useCreateOrder } from "@/hooks/useOrder";
-import { CheckCircle, ArrowRight, ShieldCheck, Truck, Lock, CreditCard, Loader2 } from "lucide-react";
+import { CheckCircle, ArrowRight, ShieldCheck, Truck, Lock, CreditCard, Loader2, MapPin, Navigation } from "lucide-react";
 
 export default function CheckoutPage() {
   const { items, clearCart } = useCartStore();
@@ -13,6 +13,10 @@ export default function CheckoutPage() {
   const { data: goldPrices } = useGoldPrices();
   const { mutateAsync: createOrder, isPending } = useCreateOrder();
   const [submitted, setSubmitted] = useState(false);
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState("");
+
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -20,7 +24,27 @@ export default function CheckoutPage() {
     email: "",
     address: "",
   });
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [errors, setErrors] = useState<{ [key: string]: string }>({})
+
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError("المتصفح لا يدعم تحديد الموقع");
+      return;
+    }
+    setLocationLoading(true);
+    setLocationError("");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocationLoading(false);
+      },
+      () => {
+        setLocationError("تعذّر الحصول على الموقع. يرجى السماح بالوصول.");
+        setLocationLoading(false);
+      },
+      { enableHighAccuracy: true }
+    );
+  };;
 
   const total = useMemo(() => 
     items.reduce((s, i) => s + getProductPrice(i.product, goldPrices?.perGram) * i.quantity, 0),
@@ -58,7 +82,7 @@ export default function CheckoutPage() {
           </div>
           <h2 className="font-heading text-4xl text-foreground mb-4">تم إرسال طلبك بنجاح!</h2>
           <p className="text-muted-foreground text-lg mb-10 leading-relaxed">
-            شكراً لثقتكم بـ <span className="text-primary font-bold">سِوَار</span>. لقد استلمنا طلبك وسنتواصل معك خلال 24 ساعة لتأكيد التفاصيل وموعد التوصيل.
+            شكراً لثقتكم بـ <span className="text-primary font-bold">سِوَار</span>. لقد استلمنا طلبك وسنتواصل معك خلال 24 ساعة لتأكيد السعر النهائي وتفاصيل الطلب وموعد التوصيل.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button onClick={() => navigate("/")} className="gold-gradient text-cream px-8 py-4 rounded-xl font-bold shadow-md hover:opacity-90 transition-all">
@@ -100,6 +124,7 @@ export default function CheckoutPage() {
       newErrors.email = "البريد الإلكتروني غير صحيح";
     }
 
+
     if (!form.address.trim()) {
       newErrors.address = "العنوان بالتفصيل مطلوب";
     } else if (form.address.trim().length < 10) {
@@ -123,7 +148,9 @@ export default function CheckoutPage() {
         phone_primary: form.phone,
         phone_secondary: form.phone2,
         email: form.email,
-        address: form.address,
+        address: location
+          ? `${form.address} | الموقع: https://maps.google.com/?q=${location.lat},${location.lng}`
+          : form.address,
         items: items.map(item => ({
           product: parseInt(item.product.id),
           quantity: item.quantity,
@@ -253,6 +280,41 @@ export default function CheckoutPage() {
                       className={`w-full px-5 py-4 rounded-xl border ${errors.phone2 ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
                     {errors.phone2 && <p className="text-red-500 text-xs mt-1 pr-1">{errors.phone2}</p>}
+                  </div>
+                  <div className="sm:col-span-2 space-y-2">
+                    <label className="text-sm font-medium pr-1 flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-primary" />
+                      الموقع على الخريطة <span className="text-muted-foreground font-normal">(اختياري)</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleGetLocation}
+                      disabled={locationLoading}
+                      className="w-full flex items-center justify-center gap-3 px-5 py-4 rounded-xl border border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary font-medium transition-all disabled:opacity-60"
+                    >
+                      {locationLoading ? (
+                        <><Loader2 className="w-5 h-5 animate-spin" /> جاري تحديد الموقع...</>
+                      ) : location ? (
+                        <><Navigation className="w-5 h-5" /> تم تحديد موقعك ✓</>
+                      ) : (
+                        <><Navigation className="w-5 h-5" /> مشاركة موقعي الحالي</>
+                      )}
+                    </button>
+                    {locationError && <p className="text-red-500 text-xs mt-1 pr-1">{locationError}</p>}
+                    {location && (
+                      <div className="mt-3 rounded-2xl overflow-hidden border border-border shadow-sm">
+                        <iframe
+                          title="موقعك"
+                          src={`https://www.openstreetmap.org/export/embed.html?bbox=${location.lng - 0.01},${location.lat - 0.01},${location.lng + 0.01},${location.lat + 0.01}&layer=mapnik&marker=${location.lat},${location.lng}`}
+                          className="w-full h-48"
+                          loading="lazy"
+                        />
+                        <div className="bg-muted/50 px-4 py-2 text-[11px] text-muted-foreground flex justify-between items-center">
+                          <span>📍 {location.lat.toFixed(5)}, {location.lng.toFixed(5)}</span>
+                          <button type="button" onClick={() => setLocation(null)} className="text-red-400 hover:text-red-600 transition-colors">إزالة</button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <div className="sm:col-span-2 space-y-2">
                     <label className="text-sm font-medium pr-1">البريد الإلكتروني</label>

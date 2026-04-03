@@ -51,9 +51,9 @@ export default function HeroSection() {
           ) : prices ? (
             (["24K", "21K", "18K"] as const).map((k, idx) => (
               <div key={k} className={`bg-cream/10 backdrop-blur-md border border-gold/40 rounded-xl px-4 py-3 md:px-7 md:py-4 text-center shadow-lg ${idx === 2 ? 'col-span-2 mx-auto min-w-[140px]' : ''}`}>
-                <span className="block text-gold text-xs md:text-base font-bold mb-0.5 md:mb-1">{k}</span>
+                <span className="block text-gold text-xs md:text-base font-bold mb-0.5 md:mb-1">عيار {k.replace("K", "")}</span>
                 <span className="block text-white text-base md:text-xl font-heading font-numbers">
-                  {prices.perGram[k].toLocaleString("en-US")} <span className="text-[10px] md:text-xs opacity-70">{prices.currency}/جرام</span>
+                  {prices.perGram[k].toLocaleString("en-US")} <span className="text-[10px] md:text-xs opacity-70">{prices.currency}</span>
                 </span>
               </div>
             ))

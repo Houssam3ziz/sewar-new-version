@@ -120,7 +120,7 @@ export default function ProductsPage() {
               <FilterButton active={selectedKarat === "all"} onClick={() => setSelectedKarat("all")}>جميع العيارات</FilterButton>
               {(["24K", "21K", "18K"] as GoldKarat[]).map((k) => (
                 <FilterButton key={k} active={selectedKarat === k} onClick={() => setSelectedKarat(k)}>
-                  <span dir="ltr">{k}</span>
+                  عيار {k.replace("K", "")}
                 </FilterButton>
               ))}
             </div>

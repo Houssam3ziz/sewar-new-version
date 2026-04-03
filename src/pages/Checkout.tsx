@@ -126,13 +126,12 @@ export default function CheckoutPage() {
         phone_primary: form.phone,
         phone_secondary: form.phone2,
         email: form.email,
-        address: form.locationLink 
-          ? `${form.address} | رابط الموقع: ${form.locationLink}`
-          : form.address,
+        address: form.address,
+        location_link: form.locationLink,
         items: items.map(item => ({
           product: parseInt(item.product.id),
           quantity: item.quantity,
-          price: getProductPrice(item.product, goldPrices?.perGram).toString()
+          price: getProductPrice(item.product, goldPrices?.perGram).toFixed(2)
         }))
       });
       
@@ -217,7 +216,7 @@ export default function CheckoutPage() {
             className="lg:col-span-7 lg:order-1"
           >
             <form onSubmit={handleSubmit} className="space-y-8">
-              <div className="bg-card/50 backdrop-blur-sm p-8 rounded-3xl border border-border shadow-sm">
+              <div className="bg-card/50 backdrop-blur-sm p-5 md:p-8 rounded-3xl border border-border shadow-sm">
                 <h3 className="text-xl font-heading mb-6 border-b border-border/50 pb-4">معلومات الشحن</h3>
                 <div className="grid sm:grid-cols-2 gap-6">
                   <div className="sm:col-span-2 space-y-2">
@@ -229,7 +228,7 @@ export default function CheckoutPage() {
                         setForm({ ...form, name: e.target.value });
                         if (errors.name) setErrors({ ...errors, name: "" });
                       }}
-                      className={`w-full px-5 py-4 rounded-xl border ${errors.name ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
+                      className={`w-full px-4 md:px-5 py-3 md:py-4 text-sm md:text-base rounded-xl border ${errors.name ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
                     {errors.name && <p className="text-red-500 text-xs mt-1 pr-1">{errors.name}</p>}
                   </div>
@@ -242,7 +241,7 @@ export default function CheckoutPage() {
                         setForm({ ...form, phone: e.target.value });
                         if (errors.phone) setErrors({ ...errors, phone: "" });
                       }}
-                      className={`w-full px-5 py-4 rounded-xl border ${errors.phone ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
+                      className={`w-full px-4 md:px-5 py-3 md:py-4 text-sm md:text-base rounded-xl border ${errors.phone ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
                     {errors.phone && <p className="text-red-500 text-xs mt-1 pr-1">{errors.phone}</p>}
                   </div>
@@ -255,7 +254,7 @@ export default function CheckoutPage() {
                         setForm({ ...form, phone2: e.target.value });
                         if (errors.phone2) setErrors({ ...errors, phone2: "" });
                       }}
-                      className={`w-full px-5 py-4 rounded-xl border ${errors.phone2 ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
+                      className={`w-full px-4 md:px-5 py-3 md:py-4 text-sm md:text-base rounded-xl border ${errors.phone2 ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
                     {errors.phone2 && <p className="text-red-500 text-xs mt-1 pr-1">{errors.phone2}</p>}
                   </div>
@@ -268,7 +267,7 @@ export default function CheckoutPage() {
                         setForm({ ...form, email: e.target.value });
                         if (errors.email) setErrors({ ...errors, email: "" });
                       }}
-                      className={`w-full px-5 py-4 rounded-xl border ${errors.email ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
+                      className={`w-full px-4 md:px-5 py-3 md:py-4 text-sm md:text-base rounded-xl border ${errors.email ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm`}
                     />
                     {errors.email && <p className="text-red-500 text-xs mt-1 pr-1">{errors.email}</p>}
                   </div>
@@ -281,7 +280,7 @@ export default function CheckoutPage() {
                         setForm({ ...form, address: e.target.value });
                         if (errors.address) setErrors({ ...errors, address: "" });
                       }}
-                      className={`w-full px-5 py-4 rounded-xl border ${errors.address ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm resize-none`}
+                      className={`w-full px-4 md:px-5 py-3 md:py-4 text-sm md:text-base rounded-xl border ${errors.address ? 'border-red-500' : 'border-border'} bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm resize-none`}
                     />
                     {errors.address && <p className="text-red-500 text-xs mt-1 pr-1">{errors.address}</p>}
                   </div>
@@ -300,7 +299,7 @@ export default function CheckoutPage() {
                             placeholder="الصق رابط خرائط جوجل هنا"
                             value={form.locationLink}
                             onChange={(e) => setForm({ ...form, locationLink: e.target.value })}
-                            className="w-full pl-5 pr-12 py-4 rounded-xl border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
+                            className="w-full pl-4 md:pl-5 pr-10 md:pr-12 py-3 md:py-4 text-sm md:text-base rounded-xl border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
                           />
                         </div>
                     </div>

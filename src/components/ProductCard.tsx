@@ -18,6 +18,8 @@ export default function ProductCard({ product, index = 0 }: Props) {
   const isFavorite = itemIds.includes(product.id);
   const { data: prices } = useGoldPrices();
   const price = getProductPrice(product, prices?.perGram);
+  const isOffer = product.isOnOffer && (product.discountPercentage || product.discountPrice);
+  const originalPrice = isOffer ? getProductPrice({ ...product, isOnOffer: false, discountPrice: undefined }, prices?.perGram) : null;
 
   return (
     <motion.div
@@ -36,9 +38,16 @@ export default function ProductCard({ product, index = 0 }: Props) {
           height={400}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        <span className="absolute top-3 right-3 bg-primary/90 text-primary-foreground text-xs px-2 py-1 rounded">
-          {product.karat}
-        </span>
+        <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
+          <span className="bg-primary/90 text-primary-foreground text-xs px-2 py-1 rounded shadow-sm">
+            {product.karat}
+          </span>
+          {isOffer && (
+            <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm animate-pulse">
+              {product.discountPercentage ? `خصم ${product.discountPercentage}%` : "عرض خاص"}
+            </span>
+          )}
+        </div>
         <button
           onClick={(e) => {
             e.preventDefault();
@@ -58,23 +67,30 @@ export default function ProductCard({ product, index = 0 }: Props) {
 
       <div className="p-4 space-y-2">
         <Link to={`/product/${product.id}`}>
-          <h3 className="font-heading text-foreground text-lg leading-tight hover:text-primary transition-colors">{product.name}</h3>
+          <h3 className="font-heading text-foreground text-lg leading-tight hover:text-primary transition-colors line-clamp-1">{product.name}</h3>
         </Link>
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
           <span>{product.weight} جرام</span>
           <span>{product.category}</span>
         </div>
-        <div className="flex items-center justify-between pt-2">
-          <span className="font-heading text-xl text-primary font-bold font-numbers">
-            {price.toLocaleString("en-US")} ج.م
-          </span>
-          <button
-            onClick={() => addItem(product)}
-            className="gold-gradient p-2 rounded-lg text-cream hover:opacity-90 transition-opacity"
-            aria-label="أضف إلى السلة"
-          >
-            <ShoppingBag className="w-4 h-4" />
-          </button>
+        <div className="pt-2 flex flex-col gap-0.5">
+          {originalPrice && (
+            <span className="text-xs text-muted-foreground/60 line-through font-numbers">
+              {originalPrice.toLocaleString("en-US")} ج.م
+            </span>
+          )}
+          <div className="flex items-center justify-between">
+            <span className="font-heading text-xl text-primary font-bold font-numbers">
+              {price.toLocaleString("en-US")} ج.م
+            </span>
+            <button
+              onClick={() => addItem(product)}
+              className="gold-gradient p-2.5 rounded-xl text-cream hover:opacity-90 transition-opacity shadow-md"
+              aria-label="أضف إلى السلة"
+            >
+              <ShoppingBag className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
     </motion.div>

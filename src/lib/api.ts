@@ -30,14 +30,21 @@ export interface OrderItem {
 export interface OrderData {
   full_name: string;
   phone_primary: string;
-  phone_secondary?: string;
+  phone_secondary: string;
   email: string;
   address: string;
+  location_link: string;
   items: OrderItem[];
 }
 
 export interface OrderResponse {
   id: number;
+  full_name: string;
+  phone_primary: string;
+  phone_secondary: string;
+  email: string;
+  address: string;
+  items: OrderItem[];
   total_price: string;
   status: string;
   created_at: string;
@@ -58,6 +65,9 @@ export interface BackendProduct {
   karat?: number;
   price?: string;
   image?: string;
+  discount_percentage?: string;
+  is_on_offer?: boolean;
+  discount_price?: string;
   is_best_seller?: boolean;
   is_featured?: boolean;
   created_at?: string;
@@ -86,6 +96,9 @@ export const mapBackendProductToUI = (bp: BackendProduct): Product => {
     images: bp.additional_images?.map(img => img.image) || [],
     isBestSeller: bp.is_best_seller,
     isFeatured: bp.is_featured,
+    isOnOffer: bp.is_on_offer,
+    discountPercentage: bp.discount_percentage ? parseFloat(bp.discount_percentage) : undefined,
+    discountPrice: bp.discount_price ? parseFloat(bp.discount_price) : undefined,
   };
 };
 

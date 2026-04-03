@@ -17,6 +17,9 @@ export interface Product {
   images?: string[]; // Multiple images for gallery
   isBestSeller?: boolean;
   isFeatured?: boolean;
+  isOnOffer?: boolean;
+  discountPercentage?: number;
+  discountPrice?: number;
 }
 
 export const categories: { name: Category; image: string; nameEn: string }[] = [
@@ -36,7 +39,21 @@ export const fallbackGoldPrices: Record<GoldKarat, number> = {
 export const products: Product[] = [];
 
 export function getProductPrice(product: Product, livePrices?: Record<GoldKarat, number>): number {
+  // If there's a fixed discount price and it's on offer, use it directly (it's the finale price from backend)
+  if (product.isOnOffer && product.discountPrice) {
+    return product.discountPrice;
+  }
+
   const prices = livePrices ?? fallbackGoldPrices;
   const goldBasePrice = product.weight * prices[product.karat];
-  return goldBasePrice + (product.laborPrice || 0);
+  
+  let finalGoldPrice = goldBasePrice;
+  
+  // Apply discount only to the gold price (the "calculations")
+  if (product.isOnOffer && product.discountPercentage) {
+    finalGoldPrice = goldBasePrice * (1 - product.discountPercentage / 100);
+  }
+
+  // Add the labor price in full after the calculations
+  return finalGoldPrice + (product.laborPrice || 0);
 }

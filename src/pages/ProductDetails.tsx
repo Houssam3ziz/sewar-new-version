@@ -46,6 +46,8 @@ export default function ProductDetails() {
 
   const gallery = product.images && product.images.length > 0 ? product.images : [product.image];
   const price = getProductPrice(product, prices?.perGram);
+  const isOffer = product.isOnOffer && (product.discountPercentage || product.discountPrice);
+  const originalPrice = isOffer ? getProductPrice({ ...product, isOnOffer: false, discountPrice: undefined }, prices?.perGram) : null;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = imgRef.current?.getBoundingClientRect();
@@ -133,8 +135,15 @@ export default function ProductDetails() {
               </span>
             )}
 
-            <span className="absolute top-4 right-4 bg-primary text-primary-foreground font-heading px-4 py-1.5 rounded-full text-sm shadow">
-              عيار {product.karat.replace('K', '')}
+            <span className="absolute top-4 right-4 flex flex-col gap-2 items-end z-20">
+              <span className="bg-primary text-primary-foreground font-heading px-4 py-1.5 rounded-full text-sm shadow-lg backdrop-blur-md">
+                عيار {product.karat.replace('K', '')}
+              </span>
+              {isOffer && (
+                <span className="bg-red-600 text-white font-bold px-4 py-1.5 rounded-full text-xs shadow-xl animate-pulse">
+                  {product.discountPercentage ? `خصم ${product.discountPercentage}%` : "عرض خاص"}
+                </span>
+              )}
             </span>
           </motion.div>
         </div>
@@ -150,9 +159,16 @@ export default function ProductDetails() {
             <h1 className="text-4xl md:text-5xl font-heading text-foreground">
               {product.name}
             </h1>
-            <p className="text-3xl font-heading text-primary font-bold font-numbers">
-              {price.toLocaleString("en-US")} ج.م
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="text-3xl font-heading text-primary font-bold font-numbers">
+                {price.toLocaleString("en-US")} ج.م
+              </p>
+              {originalPrice && (
+                <p className="text-xl text-muted-foreground line-through font-numbers opacity-50">
+                  {originalPrice.toLocaleString("en-US")} ج.م
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="space-y-8">

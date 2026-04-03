@@ -12,11 +12,17 @@ const KARAT_PURITY: Record<GoldKarat, number> = {
 const FALLBACK_USD_TO_EGP = 50.5;
 
 async function fetchGoldPriceUSD(): Promise<number> {
-  const res = await fetch("https://freegoldapi.com/data/latest.json");
-  if (!res.ok) throw new Error("Failed to fetch gold price");
-  const data: { date: string; price: number }[] = await res.json();
-  // Last entry is the most recent
-  return data[data.length - 1].price;
+  const apiKey = import.meta.env.VITE_GOLD_API_KEY;
+  const res = await fetch("https://www.goldapi.io/api/XAU/USD", {
+    headers: {
+      "x-access-token": apiKey,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Failed to fetch gold price from goldapi.io");
+  const data: { price: number } = await res.json();
+  // `price` is the XAU/USD price per troy ounce
+  return data.price;
 }
 
 async function fetchUSDtoEGP(): Promise<number> {

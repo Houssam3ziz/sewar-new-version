@@ -56,11 +56,11 @@ export default function Footer() {
                 </span>
               </li>
               <li className="flex items-center gap-4 text-cream/80 group">
-                <a href="tel:+201028189295" className="flex items-center gap-4 hover:text-gold transition-all">
+                <a href="tel:+201033283368" className="flex items-center gap-4 hover:text-gold transition-all">
                   <div className="w-10 h-10 rounded-full bg-cream/5 flex items-center justify-center shrink-0 group-hover:bg-gold/20 transition-all duration-300">
                     <Phone size={18} className="text-gold" />
                   </div>
-                  <span dir="ltr">+20 102 818 9295</span>
+                  <span dir="ltr">+20 103 328 3368</span>
                 </a>
               </li>
               <li className="flex items-center gap-4 text-cream/80 group">
@@ -109,7 +109,7 @@ export default function Footer() {
               </svg>
             </a>
             <a 
-              href="https://wa.me/201028189295"
+              href="https://wa.me/201033283368"
               target="_blank"
               rel="noopener noreferrer"
               className="w-12 h-12 rounded-full border border-gold/30 flex items-center justify-center text-gold hover:bg-gold hover:text-white transition-all duration-500 hover:-translate-y-1 shadow-lg"

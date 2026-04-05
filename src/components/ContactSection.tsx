@@ -184,7 +184,6 @@ export default function ContactSection() {
                 <div className="space-y-1">
                   <h4 className="font-heading text-lg text-foreground">اتصل بنا</h4>
                   <div className="flex flex-col gap-1">
-                    <a href="tel:+201028189295" className="text-muted-foreground font-body text-sm hover:text-gold transition-colors" dir="ltr">+20 102 818 9295</a>
                     <a href="tel:+201033283368" className="text-muted-foreground font-body text-sm hover:text-gold transition-colors" dir="ltr">+20 103 328 3368</a>
                   </div>
                 </div>
@@ -248,7 +247,7 @@ export default function ContactSection() {
                 <Facebook size={18} />
               </a>
               <a 
-                href="https://wa.me/201028189295" 
+                href="https://wa.me/201033283368" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="w-10 h-10 rounded-full bg-gold/5 flex items-center justify-center text-gold hover:bg-gold hover:text-white transition-all duration-300"

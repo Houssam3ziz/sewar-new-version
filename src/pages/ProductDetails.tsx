@@ -136,7 +136,7 @@ export default function ProductDetails() {
             )}
 
             <span className="absolute top-4 right-4 flex flex-col gap-2 items-end z-20">
-              <span className="bg-primary text-primary-foreground font-heading px-4 py-1.5 rounded-full text-sm shadow-lg backdrop-blur-md">
+              <span className="bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm shadow-lg backdrop-blur-md">
                 عيار {product.karat.replace('K', '')}
               </span>
               {isOffer && (
@@ -175,26 +175,26 @@ export default function ProductDetails() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">الوزن التقريبي</span>
-                <span className="font-heading text-lg font-numbers">{product.weight} جرام</span>
+                <span className="text-lg font-numbers">{product.weight} جرام</span>
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">العيار</span>
-                <span className="font-heading text-lg font-numbers">عيار {product.karat.replace('K', '')}</span>
+                <span className="text-lg font-numbers">عيار {product.karat.replace('K', '')}</span>
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">التصنيف</span>
-                <span className="font-heading text-lg">{product.category}</span>
+                <span className="text-lg">{product.category}</span>
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">كود المنتج</span>
-                <span className="font-heading text-lg font-numbers">SW-{product.id.padStart(4, '0')}</span>
+                <span className="text-lg font-numbers">SW-{product.id.padStart(4, '0')}</span>
               </div>
             </div>
 
             <div className="flex gap-4">
               <button
                 onClick={() => addItem(product)}
-                className="flex-1 gold-gradient text-cream py-4 rounded-xl flex items-center justify-center gap-3 hover:opacity-90 transition-all font-heading text-lg shadow-lg hover:shadow-xl hover:-translate-y-1"
+                className="flex-1 gold-gradient text-cream py-4 rounded-xl flex items-center justify-center gap-3 hover:opacity-90 transition-all text-lg shadow-lg hover:shadow-xl hover:-translate-y-1"
               >
                 <ShoppingBag className="w-6 h-6" />
                 أضف إلى السلة

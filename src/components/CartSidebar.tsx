@@ -91,7 +91,7 @@ export default function CartSidebar() {
                           <div>
                             <h4 className="font-heading text-sm md:text-base text-foreground leading-tight">{item.product.name}</h4>
                             <p className="text-[10px] md:text-xs text-muted-foreground mt-1 font-body">
-                              {item.product.weight} جرام • {item.product.karat}
+                              {item.product.weight} جرام • عيار {item.product.karat.replace('K', '')}
                             </p>
                           </div>
                           

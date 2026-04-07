@@ -40,7 +40,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
         />
         <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
           <span className="bg-primary/90 text-primary-foreground text-xs px-2 py-1 rounded shadow-sm">
-            {product.karat}
+            عيار {product.karat.replace('K', '')}
           </span>
           {isOffer && (
             <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm animate-pulse">

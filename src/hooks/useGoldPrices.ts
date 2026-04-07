@@ -41,9 +41,7 @@ export function useGoldPrices() {
             "18K": findPrice("18"),
           },
           silverPerGram: {
-            "999": 129.75,
-            "925": 120.25,
-            "800": 104,
+            "999": 130,
           },
           goldCoinPrice: findPrice("الجنيه الذهب"),
           lastUpdatedDate: now.toLocaleDateString("en-US"),
@@ -56,9 +54,7 @@ export function useGoldPrices() {
         return {
           perGram: { "24K": 0, "21K": 0, "18K": 0 },
           silverPerGram: {
-            "999": 129.75,
-            "925": 120.25,
-            "800": 104,
+            "999": 130,
           },
           goldCoinPrice: 0,
           lastUpdatedDate: now.toLocaleDateString("en-US"),

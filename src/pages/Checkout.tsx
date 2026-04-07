@@ -131,7 +131,7 @@ export default function CheckoutPage() {
         items: items.map(item => ({
           product: parseInt(item.product.id),
           quantity: item.quantity,
-          price: getProductPrice(item.product, goldPrices?.perGram).toFixed(2)
+          price: getProductPrice(item.product, goldPrices?.perGram).toString()
         }))
       });
       

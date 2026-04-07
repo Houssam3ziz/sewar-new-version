@@ -41,7 +41,7 @@ export const products: Product[] = [];
 export function getProductPrice(product: Product, livePrices?: Record<GoldKarat, number>): number {
   // If there's a fixed discount price and it's on offer, use it directly (it's the finale price from backend)
   if (product.isOnOffer && product.discountPrice) {
-    return product.discountPrice;
+    return Math.round(product.discountPrice);
   }
 
   const prices = livePrices ?? fallbackGoldPrices;
@@ -54,6 +54,6 @@ export function getProductPrice(product: Product, livePrices?: Record<GoldKarat,
     finalGoldPrice = goldBasePrice * (1 - product.discountPercentage / 100);
   }
 
-  // Add the labor price in full after the calculations
-  return finalGoldPrice + (product.laborPrice || 0);
+  // Add the labor price in full after the calculations and round to nearest integer
+  return Math.round(finalGoldPrice + (product.laborPrice || 0));
 }

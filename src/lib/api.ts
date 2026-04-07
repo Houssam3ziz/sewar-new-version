@@ -1,6 +1,6 @@
 import { Product, Category as UICategory, GoldKarat } from "@/data/products";
 
-const BASE_URL = "https://swaradmin.pythonanywhere.com/api";
+export const BASE_URL = "https://sewar-backend-dymi.onrender.com/api";
 
 export interface ContactFormData {
   name: string;
@@ -200,6 +200,22 @@ export const api = {
 
       if (!response.ok) {
         throw new Error("Failed to fetch product details");
+      }
+
+      return response.json();
+    },
+  },
+  goldPrices: {
+    getLive: async () => {
+      const response = await fetch(`${BASE_URL}/gold-prices/live/`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch gold prices");
       }
 
       return response.json();

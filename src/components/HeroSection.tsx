@@ -81,15 +81,22 @@ export default function HeroSection() {
                       transition={{ duration: 0.3 }}
                       className="w-full"
                     >
-                      <div className="grid grid-cols-2 md:flex md:flex-wrap justify-center gap-2 md:gap-4">
-                        {(["24K", "21K", "18K"] as const).map((k, idx) => (
-                          <div key={k} className={`bg-cream/10 backdrop-blur-md border border-gold/40 rounded-xl px-3 py-2.5 md:px-7 md:py-4 text-center shadow-lg transition-transform hover:scale-105 ${idx === 2 ? 'col-span-2 md:col-span-1 mx-auto md:mx-0 min-w-[120px] md:min-w-[140px]' : ''}`}>
+                      <div className="grid grid-cols-2 md:flex md:flex-wrap justify-center gap-3 md:gap-4 w-full">
+                        {(["24K", "21K", "18K"] as const).map((k) => (
+                          <div key={k} className="bg-cream/10 backdrop-blur-md border border-gold/40 rounded-xl px-3 py-2.5 md:px-7 md:py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[140px] flex-1 md:flex-none">
                             <span className="block text-gold text-[10px] md:text-base font-bold mb-0.5">عيار {k.replace("K", "")}</span>
                             <span className="block text-white text-sm md:text-xl font-heading font-numbers">
                               {prices.perGram[k].toLocaleString("en-US")} <span className="text-[8px] md:text-xs opacity-70">{prices.currency}</span>
                             </span>
                           </div>
                         ))}
+                        {/* Gold Coin Price */}
+                        <div className="bg-cream/10 backdrop-blur-md border border-gold/60 rounded-xl px-3 py-2.5 md:px-7 md:py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[140px] flex-1 md:flex-none">
+                          <span className="block text-gold text-[10px] md:text-base font-bold mb-0.5 whitespace-nowrap">الجنيه الذهب</span>
+                          <span className="block text-white text-sm md:text-xl font-heading font-numbers">
+                            {prices.goldCoinPrice.toLocaleString("en-US")} <span className="text-[8px] md:text-xs opacity-70">{prices.currency}</span>
+                          </span>
+                        </div>
                       </div>
                     </motion.div>
                   ) : (

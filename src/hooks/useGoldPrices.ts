@@ -21,17 +21,25 @@ export function useGoldPrices() {
     queryKey: ["metal-prices-egp"],
     queryFn: async () => {
       try {
-        const result = await api.goldPrices.getLive();
+        const [goldResult, silverResult] = await Promise.all([
+          api.goldPrices.getLive(),
+          api.goldPrices.getLiveSilver()
+        ]);
         
-        if (!result.success || !result.data?.gold) {
+        if (!goldResult.success || !goldResult.data?.gold) {
           throw new Error("Invalid gold price data format");
         }
 
-        const goldData: BackendGoldItem[] = result.data.gold;
+        const goldData: BackendGoldItem[] = goldResult.data.gold;
         const findPrice = (keyword: string) => {
           const item = goldData.find((i) => i.name.includes(keyword));
-          return item ? Math.round(item.price_egp) : 0;
+          return item ? item.price_egp : 0;
         };
+
+        let silverPrice = 0;
+        if (silverResult.success && silverResult.data?.silver) {
+          silverPrice = silverResult.data.silver.buy_price_egp;
+        }
 
         const now = new Date();
         return {
@@ -41,15 +49,15 @@ export function useGoldPrices() {
             "18K": findPrice("18"),
           },
           silverPerGram: {
-            "999": 130,
+            "999": silverPrice || 0,
           },
-          goldCoinPrice: findPrice("الجنيه الذهب"),
+          goldCoinPrice: findPrice("جنيه"),
           lastUpdatedDate: now.toLocaleDateString("en-US"),
           lastUpdatedTime: now.toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit' }),
           currency: "ج.م",
         };
       } catch (error) {
-        console.error("Error fetching gold prices:", error);
+        console.error("Error fetching metal prices:", error);
         const now = new Date();
         return {
           perGram: { "24K": 0, "21K": 0, "18K": 0 },

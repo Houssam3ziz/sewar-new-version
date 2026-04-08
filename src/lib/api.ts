@@ -220,5 +220,19 @@ export const api = {
 
       return response.json();
     },
+    getLiveSilver: async () => {
+      const response = await fetch(`${BASE_URL}/gold-prices/live-silver/`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch silver prices");
+      }
+
+      return response.json();
+    },
   },
 };

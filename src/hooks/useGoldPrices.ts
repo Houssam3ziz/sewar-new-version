@@ -47,6 +47,7 @@ export function useGoldPrices() {
             "24K": findPrice("24"),
             "21K": findPrice("21"),
             "18K": findPrice("18"),
+            "999": silverPrice || 0,
           },
           silverPerGram: {
             "999": silverPrice || 0,
@@ -60,7 +61,7 @@ export function useGoldPrices() {
         console.error("Error fetching metal prices:", error);
         const now = new Date();
         return {
-          perGram: { "24K": 0, "21K": 0, "18K": 0 },
+          perGram: { "24K": 0, "21K": 0, "18K": 0, "999": 130 },
           silverPerGram: {
             "999": 130,
           },

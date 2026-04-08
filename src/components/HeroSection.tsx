@@ -111,7 +111,7 @@ export default function HeroSection() {
                       <div className="flex justify-center">
                         {(["999"] as const).map((s) => (
                           <div key={s} className="bg-white/5 backdrop-blur-md border border-white/20 rounded-xl px-8 py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[140px]">
-                            <span className="block text-white/70 text-[10px] md:text-base font-bold mb-0.5">عيار {s}</span>
+                            <span className="block text-white/70 text-[10px] md:text-base font-bold mb-0.5">فضة {s}</span>
                             <span className="block text-white text-sm md:text-xl font-heading font-numbers">
                               {prices.silverPerGram[s]?.toLocaleString("en-US")} <span className="text-[8px] md:text-xs opacity-70">{prices.currency}</span>
                             </span>

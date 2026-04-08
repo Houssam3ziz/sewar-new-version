@@ -4,7 +4,7 @@ import catBracelets from "@/assets/cat-bracelets.jpg";
 import catEarrings from "@/assets/cat-earrings.jpg";
 
 export type Category = "خواتم" | "قلائد" | "أساور" | "أقراط";
-export type GoldKarat = "18K" | "21K" | "24K";
+export type GoldKarat = "18K" | "21K" | "24K" | "999";
 
 export interface Product {
   id: string;
@@ -34,26 +34,28 @@ export const fallbackGoldPrices: Record<GoldKarat, number> = {
   "24K": 4800,
   "21K": 4200,
   "18K": 3600,
+  "999": 130, // Default silver price
 };
 
 export const products: Product[] = [];
 
-export function getProductPrice(product: Product, livePrices?: Record<GoldKarat, number>): number {
+export function getProductPrice(product: Product, livePrices?: Record<string, number>): number {
   // If there's a fixed discount price and it's on offer, use it directly (it's the finale price from backend)
   if (product.isOnOffer && product.discountPrice) {
     return Math.round(product.discountPrice);
   }
 
   const prices = livePrices ?? fallbackGoldPrices;
-  const goldBasePrice = product.weight * prices[product.karat];
+  const unitPrice = prices[product.karat] || 0;
+  const goldBasePrice = product.weight * unitPrice;
   
-  let finalGoldPrice = goldBasePrice;
+  let finalPrice = goldBasePrice;
   
-  // Apply discount only to the gold price (the "calculations")
+  // Apply discount only to the base price
   if (product.isOnOffer && product.discountPercentage) {
-    finalGoldPrice = goldBasePrice * (1 - product.discountPercentage / 100);
+    finalPrice = goldBasePrice * (1 - product.discountPercentage / 100);
   }
 
   // Add the labor price in full after the calculations and round to nearest integer
-  return Math.round(finalGoldPrice + (product.laborPrice || 0));
+  return Math.round(finalPrice + (product.laborPrice || 0));
 }

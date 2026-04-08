@@ -118,9 +118,9 @@ export default function ProductsPage() {
           >
             <div className="flex flex-wrap items-center gap-1.5 bg-white/30 p-1.5 md:p-2 rounded-[2rem] border border-gold/10 shadow-sm backdrop-blur-md flex-1 md:flex-none justify-center">
               <FilterButton active={selectedKarat === "all"} onClick={() => setSelectedKarat("all")}>جميع العيارات</FilterButton>
-              {(["24K", "21K", "18K"] as GoldKarat[]).map((k) => (
+              {(["24K", "21K", "18K", "999"] as GoldKarat[]).map((k) => (
                 <FilterButton key={k} active={selectedKarat === k} onClick={() => setSelectedKarat(k)}>
-                  عيار {k.replace("K", "")}
+                  {k === "999" ? "فضة 999" : `عيار ${k.replace("K", "")}`}
                 </FilterButton>
               ))}
             </div>

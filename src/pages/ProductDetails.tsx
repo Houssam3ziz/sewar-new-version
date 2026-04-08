@@ -137,7 +137,7 @@ export default function ProductDetails() {
 
             <span className="absolute top-4 right-4 flex flex-col gap-2 items-end z-20">
               <span className="bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm shadow-lg backdrop-blur-md">
-                عيار {product.karat.replace('K', '')}
+                {product.karat === '999' ? 'فضة 999' : `عيار ${product.karat.replace('K', '')}`}
               </span>
               {isOffer && (
                 <span className="bg-red-600 text-white font-bold px-4 py-1.5 rounded-full text-xs shadow-xl animate-pulse">
@@ -179,7 +179,7 @@ export default function ProductDetails() {
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">العيار</span>
-                <span className="text-lg font-numbers">عيار {product.karat.replace('K', '')}</span>
+                <span className="text-lg font-numbers">{product.karat === '999' ? 'فضة 999' : `عيار ${product.karat.replace('K', '')}`}</span>
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
                 <span className="block text-sm text-muted-foreground mb-1">التصنيف</span>

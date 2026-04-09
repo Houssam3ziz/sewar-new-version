@@ -107,10 +107,8 @@ export const api = {
     getAll: async (): Promise<Category[]> => {
       const response = await fetch(`${BASE_URL}/categories/`, {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
       });
+
 
       if (!response.ok) {
         throw new Error("Failed to fetch categories");
@@ -121,10 +119,8 @@ export const api = {
     getOne: async (slug: string): Promise<Category> => {
       const response = await fetch(`${BASE_URL}/categories/${slug}/`, {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
       });
+
 
       if (!response.ok) {
         throw new Error("Failed to fetch category details");
@@ -179,10 +175,8 @@ export const api = {
 
       const response = await fetch(`${BASE_URL}/products/?${query.toString()}`, {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
       });
+
 
       if (!response.ok) {
         throw new Error("Failed to fetch products");
@@ -193,10 +187,8 @@ export const api = {
     getOne: async (id: string): Promise<BackendProduct> => {
       const response = await fetch(`${BASE_URL}/products/${id}/`, {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
       });
+
 
       if (!response.ok) {
         throw new Error("Failed to fetch product details");
@@ -209,10 +201,8 @@ export const api = {
     getLive: async () => {
       const response = await fetch(`${BASE_URL}/gold-prices/live/`, {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
       });
+
 
       if (!response.ok) {
         throw new Error("Failed to fetch gold prices");
@@ -223,10 +213,8 @@ export const api = {
     getLiveSilver: async () => {
       const response = await fetch(`${BASE_URL}/gold-prices/live-silver/`, {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
       });
+
 
       if (!response.ok) {
         throw new Error("Failed to fetch silver prices");

@@ -7,7 +7,7 @@ import logoImg from "@/assets/logo.png";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
 
 export default function HeroSection() {
-  const { data: prices, isLoading } = useGoldPrices();
+  const { data: prices, isLoading, isError, refetch } = useGoldPrices();
   const [activeTab, setActiveTab] = useState<"gold" | "silver">("gold");
 
   return (
@@ -49,6 +49,16 @@ export default function HeroSection() {
             <div className="flex items-center gap-2 text-cream/70 justify-center">
               <Loader2 className="w-5 h-5 animate-spin" />
               <span>جاري تحميل الأسعار...</span>
+            </div>
+          ) : isError ? (
+            <div className="flex flex-col items-center gap-2 text-cream/70 justify-center">
+              <span className="text-sm md:text-base">عذراً، تعذر تحميل الأسعار الحالية</span>
+              <button 
+                onClick={() => refetch()}
+                className="text-xs text-gold underline hover:text-white transition-colors"
+              >
+                إعادة المحاولة
+              </button>
             </div>
           ) : prices ? (
             <>
@@ -136,6 +146,7 @@ export default function HeroSection() {
             آخر تحديث: {prices.lastUpdatedDate} - {prices.lastUpdatedTime}
           </motion.p>
         )}
+
 
         <motion.div
           initial={{ opacity: 0 }}

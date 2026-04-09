@@ -33,12 +33,12 @@ export function useGoldPrices() {
         const goldData: BackendGoldItem[] = goldResult.data.gold;
         const findPrice = (keyword: string) => {
           const item = goldData.find((i) => i.name.includes(keyword));
-          return item ? item.price_egp : 0;
+          return item ? Math.ceil(item.price_egp) : 0;
         };
 
         let silverPrice = 0;
         if (silverResult.success && silverResult.data?.silver) {
-          silverPrice = silverResult.data.silver.buy_price_egp;
+          silverPrice = Math.ceil(silverResult.data.silver.buy_price_egp);
         }
 
         const now = new Date();
@@ -59,20 +59,13 @@ export function useGoldPrices() {
         };
       } catch (error) {
         console.error("Error fetching metal prices:", error);
-        const now = new Date();
-        return {
-          perGram: { "24K": 0, "21K": 0, "18K": 0, "999": 130 },
-          silverPerGram: {
-            "999": 130,
-          },
-          goldCoinPrice: 0,
-          lastUpdatedDate: now.toLocaleDateString("en-US"),
-          lastUpdatedTime: now.toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit' }),
-          currency: "ج.م",
-        };
+        throw error;
       }
     },
-    staleTime: 1000 * 60 * 30, // 30 min
-    refetchInterval: 1000 * 60 * 30,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    gcTime: 1000 * 60 * 60, // 1 hour
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 }
+

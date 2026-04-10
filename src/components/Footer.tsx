@@ -124,7 +124,7 @@ export default function Footer() {
             <p className="text-sm text-cream/50 font-body">
               © {new Date().getFullYear()} سِوَار — جميع الحقوق محفوظة.
             </p>
-            <p className="text-[10px] text-cream/30 font-body">
+            <p className="text-[11px] text-cream/30 font-body">
               Designed & Developed by <a href="https://www.nouraarafa.app/" target="_blank" rel="noopener noreferrer" className="text-gold/60 hover:text-gold transition-colors">Noura</a> & <a href="https://www.kiro0oz.app/" target="_blank" rel="noopener noreferrer" className="text-gold/60 hover:text-gold transition-colors">Kiro0oz</a>
             </p>
           </div>

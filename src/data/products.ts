@@ -12,7 +12,7 @@ export interface Product {
   category: Category;
   karat: GoldKarat;
   weight: number; // grams
-  laborPrice?: number; // Added: "prizes comes from product api" (Masna'eya)
+  laborPrice?: number; // Added: "prices comes from product api" (Masna'eya)
   image: string;
   images?: string[]; // Multiple images for gallery
   isBestSeller?: boolean;
@@ -20,6 +20,8 @@ export interface Product {
   isOnOffer?: boolean;
   discountPercentage?: number;
   discountPrice?: number;
+  isLimitedStock?: boolean;
+  stockQuantity?: number;
 }
 
 export const categories: { name: Category; image: string; nameEn: string }[] = [
@@ -36,26 +38,19 @@ export const fallbackGoldPrices: Record<GoldKarat, number> = {
   "18K": 3600,
   "999": 130, // Default silver price
 };
-
-export const products: Product[] = [];
-
 export function getProductPrice(product: Product, livePrices?: Record<string, number>): number {
-  // If there's a fixed discount price and it's on offer, use it directly (it's the finale price from backend)
-  if (product.isOnOffer && product.discountPrice) {
-    return Math.round(product.discountPrice);
-  }
-
   const prices = livePrices ?? fallbackGoldPrices;
   const unitPrice = prices[product.karat] || 0;
   const goldBasePrice = product.weight * unitPrice;
   
-  let finalPrice = goldBasePrice;
+  let discountedLaborPrice = product.laborPrice || 0;
   
-  // Apply discount only to the base price
-  if (product.isOnOffer && product.discountPercentage) {
-    finalPrice = goldBasePrice * (1 - product.discountPercentage / 100);
+  // Apply discount ONLY to the labor price (Masna'eya)
+  if (product.isOnOffer && product.discountPercentage && product.laborPrice) {
+    discountedLaborPrice = product.laborPrice * (1 - product.discountPercentage / 100);
   }
 
-  // Add the labor price in full after the calculations and round to nearest integer
-  return Math.round(finalPrice + (product.laborPrice || 0));
+  // Final price is gold base + discounted labor price
+  // This ensures the price is still dynamic with live gold rates
+  return Math.round(goldBasePrice + discountedLaborPrice);
 }

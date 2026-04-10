@@ -145,6 +145,11 @@ export default function ProductDetails() {
                 </span>
               )}
             </span>
+            {product.isLimitedStock && (
+              <span className="absolute top-6 left-0 z-30 bg-orange-600 text-white font-bold px-4 py-1.5 rounded-r-full text-xs shadow-xl backdrop-blur-md">
+                كمية محدودة
+              </span>
+            )}
           </motion.div>
         </div>
 
@@ -186,9 +191,14 @@ export default function ProductDetails() {
                 <span className="text-lg">{product.category}</span>
               </div>
               <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
-                <span className="block text-sm text-muted-foreground mb-1">كود المنتج</span>
                 <span className="text-lg font-numbers">SW-{product.id.padStart(4, '0')}</span>
               </div>
+              {product.stockQuantity > 0 && (
+                <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors col-span-2">
+                  <span className="block text-sm text-muted-foreground mb-1">الكمية المتاحة</span>
+                  <span className="text-lg font-numbers text-primary font-bold">{product.stockQuantity} قطعة</span>
+                </div>
+              )}
             </div>
 
             <div className="flex gap-4">

@@ -13,6 +13,25 @@ export interface ContactResponse extends ContactFormData {
   created_at: string;
 }
 
+export interface GlobalPriceResponse {
+  success: boolean;
+  source: string;
+  data: {
+    gold_ounce_usd: number;
+    silver_ounce_usd: number;
+    timestamp: string;
+  };
+}
+
+export interface SaghaUSDResponse {
+  success: boolean;
+  source: string;
+  data: {
+    sagha_usd_price: number;
+    timestamp: string;
+  };
+}
+
 export interface Category {
   id: number;
   name: string;
@@ -72,6 +91,8 @@ export interface BackendProduct {
   is_featured?: boolean;
   created_at?: string;
   additional_images?: AdditionalImage[];
+  is_limited_stock?: boolean;
+  stock_quantity?: number;
 }
 
 export interface ProductQueryParams {
@@ -99,6 +120,8 @@ export const mapBackendProductToUI = (bp: BackendProduct): Product => {
     isOnOffer: bp.is_on_offer,
     discountPercentage: bp.discount_percentage ? parseFloat(bp.discount_percentage) : undefined,
     discountPrice: bp.discount_price ? parseFloat(bp.discount_price) : undefined,
+    isLimitedStock: bp.is_limited_stock,
+    stockQuantity: bp.stock_quantity,
   };
 };
 
@@ -198,26 +221,24 @@ export const api = {
     },
   },
   goldPrices: {
-    getLive: async () => {
-      const response = await fetch(`${BASE_URL}/gold-prices/live/`, {
+    getGlobalPrices: async (): Promise<GlobalPriceResponse> => {
+      const response = await fetch(`${BASE_URL}/gold-prices/live-global/`, {
         method: "GET",
       });
 
-
       if (!response.ok) {
-        throw new Error("Failed to fetch gold prices");
+        throw new Error("Failed to fetch global prices");
       }
 
       return response.json();
     },
-    getLiveSilver: async () => {
-      const response = await fetch(`${BASE_URL}/gold-prices/live-silver/`, {
+    getSaghaUSDPrice: async (): Promise<SaghaUSDResponse> => {
+      const response = await fetch(`${BASE_URL}/gold-prices/sagha-usd/`, {
         method: "GET",
       });
 
-
       if (!response.ok) {
-        throw new Error("Failed to fetch silver prices");
+        throw new Error("Failed to fetch sagha usd price");
       }
 
       return response.json();

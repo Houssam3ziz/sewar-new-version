@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, ChevronDown } from "lucide-react";
-import heroBg from "@/assets/hero-bg.jpg";
+import heroBg from "@/assets/pic2.jpeg";
 import logoImg from "@/assets/logo.png";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
 
@@ -91,22 +91,15 @@ export default function HeroSection() {
                       transition={{ duration: 0.3 }}
                       className="w-full"
                     >
-                      <div className="grid grid-cols-2 md:flex md:flex-wrap justify-center gap-3 md:gap-4 w-full">
+                      <div className="flex flex-wrap justify-center gap-3 md:gap-4 w-full">
                         {(["24K", "21K", "18K"] as const).map((k) => (
-                          <div key={k} className="bg-cream/10 backdrop-blur-md border border-gold/40 rounded-xl px-3 py-2.5 md:px-7 md:py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[140px] flex-1 md:flex-none">
+                          <div key={k} className="bg-cream/10 backdrop-blur-md border border-gold/40 rounded-xl px-3 py-2.5 md:px-7 md:py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[110px] md:min-w-[140px] flex-1 md:flex-none">
                             <span className="block text-gold text-[10px] md:text-base font-bold mb-0.5">عيار {k.replace("K", "")}</span>
                             <span className="block text-white text-sm md:text-xl font-heading font-numbers">
                               {prices.perGram[k].toLocaleString("en-US")} <span className="text-[8px] md:text-xs opacity-70">{prices.currency}</span>
                             </span>
                           </div>
                         ))}
-                        {/* Gold Coin Price */}
-                        <div className="bg-cream/10 backdrop-blur-md border border-gold/60 rounded-xl px-3 py-2.5 md:px-7 md:py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[140px] flex-1 md:flex-none">
-                          <span className="block text-gold text-[10px] md:text-base font-bold mb-0.5 whitespace-nowrap">الجنيه الذهب</span>
-                          <span className="block text-white text-sm md:text-xl font-heading font-numbers">
-                            {prices.goldCoinPrice.toLocaleString("en-US")} <span className="text-[8px] md:text-xs opacity-70">{prices.currency}</span>
-                          </span>
-                        </div>
                       </div>
                     </motion.div>
                   ) : (
@@ -155,30 +148,29 @@ export default function HeroSection() {
         >
           <Link
             to="/products"
-            className="inline-block gold-gradient text-white font-bold px-6 py-3 md:px-10 md:py-4 rounded-xl text-base md:text-xl hover:scale-105 transition-all shadow-[0_8px_25px_rgba(212,175,55,0.25)]"
+            className="inline-block gold-gradient text-white font-bold px-5 py-2.5 md:px-8 md:py-3 rounded-xl text-sm md:text-lg hover:scale-105 transition-all shadow-[0_8px_25px_rgba(212,175,55,0.25)]"
           >
             تصفّح المنتجات
           </Link>
         </motion.div>
       </div>
 
-      {/* Scroll Down Arrow */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1, duration: 1 }}
-        className="absolute bottom-6 md:bottom-10 left-0 right-0 flex justify-center z-20"
+        className="absolute bottom-4 md:bottom-8 left-0 right-0 flex justify-center z-20"
       >
         <motion.div
-          animate={{ y: [0, 10, 0] }}
+          animate={{ y: [0, 8, 0] }}
           transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
-          className="cursor-pointer group flex flex-col items-center gap-2"
+          className="cursor-pointer group flex flex-col items-center gap-1.5"
           onClick={() => {
             document.getElementById('best-sellers')?.scrollIntoView({ behavior: 'smooth' });
           }}
         >
-          <span className="text-gold/50 text-[10px] uppercase tracking-[0.2em] font-medium transition-colors group-hover:text-gold">اكتشف المزيد</span>
-          <ChevronDown className="w-10 h-10 text-gold/80 hover:text-gold transition-colors drop-shadow-[0_2px_10px_rgba(212,175,55,0.4)]" strokeWidth={1} />
+          <span className="text-gold/50 text-[8px] md:text-[10px] uppercase tracking-[0.2em] font-medium transition-colors group-hover:text-gold">اكتشف المزيد</span>
+          <ChevronDown className="w-6 h-6 md:w-8 md:h-8 text-gold/80 hover:text-gold transition-colors drop-shadow-[0_2px_10px_rgba(212,175,55,0.4)]" strokeWidth={1} />
         </motion.div>
       </motion.div>
     </section>

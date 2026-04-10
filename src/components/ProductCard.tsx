@@ -57,12 +57,17 @@ export default function ProductCard({ product, index = 0 }: Props) {
           className={`absolute top-3 left-3 p-2 rounded-full backdrop-blur-md border transition-all ${
             isFavorite 
               ? "bg-primary border-primary text-primary-foreground scale-110 shadow-lg" 
-              : "bg-white/40 border-white/40 text-background hover:bg-white/60 hover:scale-110"
+              : "bg-white/80 border-white/20 text-brown/70 hover:bg-white hover:text-primary hover:scale-110 shadow-md"
           }`}
           aria-label={isFavorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
         >
           <Heart className={`w-4 h-4 ${isFavorite ? "fill-current" : ""}`} />
         </button>
+        {product.isLimitedStock && (
+          <span className="absolute bottom-4 left-0 z-10 bg-orange-600 text-white font-bold px-2.5 py-1 rounded-r-lg text-[10px] shadow-lg backdrop-blur-md">
+            كمية محدودة
+          </span>
+        )}
       </Link>
 
       <div className="p-4 space-y-2">

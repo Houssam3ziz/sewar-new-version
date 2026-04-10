@@ -35,9 +35,7 @@ export function useGoldPrices() {
         const k24 = Math.ceil(raw21 * (24 / 21));
         const s999 = Math.ceil((onsa_silver / 31.55) * usd_price);
 
-        const globalDate = globalResult.data.timestamp ? new Date(globalResult.data.timestamp) : new Date(0);
-        const saghaDate = saghaResult.data.timestamp ? new Date(saghaResult.data.timestamp) : new Date(0);
-        const lastUpdated = globalDate > saghaDate ? globalDate : (saghaDate.getTime() > 0 ? saghaDate : new Date());
+        const lastUpdated = new Date();
         
         return {
           perGram: {

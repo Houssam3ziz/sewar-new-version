@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, ChevronDown } from "lucide-react";
-import heroBg from "@/assets/pic2.jpeg";
+import heroBg from "@/assets/pic1.jpeg";
 import logoImg from "@/assets/logo.png";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
 

@@ -8,9 +8,9 @@ const Index = () => {
   return (
     <>
       <HeroSection />
+      <FeaturedProducts />
       <BestSellers />
       <CategoriesSection />
-      <FeaturedProducts />
       <ContactSection />
     </>
   );

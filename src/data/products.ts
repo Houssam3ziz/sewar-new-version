@@ -12,7 +12,7 @@ export interface Product {
   category: Category;
   karat: GoldKarat;
   weight: number; // grams
-  laborPrice?: number; // Added: "prices comes from product api" (Masna'eya)
+  laborPrice?: number; // Per-gram labor cost (مصنعية لكل جرام)
   image: string;
   images?: string[]; // Multiple images for gallery
   isBestSeller?: boolean;
@@ -42,15 +42,15 @@ export function getProductPrice(product: Product, livePrices?: Record<string, nu
   const prices = livePrices ?? fallbackGoldPrices;
   const unitPrice = prices[product.karat] || 0;
   const goldBasePrice = product.weight * unitPrice;
-  
-  let discountedLaborPrice = product.laborPrice || 0;
-  
+
+  // laborPrice is per gram — multiply by weight to get total labor cost
+  let totalLaborPrice = (product.laborPrice || 0) * product.weight;
+
   // Apply discount ONLY to the labor price (Masna'eya)
   if (product.isOnOffer && product.discountPercentage && product.laborPrice) {
-    discountedLaborPrice = product.laborPrice * (1 - product.discountPercentage / 100);
+    totalLaborPrice = totalLaborPrice * (1 - product.discountPercentage / 100);
   }
 
-  // Final price is gold base + discounted labor price
-  // This ensures the price is still dynamic with live gold rates
-  return Math.round(goldBasePrice + discountedLaborPrice);
+  // Final price = gold base price + total labor cost
+  return Math.round(goldBasePrice + totalLaborPrice);
 }

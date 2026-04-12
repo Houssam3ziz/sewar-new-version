@@ -21,20 +21,20 @@ export default function HeroSection() {
       />
       <div className="absolute inset-0 bg-brown/70" />
 
-      <div className="relative z-10 flex flex-col items-center text-center px-4 max-w-5xl mx-auto pt-12 pb-24 md:pt-16 md:pb-32 w-full">
+      <div className="relative z-10 flex flex-col items-center text-center px-4 max-w-5xl mx-auto pt-16 pb-20 md:pt-20 md:pb-28 w-full">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
-          className="mb-4 md:mb-10 w-full flex justify-center"
+          className="mb-3 md:mb-6 w-full flex justify-center"
         >
-          <img src={logoImg} alt="سِوَار" className="h-16 md:h-56 w-auto drop-shadow-xl" />
+          <img src={logoImg} alt="سِوَار" className="h-40 md:h-56 w-auto drop-shadow-xl" />
         </motion.div>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="text-white text-sm md:text-2xl mb-4 md:mb-8 font-body drop-shadow-sm max-w-2xl mx-auto"
+          className="text-white text-sm md:text-2xl mb-4 md:mb-6 font-body drop-shadow-sm max-w-2xl mx-auto"
         >
           أناقة الذهب بين يديك — تشكيلة فاخرة من المجوهرات الذهبية
         </motion.p>
@@ -43,7 +43,7 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="flex flex-col gap-4 md:gap-6 mb-6 w-full"
+          className="flex flex-col gap-3 md:gap-5 mb-4 md:mb-6 w-full"
         >
           {isLoading ? (
             <div className="flex items-center gap-2 text-cream/70 justify-center">
@@ -80,7 +80,7 @@ export default function HeroSection() {
                 </div>
               </div>
 
-              <div className="min-h-[140px] md:min-h-[100px] flex items-center justify-center">
+              <div className="min-h-[110px] md:min-h-[100px] flex items-center justify-center">
                 <AnimatePresence mode="wait">
                   {activeTab === "gold" ? (
                     <motion.div
@@ -134,7 +134,7 @@ export default function HeroSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
-            className="text-white/60 text-[10px] mb-6 md:mb-10 font-numbers"
+            className="text-white/60 text-[10px] mb-4 md:mb-6 font-numbers"
           >
             آخر تحديث: {prices.lastUpdatedDate} - {prices.lastUpdatedTime}
           </motion.p>
@@ -159,7 +159,7 @@ export default function HeroSection() {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1, duration: 1 }}
-        className="absolute bottom-4 md:bottom-8 left-0 right-0 flex justify-center z-20"
+        className="absolute bottom-4 md:bottom-2 left-0 right-0 flex justify-center z-20"
       >
         <motion.div
           animate={{ y: [0, 8, 0] }}

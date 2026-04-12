@@ -21,7 +21,7 @@ export default function HeroSection() {
       />
       <div className="absolute inset-0 bg-brown/70" />
 
-      <div className="relative z-10 flex flex-col items-center text-center px-4 max-w-5xl mx-auto py-8 md:py-0">
+      <div className="relative z-10 flex flex-col items-center text-center px-4 max-w-5xl mx-auto pt-12 pb-24 md:pt-16 md:pb-32 w-full">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}

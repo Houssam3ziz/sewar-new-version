@@ -34,10 +34,10 @@ const App = () => (
         <main>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/products" element={<Products />} />
+            <Route path="/products" element={<ComingSoonSection />} />
             <Route path="/product/:id" element={<ComingSoonSection />} />
             <Route path="/about" element={<About />} />
-            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/checkout" element={<ComingSoonSection />} />
             <Route path="/favorites" element={<ComingSoonSection />} />
             <Route path="*" element={<ComingSoonSection />} />
           </Routes>

@@ -5,7 +5,7 @@ import { useCartStore } from "@/store/cartStore";
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { motion, AnimatePresence } from "framer-motion";
 import logo from "@/assets/logo-nav.png";
-import { categories } from "@/data/products";
+import { useCategories } from "@/hooks/useCategories";
 
 const navLinks = [
   { label: "الرئيسية", path: "/" },
@@ -13,8 +13,7 @@ const navLinks = [
   { label: "من نحن", path: "/about" },
 ];
 
-// Exclude أساور from dropdown (similar to brand name سِوَار)
-const DROPDOWN_CATEGORIES = categories.filter((c) => c.nameEn !== "bracelets");
+
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -25,6 +24,10 @@ export default function Navbar() {
   const { itemIds } = useFavoritesStore();
   const itemCount = items.reduce((s, i) => s + i.quantity, 0);
   const favoriteCount = itemIds.length;
+  const { data: categoriesData } = useCategories();
+
+  // Get only first 3 categories from endpoint
+  const visibleCategories = categoriesData?.slice(0, 3) || [];
 
   const openDropdown = () => {
     if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
@@ -35,7 +38,7 @@ export default function Navbar() {
     hoverTimeout.current = setTimeout(() => setDropdownOpen(false), 150);
   };
 
-  const visibleCategories = DROPDOWN_CATEGORIES;
+
 
   return (
     <nav className="sticky top-0 right-0 left-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
@@ -88,8 +91,8 @@ export default function Navbar() {
                       <div className="py-2">
                         {visibleCategories.map((cat) => (
                           <Link
-                            key={cat.nameEn}
-                            to={`/products?category=${cat.nameEn}`}
+                            key={cat.slug}
+                            to={`/products?category=${cat.slug}`}
                             onClick={() => setDropdownOpen(false)}
                             className="flex items-center justify-between px-4 py-2.5 text-sm text-foreground/80 hover:text-primary hover:bg-primary/5 transition-all duration-150 group"
                           >
@@ -177,8 +180,8 @@ export default function Navbar() {
                     <div className="mt-2 flex flex-col pr-4 border-r border-border/50">
                       {visibleCategories.map((cat) => (
                         <Link
-                          key={cat.nameEn}
-                          to={`/products?category=${cat.nameEn}`}
+                          key={cat.slug}
+                          to={`/products?category=${cat.slug}`}
                           onClick={() => setMobileOpen(false)}
                           className="flex items-center justify-between py-2 text-sm text-foreground/70 hover:text-primary transition-colors group"
                         >

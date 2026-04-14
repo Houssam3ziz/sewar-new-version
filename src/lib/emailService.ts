@@ -1,9 +1,9 @@
 import { getProductPrice, Product } from "@/data/products";
 import { getItemsHtml, getLocationHtml } from "./formatEmail";
 
-const SERVICE_ID = "service_3pe3cii";
-const TEMPLATE_ID = "template_msu3ope";
-const PUBLIC_KEY = "BE-LCedaW0eBGh72b";
+const SERVICE_ID = "service_3w6xapj";
+const TEMPLATE_ID = "template_6x1h2l8";
+const PUBLIC_KEY = "gTqMNueqFQLjkX4WL";
 
 interface OrderCustomerData {
   full_name: string;

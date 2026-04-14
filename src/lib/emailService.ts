@@ -1,4 +1,4 @@
-import { getProductPrice, Product } from "@/data/products";
+import { getProductPrice, Product, fallbackGoldPrices } from "@/data/products";
 import { getItemsHtml, getLocationHtml } from "./formatEmail";
 
 const SERVICE_ID = "service_3w6xapj";
@@ -32,6 +32,14 @@ export const sendOrderNotification = async (orderData: OrderCustomerData, cartIt
   const items_html = getItemsHtml(formattedItemsForHtml);
   const location_html = getLocationHtml(orderData.location_link);
 
+  const prices = livePrices ?? fallbackGoldPrices;
+  const gold_prices_text = `عيار 24: ${prices["24K"]} | عيار 21: ${prices["21K"]} | عيار 18: ${prices["18K"]}`;
+  const order_time = new Intl.DateTimeFormat('ar-EG', {
+    dateStyle: 'full',
+    timeStyle: 'short',
+    timeZone: 'Africa/Cairo'
+  }).format(new Date());
+
   const templateParams = {
     full_name: orderData.full_name,
     phone_primary: orderData.phone_primary,
@@ -40,6 +48,8 @@ export const sendOrderNotification = async (orderData: OrderCustomerData, cartIt
     address: orderData.address,
     location_html: location_html,
     items_html: items_html,
+    order_time: order_time,
+    gold_prices: gold_prices_text,
     total: total.toLocaleString("en-US"),
   };
 

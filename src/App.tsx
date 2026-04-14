@@ -16,6 +16,7 @@ import Checkout from "./pages/Checkout";
 import ProductDetails from "./pages/ProductDetails";
 import Favorites from "./pages/Favorites";
 import NotFound from "./pages/NotFound";
+import ComingSoonSection from "@/components/ComingSoonSection";
 
 const queryClient = new QueryClient();
 
@@ -33,12 +34,12 @@ const App = () => (
         <main>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/products" element={<Products />} />
-            <Route path="/product/:id" element={<ProductDetails />} />
+            <Route path="/products" element={<ComingSoonSection />} />
+            <Route path="/product/:id" element={<ComingSoonSection />} />
             <Route path="/about" element={<About />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/favorites" element={<Favorites />} />
-            <Route path="*" element={<NotFound />} />
+            <Route path="/checkout" element={<ComingSoonSection />} />
+            <Route path="/favorites" element={<ComingSoonSection />} />
+            <Route path="*" element={<ComingSoonSection />} />
           </Routes>
         </main>
         <Footer />

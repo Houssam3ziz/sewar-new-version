@@ -6,6 +6,7 @@ import { getProductPrice } from "@/data/products";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
 import { useCreateOrder } from "@/hooks/useOrder";
 import { CheckCircle, ArrowRight, ShieldCheck, Truck, Lock, CreditCard, Loader2, MapPin, ExternalLink } from "lucide-react";
+import { sendOrderNotification } from "@/lib/emailService";
 
 export default function CheckoutPage() {
   const { items, clearCart } = useCartStore();
@@ -135,6 +136,21 @@ export default function CheckoutPage() {
         }))
       });
       
+      // Send email notification to store owner
+      sendOrderNotification(
+        {
+          full_name: form.name,
+          phone_primary: form.phone,
+          phone_secondary: form.phone2,
+          email: form.email,
+          address: form.address,
+          location_link: form.locationLink,
+        },
+        items,
+        total,
+        goldPrices?.perGram
+      );
+
       setSubmitted(true);
       clearCart();
     } catch (error) {

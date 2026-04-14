@@ -1,0 +1,69 @@
+import { getProductPrice, Product } from "@/data/products";
+import { getItemsHtml, getLocationHtml } from "./formatEmail";
+
+const SERVICE_ID = "service_3pe3cii";
+const TEMPLATE_ID = "template_msu3ope";
+const PUBLIC_KEY = "BE-LCedaW0eBGh72b";
+
+interface OrderCustomerData {
+  full_name: string;
+  phone_primary: string;
+  phone_secondary?: string;
+  email: string;
+  address: string;
+  location_link?: string;
+}
+
+interface CartItem {
+  product: Product;
+  quantity: number;
+}
+
+export const sendOrderNotification = async (orderData: OrderCustomerData, cartItems: CartItem[], total: number, livePrices?: Record<string, number>) => {
+  const formattedItemsForHtml = cartItems.map(item => ({
+    product: { name: item.product.name },
+    quantity: item.quantity,
+    price: getProductPrice(item.product, livePrices).toString()
+  }));
+
+  const items_html = getItemsHtml(formattedItemsForHtml);
+  const location_html = getLocationHtml(orderData.location_link);
+
+  const templateParams = {
+    full_name: orderData.full_name,
+    phone_primary: orderData.phone_primary,
+    phone_secondary: orderData.phone_secondary || 'لا يوجد',
+    email: orderData.email,
+    address: orderData.address,
+    location_html: location_html,
+    items_html: items_html,
+    total: total.toLocaleString("en-US"),
+  };
+
+  try {
+    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        service_id: SERVICE_ID,
+        template_id: TEMPLATE_ID,
+        user_id: PUBLIC_KEY,
+        template_params: templateParams
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`Email sending failed: ${error}`);
+    }
+
+    console.log('Email sent successfully');
+    return true;
+  } catch (error) {
+    console.error('Error sending email:', error);
+    // We don't want to block the order completion if email failing, but we log it
+    return false;
+  }
+};

@@ -146,12 +146,14 @@ export default function HeroSection() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.6 }}
         >
-          <Link
-            to="/products"
-            className="inline-block gold-gradient text-white font-bold px-5 py-2.5 md:px-8 md:py-3 rounded-xl text-sm md:text-lg hover:scale-105 transition-all shadow-[0_8px_25px_rgba(212,175,55,0.25)]"
+          <button
+            onClick={() => {
+              document.getElementById('coming-soon')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="inline-block gold-gradient text-white font-bold px-5 py-2.5 md:px-8 md:py-3 rounded-xl text-sm md:text-lg hover:scale-105 transition-all shadow-[0_8px_25px_rgba(212,175,55,0.25)] flex items-center gap-2"
           >
-            تصفّح المنتجات
-          </Link>
+            🚀 ترقبوا الإطلاق الكبير
+          </button>
         </motion.div>
       </div>
 
@@ -166,7 +168,7 @@ export default function HeroSection() {
           transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
           className="cursor-pointer group flex flex-col items-center gap-1.5"
           onClick={() => {
-            document.getElementById('best-sellers')?.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('coming-soon')?.scrollIntoView({ behavior: 'smooth' });
           }}
         >
           <span className="text-gold/50 text-[8px] md:text-[10px] uppercase tracking-[0.2em] font-medium transition-colors group-hover:text-gold">اكتشف المزيد</span>

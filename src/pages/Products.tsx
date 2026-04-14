@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { type Category, type GoldKarat, getProductPrice } from "@/data/products";
@@ -13,9 +13,7 @@ type SortOption = "default" | "price-asc" | "price-desc" | "popular";
 
 export default function ProductsPage() {
   const [searchParams] = useSearchParams();
-  const initialCat = searchParams.get("category") as Category | null;
-
-  const [selectedCategory, setSelectedCategory] = useState<Category | "all">(initialCat || "all");
+  const [selectedCategory, setSelectedCategory] = useState<Category | "all">("all");
   const [selectedKarat, setSelectedKarat] = useState<GoldKarat | "all">("all");
   const [sortBy, setSortBy] = useState<SortOption>("default");
 
@@ -23,6 +21,20 @@ export default function ProductsPage() {
   const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
   
   const isLoading = productsLoading || categoriesLoading;
+
+  useEffect(() => {
+    const categorySlug = searchParams.get("category");
+    if (categorySlug && categoriesData) {
+      const category = categoriesData.find(c => c.slug === categorySlug);
+      if (category) {
+        setSelectedCategory(category.name as Category);
+      } else {
+        setSelectedCategory("all");
+      }
+    } else if (!categorySlug) {
+      setSelectedCategory("all");
+    }
+  }, [searchParams, categoriesData]);
   
   const products = useMemo(() => {
     return data?.map(mapBackendProductToUI) || [];

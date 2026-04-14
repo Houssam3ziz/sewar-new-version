@@ -21,7 +21,10 @@ interface CartItem {
 
 export const sendOrderNotification = async (orderData: OrderCustomerData, cartItems: CartItem[], total: number, livePrices?: Record<string, number>) => {
   const formattedItemsForHtml = cartItems.map(item => ({
-    product: { name: item.product.name },
+    product: { 
+      name: item.product.name,
+      image: item.product.image 
+    },
     quantity: item.quantity,
     price: getProductPrice(item.product, livePrices).toString()
   }));

@@ -1,6 +1,6 @@
 import { Product, Category as UICategory, GoldKarat } from "@/data/products";
 
-export const BASE_URL = "https://sewar-backend-dymi.onrender.com/api";
+export const BASE_URL = "https://sewaradmin.cloud/api";
 
 export interface ContactFormData {
   name: string;

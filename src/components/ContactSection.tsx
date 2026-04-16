@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Phone, MapPin, Send, Mail, Loader2, Instagram, Facebook } from "lucide-react";
 import { useContactForm } from "@/hooks/useContactForm";
+import { logEvent } from "@/lib/analytics";
 
 export default function ContactSection() {
   const [form, setForm] = useState({ name: "", phone: "", message: "" });
@@ -40,6 +41,7 @@ export default function ContactSection() {
     mutate(form, {
       onSuccess: () => {
         setForm({ name: "", phone: "", message: "" });
+        logEvent("Interaction", "Contact Form Submit", form.name);
       },
     });
   };

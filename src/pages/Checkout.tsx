@@ -7,6 +7,7 @@ import { useGoldPrices } from "@/hooks/useGoldPrices";
 import { useCreateOrder } from "@/hooks/useOrder";
 import { CheckCircle, ArrowRight, ShieldCheck, Truck, Lock, CreditCard, Loader2, MapPin, ExternalLink } from "lucide-react";
 import { sendOrderNotification } from "@/lib/emailService";
+import { logEvent } from "@/lib/analytics";
 
 export default function CheckoutPage() {
   const { items, clearCart } = useCartStore();
@@ -152,6 +153,7 @@ export default function CheckoutPage() {
       );
 
       setSubmitted(true);
+      logEvent("Ecommerce", "Purchase", `Order Total: ${total}`);
       clearCart();
     } catch (error) {
       // Error is handled in the hook

@@ -9,6 +9,7 @@ import CartSidebar from "@/components/CartSidebar";
 import ScrollToTop from "@/components/ScrollToTop";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import TopBanner from "@/components/TopBanner";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 import Index from "./pages/Index";
 import Products from "./pages/Products";
 import About from "./pages/About";
@@ -26,6 +27,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <GoogleAnalytics />
         <ScrollToTop />
         <ScrollToTopButton />
         <TopBanner />

@@ -6,6 +6,7 @@ import { getProductPrice } from "@/data/products";
 import { useCartStore } from "@/store/cartStore";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
 import { useFavoritesStore } from "@/store/favoritesStore";
+import { logEvent } from "@/lib/analytics";
 
 interface Props {
   product: Product;
@@ -53,6 +54,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
             e.preventDefault();
             e.stopPropagation();
             toggleFavorite(product.id);
+            logEvent("Interaction", "Toggle Favorite", product.name);
           }}
           className={`absolute top-3 left-3 p-2 rounded-full backdrop-blur-md border transition-all ${
             isFavorite 
@@ -89,7 +91,10 @@ export default function ProductCard({ product, index = 0 }: Props) {
               {price.toLocaleString("en-US")} ج.م
             </span>
             <button
-              onClick={() => addItem(product)}
+              onClick={() => {
+                addItem(product);
+                logEvent("Ecommerce", "Add to Cart", product.name);
+              }}
               className="gold-gradient p-2.5 rounded-xl text-cream hover:opacity-90 transition-opacity shadow-md"
               aria-label="أضف إلى السلة"
             >

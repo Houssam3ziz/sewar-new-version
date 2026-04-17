@@ -6,10 +6,9 @@ import { mapBackendProductToUI } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 
 export default function FeaturedProducts() {
-  const { data, isLoading } = useProducts();
+  const { data, isLoading } = useProducts({ is_featured: true });
   const featured = data
-    ?.filter((p) => p.is_featured)
-    .map(mapBackendProductToUI) || [];
+    ?.results.map(mapBackendProductToUI) || [];
 
   if (isLoading || featured.length === 0) {
     return null;

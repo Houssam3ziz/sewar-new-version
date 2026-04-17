@@ -1,7 +1,7 @@
 import { useQuery, UseQueryOptions } from "@tanstack/react-query";
-import { api, ProductQueryParams, BackendProduct } from "@/lib/api";
+import { api, ProductQueryParams, BackendProduct, PaginatedResponse } from "@/lib/api";
 
-export const useProducts = (params?: ProductQueryParams, options?: Partial<UseQueryOptions<BackendProduct[]>>) => {
+export const useProducts = (params?: ProductQueryParams, options?: Partial<UseQueryOptions<PaginatedResponse<BackendProduct>>>) => {
   return useQuery({
     queryKey: ["products", params],
     queryFn: () => api.products.getAll(params),

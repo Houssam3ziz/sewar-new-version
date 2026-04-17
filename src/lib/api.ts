@@ -115,6 +115,13 @@ export interface BackendProduct {
   stock_quantity?: number;
 }
 
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
 export interface ProductQueryParams {
   category__slug?: string;
   karat?: string;
@@ -123,6 +130,12 @@ export interface ProductQueryParams {
   weight__gte?: string;
   weight__lte?: string;
   search?: string;
+  page?: number | string;
+  page_size?: number | string;
+  id__in?: string;
+  is_best_seller?: boolean | string;
+  is_featured?: boolean | string;
+  is_on_offer?: boolean | string;
 }
 
 export const mapBackendProductToUI = (bp: BackendProduct): Product => {
@@ -219,7 +232,7 @@ export const api = {
     },
   },
   products: {
-    getAll: async (params?: ProductQueryParams): Promise<BackendProduct[]> => {
+    getAll: async (params?: ProductQueryParams): Promise<PaginatedResponse<BackendProduct>> => {
       const query = new URLSearchParams();
       if (params) {
         Object.entries(params).forEach(([key, value]) => {

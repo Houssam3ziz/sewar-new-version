@@ -6,10 +6,9 @@ import { mapBackendProductToUI } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 
 export default function BestSellers() {
-  const { data, isLoading } = useProducts();
+  const { data, isLoading } = useProducts({ is_best_seller: true });
   const bestSellers = data
-    ?.filter((p) => p.is_best_seller)
-    .map(mapBackendProductToUI) || [];
+    ?.results.map(mapBackendProductToUI) || [];
 
   if (isLoading || bestSellers.length === 0) {
     return null;

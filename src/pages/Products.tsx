@@ -20,8 +20,13 @@ export default function ProductsPage() {
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data, isLoading: productsLoading } = useProducts();
   const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
+  const { data, isLoading: productsLoading } = useProducts({
+    page: currentPage,
+    page_size: 12,
+    category__slug: selectedCategory === "all" ? undefined : categoriesData?.find(c => c.name === selectedCategory)?.slug,
+    karat: selectedKarat === "all" ? undefined : selectedKarat.replace("K", ""),
+  });
   
   const isLoading = productsLoading || categoriesLoading;
 
@@ -45,13 +50,11 @@ export default function ProductsPage() {
   }, [selectedCategory, selectedKarat, sortBy]);
 
   const products = useMemo(() => {
-    return data?.map(mapBackendProductToUI) || [];
+    return data?.results.map(mapBackendProductToUI) || [];
   }, [data]);
 
-  const filtered = useMemo(() => {
-    let result = [...products];
-    if (selectedCategory !== "all") result = result.filter((p) => p.category === selectedCategory);
-    if (selectedKarat !== "all") result = result.filter((p) => p.karat === selectedKarat);
+  const sortedProducts = useMemo(() => {
+    const result = [...products];
 
     switch (sortBy) {
       case "price-asc":
@@ -65,13 +68,16 @@ export default function ProductsPage() {
         break;
     }
     return result;
-  }, [products, selectedCategory, selectedKarat, sortBy]);
+  }, [products, sortBy]);
 
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filtered.slice(start, start + ITEMS_PER_PAGE);
-  }, [filtered, currentPage]);
+  // We need to know the backend page size. If count is 142 and it's paginated, 
+  // we can estimate it or just use the results length if we assume it's a full page.
+  // Most DRF APIs use 10, 12, 20 etc.
+  // Given the previous code used 12, let's hope the backend also uses 12 or we can pass it.
+  const BACKEND_PAGE_SIZE = 12; 
+  const totalPages = data ? Math.ceil(data.count / BACKEND_PAGE_SIZE) : 0;
+  
+  const paginatedProducts = sortedProducts; // Already paginated by backend
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);

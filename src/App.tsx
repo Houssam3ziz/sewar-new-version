@@ -8,7 +8,6 @@ import Footer from "@/components/Footer";
 import CartSidebar from "@/components/CartSidebar";
 import ScrollToTop from "@/components/ScrollToTop";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import TopBanner from "@/components/TopBanner";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import Index from "./pages/Index";
 import Products from "./pages/Products";
@@ -17,7 +16,6 @@ import Checkout from "./pages/Checkout";
 import ProductDetails from "./pages/ProductDetails";
 import Favorites from "./pages/Favorites";
 import NotFound from "./pages/NotFound";
-import ComingSoonSection from "@/components/ComingSoonSection";
 
 const queryClient = new QueryClient();
 
@@ -30,18 +28,17 @@ const App = () => (
         <GoogleAnalytics />
         <ScrollToTop />
         <ScrollToTopButton />
-        <TopBanner />
         <Navbar />
         <CartSidebar />
         <main>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/products" element={<ComingSoonSection />} />
-            <Route path="/product/:id" element={<ComingSoonSection />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/product/:id" element={<ProductDetails />} />
             <Route path="/about" element={<About />} />
-            <Route path="/checkout" element={<ComingSoonSection />} />
-            <Route path="/favorites" element={<ComingSoonSection />} />
-            <Route path="*" element={<ComingSoonSection />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/favorites" element={<Favorites />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         <Footer />

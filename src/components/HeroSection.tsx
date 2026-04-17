@@ -146,14 +146,12 @@ export default function HeroSection() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.6 }}
         >
-          <button
-            onClick={() => {
-              document.getElementById('coming-soon')?.scrollIntoView({ behavior: 'smooth' });
-            }}
-            className="inline-block gold-gradient text-white font-bold px-5 py-2.5 md:px-8 md:py-3 rounded-xl text-sm md:text-lg hover:scale-105 transition-all shadow-[0_8px_25px_rgba(212,175,55,0.25)] flex items-center gap-2"
+          <Link
+            to="/products"
+            className="inline-block gold-gradient text-white font-bold px-5 py-2.5 md:px-8 md:py-3 rounded-xl text-sm md:text-lg hover:scale-105 transition-all shadow-[0_8px_25px_rgba(212,175,55,0.25)]"
           >
-            🚀 ترقبوا الإطلاق الكبير
-          </button>
+            تصفّح المنتجات
+          </Link>
         </motion.div>
       </div>
 

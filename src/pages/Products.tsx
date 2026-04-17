@@ -112,8 +112,8 @@ export default function ProductsPage() {
 
   return (
     <div className="pt-24 pb-20 px-4 min-h-screen bg-background relative" dir="rtl">
-      {/* Optional decorative background artifact to add a luxurious feel */}
-      <div className="absolute top-0 right-0 w-full h-[500px] bg-gold/5 blur-[120px] rounded-full pointer-events-none -translate-y-1/2"></div>
+      {/* Optimized background artifact for better performance */}
+      <div className="absolute top-0 right-0 w-full h-[400px] bg-gold/5 blur-[64px] rounded-full pointer-events-none -translate-y-1/2"></div>
       
       <div className="container mx-auto relative z-10">
         <motion.h1

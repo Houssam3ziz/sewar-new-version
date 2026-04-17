@@ -11,19 +11,8 @@ export default function BestSellers() {
     ?.filter((p) => p.is_best_seller)
     .map(mapBackendProductToUI) || [];
 
-  if (isLoading) {
-    return (
-      <div className="py-20 px-4 bg-muted">
-        <div className="container mx-auto">
-          <div className="h-10 w-48 bg-muted-foreground/10 animate-pulse rounded-lg mx-auto mb-12" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[...Array(4)].map((_, i) => (
-              <ProductSkeleton key={i} index={i} />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+  if (isLoading || bestSellers.length === 0) {
+    return null;
   }
 
   return (

@@ -12,14 +12,17 @@ import { mapBackendProductToUI } from "@/lib/api";
 export default function Favorites() {
   const { itemIds } = useFavoritesStore();
   const { data: productsData, isLoading } = useProducts(
-    { id__in: itemIds.join(",") }, 
+    { page_size: 1000 }, 
     { enabled: itemIds.length > 0 }
   );
   
   const favoriteProducts = useMemo(() => {
     if (!productsData) return [];
-    return productsData.results.map(mapBackendProductToUI);
-  }, [productsData]);
+    // Filter on client side because backend might not support id__in
+    return productsData.results
+      .filter(p => itemIds.includes(p.id.toString()))
+      .map(mapBackendProductToUI);
+  }, [productsData, itemIds]);
 
   if (isLoading) {
     return (

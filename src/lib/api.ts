@@ -97,8 +97,8 @@ export interface BackendProduct {
   name: string;
   slug?: string;
   description?: string;
-  weight?: number;
-  karat?: number;
+  weight?: number | string;
+  karat?: number | string;
   price?: string;
   image?: string;
   discount_percentage?: string;
@@ -131,8 +131,8 @@ export const mapBackendProductToUI = (bp: BackendProduct): Product => {
     id: bp.id.toString(),
     name: bp.name,
     category: (primaryCategory?.name || "") as UICategory,
-    karat: bp.karat === 999 ? "999" : `${bp.karat || 21}K` as GoldKarat,
-    weight: bp.weight || 0,
+    karat: (typeof bp.karat === 'string' ? parseInt(bp.karat) : bp.karat) === 999 ? "999" : `${bp.karat || 21}K` as GoldKarat,
+    weight: typeof bp.weight === 'string' ? parseFloat(bp.weight) : (bp.weight || 0),
     laborPrice: bp.price ? parseFloat(bp.price) : 0,
     image: formatImageUrl(bp.image),
     images: bp.additional_images?.map(img => formatImageUrl(img.image)) || [],

@@ -1,21 +1,24 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { type Category, type GoldKarat, getProductPrice } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
 import ProductSkeleton from "@/components/ProductSkeleton";
 import { useProducts } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
 import { mapBackendProductToUI } from "@/lib/api";
-import { Loader2 } from "lucide-react";
+import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 
 type SortOption = "default" | "price-asc" | "price-desc" | "popular";
+
+const ITEMS_PER_PAGE = 12;
 
 export default function ProductsPage() {
   const [searchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState<Category | "all">("all");
   const [selectedKarat, setSelectedKarat] = useState<GoldKarat | "all">("all");
   const [sortBy, setSortBy] = useState<SortOption>("default");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const { data, isLoading: productsLoading } = useProducts();
   const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
@@ -35,7 +38,12 @@ export default function ProductsPage() {
       setSelectedCategory("all");
     }
   }, [searchParams, categoriesData]);
-  
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, selectedKarat, sortBy]);
+
   const products = useMemo(() => {
     return data?.map(mapBackendProductToUI) || [];
   }, [data]);
@@ -58,6 +66,17 @@ export default function ProductsPage() {
     }
     return result;
   }, [products, selectedCategory, selectedKarat, sortBy]);
+
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const paginatedProducts = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filtered.slice(start, start + ITEMS_PER_PAGE);
+  }, [filtered, currentPage]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const FilterButton = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
     <button
@@ -92,7 +111,7 @@ export default function ProductsPage() {
   }
 
   return (
-    <div className="pt-24 pb-20 px-4 min-h-screen bg-background relative">
+    <div className="pt-24 pb-20 px-4 min-h-screen bg-background relative" dir="rtl">
       {/* Optional decorative background artifact to add a luxurious feel */}
       <div className="absolute top-0 right-0 w-full h-[500px] bg-gold/5 blur-[120px] rounded-full pointer-events-none -translate-y-1/2"></div>
       
@@ -143,7 +162,6 @@ export default function ProductsPage() {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 className="w-full appearance-none px-5 py-2.5 rounded-full text-sm font-medium font-body border border-gold/20 bg-white shadow-sm text-foreground focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/50 transition-all cursor-pointer hover:border-gold/50"
-                dir="rtl"
               >
                 <option value="default">ترتيب افتراضي</option>
                 <option value="price-asc">السعر: الأقل أولاً</option>
@@ -159,14 +177,57 @@ export default function ProductsPage() {
           </motion.div>
         </div>
 
-        {filtered.length === 0 ? (
+        {paginatedProducts.length === 0 ? (
           <p className="text-center text-muted-foreground py-20">لا توجد منتجات تطابق البحث</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filtered.map((p, i) => (
-              <ProductCard key={p.id} product={p} index={i} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 min-h-[500px]">
+              <AnimatePresence mode="popLayout">
+                {paginatedProducts.map((p, i) => (
+                  <ProductCard key={p.id} product={p} index={i % ITEMS_PER_PAGE} />
+                ))}
+              </AnimatePresence>
+            </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="mt-16 flex justify-center items-center gap-2" dir="ltr">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-full border border-gold/20 hover:bg-gold/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+                  aria-label="Previous Page"
+                >
+                  <ChevronLeft className="w-5 h-5 text-gold" />
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  {[...Array(totalPages)].map((_, i) => (
+                    <button
+                      key={i + 1}
+                      onClick={() => handlePageChange(i + 1)}
+                      className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                        currentPage === i + 1
+                          ? "gold-gradient text-white shadow-lg"
+                          : "bg-white/50 border border-gold/10 hover:border-gold/40 text-foreground"
+                      }`}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-full border border-gold/20 hover:bg-gold/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+                  aria-label="Next Page"
+                >
+                  <ChevronRight className="w-5 h-5 text-gold" />
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -11,13 +11,13 @@ import { mapBackendProductToUI } from "@/lib/api";
 
 export default function Favorites() {
   const { itemIds } = useFavoritesStore();
-  const { data: productsData, isLoading } = useProducts();
+  const { data: productsData, isLoading } = useProducts(undefined, { enabled: itemIds.length > 0 });
   
   const favoriteProducts = useMemo(() => {
     if (!productsData) return [];
     return productsData
-      .map(mapBackendProductToUI)
-      .filter((p) => itemIds.includes(p.id));
+      .filter((p) => itemIds.includes(p.id.toString()))
+      .map(mapBackendProductToUI);
   }, [productsData, itemIds]);
 
   if (isLoading) {

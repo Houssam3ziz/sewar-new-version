@@ -77,7 +77,7 @@ export default function CartSidebar() {
                         layout
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        key={item.product.id} 
+                        key={`${item.product.id}-${item.product.weight}`} 
                         className="flex gap-4 bg-white rounded-2xl p-3 shadow-sm border border-gold/5 group relative"
                       >
                         <div className="w-24 h-24 rounded-xl overflow-hidden bg-muted flex-shrink-0 border border-border/50">
@@ -102,14 +102,14 @@ export default function CartSidebar() {
                             
                             <div className="flex items-center bg-muted/50 rounded-full p-1 border border-border/30">
                               <button 
-                                onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                                onClick={() => updateQuantity(item.product.id, item.product.weight, item.quantity - 1)}
                                 className="w-6 h-6 flex items-center justify-center rounded-full bg-white shadow-sm hover:text-gold transition-colors"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
                               <span className="w-8 text-center text-xs font-bold font-body font-numbers">{item.quantity}</span>
                               <button 
-                                onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                                onClick={() => updateQuantity(item.product.id, item.product.weight, item.quantity + 1)}
                                 className="w-6 h-6 flex items-center justify-center rounded-full bg-white shadow-sm hover:text-gold transition-colors"
                               >
                                 <Plus className="w-3 h-3" />
@@ -119,7 +119,7 @@ export default function CartSidebar() {
                         </div>
                         
                         <button 
-                          onClick={() => removeItem(item.product.id)}
+                          onClick={() => removeItem(item.product.id, item.product.weight)}
                           className="absolute -top-2 -left-2 w-7 h-7 bg-white text-destructive rounded-full shadow-md border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

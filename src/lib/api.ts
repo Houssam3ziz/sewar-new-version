@@ -1,6 +1,14 @@
 import { Product, Category as UICategory, GoldKarat } from "@/data/products";
 
 export const BASE_URL = "https://sewaradmin.cloud/api";
+export const MEDIA_URL = "https://sewaradmin.cloud";
+
+export const formatImageUrl = (url?: string) => {
+  if (!url) return "";
+  if (url.startsWith("http")) return url;
+  const cleanUrl = url.startsWith("/") ? url : `/${url}`;
+  return `${MEDIA_URL}${cleanUrl}`;
+};
 
 export interface ContactFormData {
   name: string;
@@ -45,6 +53,7 @@ export interface OrderItem {
   product: number;
   quantity: number;
   price: string;
+  weight: number;
 }
 
 export interface OrderData {
@@ -75,11 +84,18 @@ export interface AdditionalImage {
   image: string;
 }
 
+export interface BackendAdditionalWeight {
+  id: number;
+  weight: number | string;
+  description?: string;
+}
+
 export interface BackendProduct {
   id: number;
+  categories?: Category[];
   category?: Category;
   name: string;
-  slug: string;
+  slug?: string;
   description?: string;
   weight?: number;
   karat?: number;
@@ -92,6 +108,9 @@ export interface BackendProduct {
   is_featured?: boolean;
   created_at?: string;
   additional_images?: AdditionalImage[];
+  additional_weights?: BackendAdditionalWeight[];
+  weights?: BackendAdditionalWeight[];
+  additionalWeights?: BackendAdditionalWeight[];
   is_limited_stock?: boolean;
   stock_quantity?: number;
 }
@@ -107,15 +126,16 @@ export interface ProductQueryParams {
 }
 
 export const mapBackendProductToUI = (bp: BackendProduct): Product => {
+  const primaryCategory = bp.category ?? bp.categories?.[0];
   return {
     id: bp.id.toString(),
     name: bp.name,
-    category: (bp.category?.name || "") as UICategory,
+    category: (primaryCategory?.name || "") as UICategory,
     karat: bp.karat === 999 ? "999" : `${bp.karat || 21}K` as GoldKarat,
     weight: bp.weight || 0,
     laborPrice: bp.price ? parseFloat(bp.price) : 0,
-    image: bp.image || "",
-    images: bp.additional_images?.map(img => img.image) || [],
+    image: formatImageUrl(bp.image),
+    images: bp.additional_images?.map(img => formatImageUrl(img.image)) || [],
     isBestSeller: bp.is_best_seller,
     isFeatured: bp.is_featured,
     isOnOffer: bp.is_on_offer,
@@ -123,6 +143,12 @@ export const mapBackendProductToUI = (bp: BackendProduct): Product => {
     discountPrice: bp.discount_price ? parseFloat(bp.discount_price) : undefined,
     isLimitedStock: bp.is_limited_stock,
     stockQuantity: bp.stock_quantity,
+    additionalWeights: (bp.additional_weights || bp.weights || bp.additionalWeights || [])
+      .map((w: BackendAdditionalWeight) => ({ 
+        id: w.id, 
+        weight: typeof w.weight === 'string' ? parseFloat(w.weight) : Number(w.weight), 
+        description: w.description 
+      })),
   };
 };
 
@@ -138,7 +164,11 @@ export const api = {
         throw new Error("Failed to fetch categories");
       }
 
-      return response.json();
+      const data: Category[] = await response.json();
+      return data.map(cat => ({
+        ...cat,
+        image: formatImageUrl(cat.image)
+      }));
     },
     getOne: async (slug: string): Promise<Category> => {
       const response = await fetch(`${BASE_URL}/categories/${slug}/`, {

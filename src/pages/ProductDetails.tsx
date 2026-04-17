@@ -20,6 +20,7 @@ export default function ProductDetails() {
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [isZooming, setIsZooming] = useState(false);
   const [lensPos, setLensPos] = useState({ x: 0, y: 0 });
+  const [selectedWeight, setSelectedWeight] = useState<number | null>(null);
   const imgRef = useRef<HTMLDivElement>(null);
   const addItem = useCartStore((s) => s.addItem);
   const { toggleFavorite, itemIds } = useFavoritesStore();
@@ -29,6 +30,7 @@ export default function ProductDetails() {
   useEffect(() => {
     if (product) {
       setSelectedImage(product.image);
+      setSelectedWeight(null); // reset on product change
     }
   }, [product]);
 
@@ -45,9 +47,16 @@ export default function ProductDetails() {
   }
 
   const gallery = product.images && product.images.length > 0 ? product.images : [product.image];
-  const price = getProductPrice(product, prices?.perGram);
+  // Use selected weight variant or fall back to product's base weight
+  const activeWeight = selectedWeight ?? product.weight;
+  const activeProduct = { ...product, weight: activeWeight };
+  const price = getProductPrice(activeProduct, prices?.perGram);
   const isOffer = product.isOnOffer && (product.discountPercentage || product.discountPrice);
-  const originalPrice = isOffer ? getProductPrice({ ...product, isOnOffer: false, discountPrice: undefined }, prices?.perGram) : null;
+  const originalPrice = isOffer ? getProductPrice({ ...activeProduct, isOnOffer: false, discountPrice: undefined }, prices?.perGram) : null;
+  
+  // Only show variants if they differ from base weight or if multiple exist
+  const uniqueAdditionalWeights = (product.additionalWeights || []).filter(w => w.weight !== product.weight);
+  const hasWeightVariants = uniqueAdditionalWeights.length > 0;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = imgRef.current?.getBoundingClientRect();
@@ -176,39 +185,76 @@ export default function ProductDetails() {
             </div>
           </div>
 
-          <div className="space-y-8">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
-                <span className="block text-sm text-muted-foreground mb-1">الوزن التقريبي</span>
-                <span className="text-lg font-numbers">{product.weight} جرام</span>
+            <div className="space-y-8">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                  <span className="block text-sm text-muted-foreground mb-1">الوزن التقريبي</span>
+                  <span className="text-lg font-numbers">{activeWeight} جرام</span>
+                </div>
+                <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                  <span className="block text-sm text-muted-foreground mb-1">العيار</span>
+                  <span className="text-lg font-numbers">{product.karat === '999' ? 'فضة 999' : `عيار ${product.karat.replace('K', '')}`}</span>
+                </div>
+                <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                  <span className="block text-sm text-muted-foreground mb-1">التصنيف</span>
+                  <span className="text-lg">{product.category}</span>
+                </div>
+                <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                  <span className="text-lg font-numbers">SW-{product.id.padStart(4, '0')}</span>
+                </div>
+                {product.stockQuantity > 0 && (
+                  <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors col-span-2">
+                    <span className="block text-sm text-muted-foreground mb-1">الكمية المتاحة</span>
+                    <span className="text-lg font-numbers text-primary font-bold">{product.stockQuantity} قطعة</span>
+                  </div>
+                )}
               </div>
-              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
-                <span className="block text-sm text-muted-foreground mb-1">العيار</span>
-                <span className="text-lg font-numbers">{product.karat === '999' ? 'فضة 999' : `عيار ${product.karat.replace('K', '')}`}</span>
-              </div>
-              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
-                <span className="block text-sm text-muted-foreground mb-1">التصنيف</span>
-                <span className="text-lg">{product.category}</span>
-              </div>
-              <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
-                <span className="text-lg font-numbers">SW-{product.id.padStart(4, '0')}</span>
-              </div>
-              {product.stockQuantity > 0 && (
-                <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors col-span-2">
-                  <span className="block text-sm text-muted-foreground mb-1">الكمية المتاحة</span>
-                  <span className="text-lg font-numbers text-primary font-bold">{product.stockQuantity} قطعة</span>
+
+              {/* Weight Variants Selector */}
+              {hasWeightVariants && (
+                <div className="space-y-4 pt-4 border-t border-border/50">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-1">
+                    <span>اختر الوزن المتاح</span>
+                    <div className="h-px flex-1 bg-border/30" />
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    {/* Base weight option */}
+                    <button
+                      onClick={() => setSelectedWeight(null)}
+                      className={`px-5 py-2.5 rounded-xl border-2 text-sm font-numbers transition-all duration-300 ${
+                        selectedWeight === null
+                          ? 'border-primary bg-primary/10 text-primary font-bold shadow-[0_4px_12px_rgba(212,175,55,0.15)]'
+                          : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted/50'
+                      }`}
+                    >
+                      {product.weight} جرام
+                    </button>
+                    {uniqueAdditionalWeights.map((w) => (
+                      <button
+                        key={w.id}
+                        onClick={() => setSelectedWeight(w.weight)}
+                        className={`px-5 py-2.5 rounded-xl border-2 text-sm font-numbers transition-all duration-300 ${
+                          selectedWeight === w.weight
+                            ? 'border-primary bg-primary/10 text-primary font-bold shadow-[0_4px_12px_rgba(212,175,55,0.15)]'
+                            : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted/50'
+                        }`}
+                      >
+                        {w.weight} جرام
+                        {w.description ? ` · ${w.description}` : ''}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
-            </div>
 
             <div className="flex gap-4">
-              <button
-                onClick={() => addItem(product)}
-                className="flex-1 gold-gradient text-cream py-4 rounded-xl flex items-center justify-center gap-3 hover:opacity-90 transition-all text-lg shadow-lg hover:shadow-xl hover:-translate-y-1"
-              >
-                <ShoppingBag className="w-6 h-6" />
-                أضف إلى السلة
-              </button>
+                <button
+                  onClick={() => addItem(activeProduct)}
+                  className="flex-1 gold-gradient text-cream py-4 rounded-xl flex items-center justify-center gap-3 hover:opacity-90 transition-all text-lg shadow-lg hover:shadow-xl hover:-translate-y-1"
+                >
+                  <ShoppingBag className="w-6 h-6" />
+                  أضف إلى السلة
+                </button>
               <button
                 onClick={() => toggleFavorite(product.id)}
                 className={`w-14 h-14 md:w-16 md:h-16 rounded-xl flex items-center justify-center transition-all border-2 shrink-0 ${

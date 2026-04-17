@@ -133,7 +133,8 @@ export default function CheckoutPage() {
         items: items.map(item => ({
           product: parseInt(item.product.id),
           quantity: item.quantity,
-          price: getProductPrice(item.product, goldPrices?.perGram).toString()
+          price: getProductPrice(item.product, goldPrices?.perGram).toString(),
+          weight: item.product.weight
         }))
       });
       
@@ -201,13 +202,13 @@ export default function CheckoutPage() {
               </div>
               <div className="p-4 md:p-6 space-y-5 max-h-[400px] overflow-y-auto">
                 {items.map((item) => (
-                  <div key={item.product.id} className="flex gap-3 md:gap-4">
+                  <div key={`${item.product.id}-${item.product.weight}`} className="flex gap-3 md:gap-4">
                     <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden border border-border bg-muted flex-shrink-0">
                       <img src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col justify-center">
                       <h4 className="font-medium text-foreground leading-tight text-xs md:text-sm mb-1 truncate">{item.product.name}</h4>
-                      <p className="text-[10px] text-muted-foreground font-numbers">{item.quantity} × {(getProductPrice(item.product, goldPrices?.perGram)).toLocaleString("en-US")} ج.م</p>
+                      <p className="text-[10px] text-muted-foreground font-numbers">{item.product.weight} جرام • {item.quantity} × {(getProductPrice(item.product, goldPrices?.perGram)).toLocaleString("en-US")} ج.م</p>
                     </div>
                     <div className="flex items-center font-bold text-xs md:text-sm whitespace-nowrap font-numbers">
                       {(getProductPrice(item.product, goldPrices?.perGram) * item.quantity).toLocaleString("en-US")} ج.م

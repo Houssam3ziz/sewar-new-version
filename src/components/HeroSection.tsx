@@ -11,7 +11,7 @@ export default function HeroSection() {
   const [activeTab, setActiveTab] = useState<"gold" | "silver">("gold");
 
   return (
-    <section className="relative h-screen h-[100dvh] min-h-screen flex items-center justify-center overflow-hidden">
+    <section className="relative h-[calc(100vh-64px)] h-[calc(100dvh-64px)] flex items-center justify-center overflow-hidden">
       <img
         src={heroBg}
         alt="مجوهرات سوار الذهبية"
@@ -21,14 +21,14 @@ export default function HeroSection() {
       />
       <div className="absolute inset-0 bg-brown/70" />
 
-      <div className="relative z-10 flex flex-col items-center text-center px-4 max-w-5xl mx-auto pt-16 pb-20 md:pt-20 md:pb-28 w-full">
+      <div className="relative z-10 flex flex-col items-center text-center px-4 max-w-5xl mx-auto pt-14 pb-16 md:pt-16 md:pb-24 w-full">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
-          className="mb-3 md:mb-6 w-full flex justify-center"
+          className="mb-2 md:mb-4 w-full flex justify-center"
         >
-          <img src={logoImg} alt="سِوَار" className="h-40 md:h-56 w-auto drop-shadow-xl" />
+          <img src={logoImg} alt="سِوَار" className="h-36 md:h-52 w-auto drop-shadow-xl" />
         </motion.div>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
@@ -43,7 +43,7 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="flex flex-col gap-3 md:gap-5 mb-4 md:mb-6 w-full"
+          className="flex flex-col gap-2 md:gap-4 mb-3 md:mb-5 w-full"
         >
           {isLoading ? (
             <div className="flex items-center gap-2 text-cream/70 justify-center">
@@ -166,7 +166,7 @@ export default function HeroSection() {
           transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
           className="cursor-pointer group flex flex-col items-center gap-1.5"
           onClick={() => {
-            document.getElementById('coming-soon')?.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' });
           }}
         >
           <span className="text-gold/50 text-[8px] md:text-[10px] uppercase tracking-[0.2em] font-medium transition-colors group-hover:text-gold">اكتشف المزيد</span>

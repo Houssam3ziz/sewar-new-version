@@ -6,6 +6,12 @@ import catEarrings from "@/assets/cat-earrings.jpg";
 export type Category = "خواتم" | "قلائد" | "أساور" | "أقراط";
 export type GoldKarat = "18K" | "21K" | "24K" | "999";
 
+export interface AdditionalWeight {
+  id: number;
+  weight: number;
+  description?: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -22,6 +28,7 @@ export interface Product {
   discountPrice?: number;
   isLimitedStock?: boolean;
   stockQuantity?: number;
+  additionalWeights?: AdditionalWeight[]; // Multiple weight variants
 }
 
 export const categories: { name: Category; image: string; nameEn: string }[] = [

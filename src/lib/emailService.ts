@@ -26,7 +26,8 @@ export const sendOrderNotification = async (orderData: OrderCustomerData, cartIt
       image: item.product.image 
     },
     quantity: item.quantity,
-    price: getProductPrice(item.product, livePrices).toString()
+    price: getProductPrice(item.product, livePrices).toString(),
+    weight: item.product.weight
   }));
 
   const items_html = getItemsHtml(formattedItemsForHtml);

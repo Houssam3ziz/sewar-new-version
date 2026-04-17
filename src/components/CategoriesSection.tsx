@@ -15,7 +15,7 @@ export default function CategoriesSection() {
   }
 
   return (
-    <section className="py-20 px-4">
+    <section id="categories" className="py-24 px-4 bg-muted/30">
       <div className="container mx-auto">
         <motion.h2
           initial={{ opacity: 0, y: 20 }}
@@ -47,10 +47,13 @@ export default function CategoriesSection() {
                   height={400}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                 />
-                <div className="absolute inset-0 bg-brown/50 group-hover:bg-brown/40 transition-colors" />
-                <span className="absolute inset-0 flex items-center justify-center font-heading text-2xl text-cream">
-                  {cat.name}
-                </span>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent group-hover:from-black/60 transition-all duration-500" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
+                  <span className="font-heading text-2xl md:text-3xl text-white drop-shadow-lg group-hover:scale-110 transition-transform duration-500">
+                    {cat.name}
+                  </span>
+                  <div className="w-12 h-1 bg-gold scale-x-0 group-hover:scale-x-100 transition-transform duration-500 rounded-full mt-2" />
+                </div>
               </Link>
             </motion.div>
           ))}

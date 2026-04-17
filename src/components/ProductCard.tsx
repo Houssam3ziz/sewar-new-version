@@ -28,15 +28,15 @@ export default function ProductCard({ product, index = 0 }: Props) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, delay: index * 0.1 }}
-      className="group bg-card rounded-lg overflow-hidden border border-border hover:border-primary/40 transition-all duration-300 hover:shadow-lg will-change-transform"
+      className="group bg-card rounded-lg overflow-hidden border border-border hover:border-primary/40 transition-all duration-300 hover:shadow-lg will-change-transform h-full flex flex-col"
     >
-      <Link to={`/product/${product.id}`} className="block relative aspect-square overflow-hidden">
+      <Link to={`/product/${product.id}`} className="block relative aspect-[4/5] overflow-hidden">
         <img
           src={product.image}
           alt={product.name}
           loading="lazy"
           width={400}
-          height={400}
+          height={500}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
         <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
@@ -72,34 +72,39 @@ export default function ProductCard({ product, index = 0 }: Props) {
         )}
       </Link>
 
-      <div className="p-4 space-y-2">
-        <Link to={`/product/${product.id}`}>
-          <h3 className="font-heading text-foreground text-lg leading-tight hover:text-primary transition-colors line-clamp-1">{product.name}</h3>
-        </Link>
-        <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
-          <span>{product.weight} جرام</span>
-          <span>{product.category}</span>
+      <div className="p-4 flex flex-col flex-1">
+        <div className="space-y-1 mb-4 flex-1">
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground font-medium mb-1">
+            <span>{product.category}</span>
+            <span>{product.weight} جرام</span>
+          </div>
+          <Link to={`/product/${product.id}`} className="block">
+            <h3 className="font-heading text-foreground text-base leading-snug hover:text-primary transition-colors line-clamp-2 min-h-[2.5rem]">{product.name}</h3>
+          </Link>
         </div>
-        <div className="pt-2 flex flex-col gap-0.5">
-          {originalPrice && (
-            <span className="text-xs text-muted-foreground/60 line-through font-numbers">
-              {originalPrice.toLocaleString("en-US")} ج.م
-            </span>
-          )}
-          <div className="flex items-center justify-between">
-            <span className="font-heading text-xl text-primary font-bold font-numbers">
-              {price.toLocaleString("en-US")} ج.م
-            </span>
-            <button
-              onClick={() => {
-                addItem(product);
-                logEvent("Ecommerce", "Add to Cart", product.name);
-              }}
-              className="gold-gradient p-2.5 rounded-xl text-cream hover:opacity-90 transition-opacity shadow-md"
-              aria-label="أضف إلى السلة"
-            >
-              <ShoppingBag className="w-4 h-4" />
-            </button>
+        
+        <div className="pt-2 border-t border-border/40">
+          <div className="flex flex-col">
+            {originalPrice && (
+              <span className="text-[11px] text-muted-foreground/60 line-through font-numbers">
+                {originalPrice.toLocaleString("en-US")} ج.م
+              </span>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-heading text-lg text-primary font-bold font-numbers whitespace-nowrap">
+                {price.toLocaleString("en-US")} ج.م
+              </span>
+              <button
+                onClick={() => {
+                  addItem(product);
+                  logEvent("Ecommerce", "Add to Cart", product.name);
+                }}
+                className="gold-gradient p-2 rounded-lg text-cream hover:opacity-90 transition-opacity shadow-md shrink-0"
+                aria-label="أضف إلى السلة"
+              >
+                <ShoppingBag className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

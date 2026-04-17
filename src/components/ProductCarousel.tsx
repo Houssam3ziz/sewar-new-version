@@ -104,7 +104,7 @@ export default function ProductCarousel({ products, title, id, className = "" }:
           <div
             ref={scrollRef}
             onScroll={checkScroll}
-            className="flex gap-6 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-8"
+            className="flex gap-6 items-stretch overflow-x-auto snap-x snap-mandatory scrollbar-none pb-8"
             style={{ 
               scrollbarWidth: 'none', 
               msOverflowStyle: 'none',
@@ -113,7 +113,7 @@ export default function ProductCarousel({ products, title, id, className = "" }:
             }}
           >
             {products.map((p, i) => (
-              <div key={p.id} className="min-w-[280px] sm:min-w-[320px] lg:min-w-[350px] snap-center">
+              <div key={p.id} className="min-w-[280px] sm:min-w-[320px] lg:min-w-[350px] snap-center flex flex-col">
                 <ProductCard product={p} index={i} />
               </div>
             ))}

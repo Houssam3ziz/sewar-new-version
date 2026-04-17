@@ -37,6 +37,7 @@ export interface Category {
   name: string;
   slug: string;
   image: string;
+  is_hidden: boolean;
   created_at: string;
 }
 

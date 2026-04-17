@@ -5,5 +5,6 @@ export const useCategories = () => {
   return useQuery({
     queryKey: ["categories"],
     queryFn: () => api.categories.getAll(),
+    select: (data) => data.filter((cat) => !cat.is_hidden),
   });
 };

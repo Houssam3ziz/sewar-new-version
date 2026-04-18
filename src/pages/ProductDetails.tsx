@@ -200,6 +200,7 @@ export default function ProductDetails() {
                   <span className="text-lg">{product.category}</span>
                 </div>
                 <div className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
+                  <span className="block text-sm text-muted-foreground mb-1">كود المنتج</span>
                   <span className="text-lg font-numbers">SW-{product.id.padStart(4, '0')}</span>
                 </div>
                 {product.stockQuantity > 0 && (

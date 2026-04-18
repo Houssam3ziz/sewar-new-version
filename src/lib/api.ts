@@ -123,7 +123,7 @@ export interface PaginatedResponse<T> {
 }
 
 export interface ProductQueryParams {
-  category__slug?: string;
+  categories__slug?: string;
   karat?: string;
   price__gte?: string;
   price__lte?: string;

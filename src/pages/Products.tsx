@@ -32,7 +32,7 @@ export default function ProductsPage() {
   const { data, isLoading: productsLoading } = useProducts({
     page: currentPage,
     page_size: 12,
-    category__slug: selectedCategorySlug === "all" ? undefined : selectedCategorySlug,
+    categories__slug: selectedCategorySlug === "all" ? undefined : selectedCategorySlug,
     karat: selectedKaratValue === "all" ? undefined : selectedKaratValue.replace("K", ""),
   });
   

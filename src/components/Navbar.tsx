@@ -20,6 +20,8 @@ export default function Navbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const currentCategory = searchParams.get("category");
   const { items, toggleCart } = useCartStore();
   const { itemIds } = useFavoritesStore();
   const itemCount = items.reduce((s, i) => s + i.quantity, 0);
@@ -103,7 +105,9 @@ export default function Navbar() {
                                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                               />
                             </div>
-                            <span className="text-[13px] font-bold text-foreground/80 group-hover:text-primary transition-colors">
+                            <span className={`text-[13px] font-bold transition-colors ${
+                              currentCategory === cat.slug ? "text-primary" : "text-foreground/80 group-hover:text-primary"
+                            }`}>
                               {cat.name}
                             </span>
                           </Link>
@@ -193,10 +197,14 @@ export default function Navbar() {
                           key={cat.slug}
                           to={`/products?category=${cat.slug}`}
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center justify-between py-2 text-sm text-foreground/70 hover:text-primary transition-colors group"
+                          className={`flex items-center justify-between py-2 text-sm transition-colors group ${
+                            currentCategory === cat.slug ? "text-primary" : "text-foreground/70 hover:text-primary"
+                          }`}
                         >
                           <span>{cat.name}</span>
-                          <ChevronLeft className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <ChevronLeft className={`w-3.5 h-3.5 transition-opacity ${
+                            currentCategory === cat.slug ? "opacity-100 text-primary" : "opacity-0 group-hover:opacity-100"
+                          }`} />
                         </Link>
                       ))}
                       <Link

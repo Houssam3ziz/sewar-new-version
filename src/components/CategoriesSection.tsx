@@ -36,7 +36,7 @@ export default function CategoriesSection() {
               transition={{ delay: i * 0.1 }}
             >
               <Link
-                to={`/products?category=${encodeURIComponent(cat.name)}`}
+                to={`/products?category=${cat.slug}`}
                 className="group relative block aspect-square rounded-xl overflow-hidden"
               >
                 <img

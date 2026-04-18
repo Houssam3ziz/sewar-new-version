@@ -14,40 +14,45 @@ type SortOption = "default" | "price-asc" | "price-desc" | "popular";
 const ITEMS_PER_PAGE = 12;
 
 export default function ProductsPage() {
-  const [searchParams] = useSearchParams();
-  const [selectedCategory, setSelectedCategory] = useState<Category | "all">("all");
-  const [selectedKarat, setSelectedKarat] = useState<GoldKarat | "all">("all");
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
+  
+  const selectedCategorySlug = searchParams.get("category") || "all";
+  const selectedKaratValue = searchParams.get("karat") || "all";
+
+  const selectedCategoryName = useMemo(() => {
+    if (selectedCategorySlug === "all" || !categoriesData) return "all";
+    const cat = categoriesData.find(c => c.slug === selectedCategorySlug);
+    return cat ? cat.name : "all";
+  }, [selectedCategorySlug, categoriesData]);
+
   const { data, isLoading: productsLoading } = useProducts({
     page: currentPage,
     page_size: 12,
-    category__slug: selectedCategory === "all" ? undefined : categoriesData?.find(c => c.name === selectedCategory)?.slug,
-    karat: selectedKarat === "all" ? undefined : selectedKarat.replace("K", ""),
+    category__slug: selectedCategorySlug === "all" ? undefined : selectedCategorySlug,
+    karat: selectedKaratValue === "all" ? undefined : selectedKaratValue.replace("K", ""),
   });
   
   const isLoading = productsLoading || categoriesLoading;
 
-  useEffect(() => {
-    const categorySlug = searchParams.get("category");
-    if (categorySlug && categoriesData) {
-      const category = categoriesData.find(c => c.slug === categorySlug);
-      if (category) {
-        setSelectedCategory(category.name as Category);
-      } else {
-        setSelectedCategory("all");
-      }
-    } else if (!categorySlug) {
-      setSelectedCategory("all");
+  const updateFilters = (type: 'category' | 'karat', value: string) => {
+    const newParams = new URLSearchParams(searchParams);
+    if (value === "all") {
+      newParams.delete(type);
+    } else {
+      newParams.set(type, value);
     }
-  }, [searchParams, categoriesData]);
+    setSearchParams(newParams);
+    setCurrentPage(1);
+  };
 
-  // Reset to page 1 when filters change
+  // Reset to page 1 when sort changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCategory, selectedKarat, sortBy]);
+  }, [sortBy]);
 
   const products = useMemo(() => {
     return data?.results.map(mapBackendProductToUI) || [];
@@ -127,7 +132,11 @@ export default function ProductsPage() {
           animate={{ opacity: 1, y: 0 }}
           className="font-heading text-4xl md:text-5xl lg:text-6xl text-center mb-16 text-foreground tracking-tight"
         >
-          جميع <span className="gold-text">المنتجات</span>
+          {selectedCategoryName === "all" ? (
+            <>جميع <span className="gold-text">المنتجات</span></>
+          ) : (
+            <>مجموعة <span className="gold-text">{selectedCategoryName}</span></>
+          )}
         </motion.h1>
 
         <div className="flex flex-col items-center gap-4 mb-12">
@@ -138,9 +147,9 @@ export default function ProductsPage() {
             transition={{ delay: 0.1 }}
             className="flex flex-wrap gap-2 justify-center bg-white/30 p-1.5 md:p-2 rounded-[2rem] border border-gold/10 shadow-sm backdrop-blur-md"
           >
-            <FilterButton active={selectedCategory === "all"} onClick={() => setSelectedCategory("all")}>الكل</FilterButton>
+            <FilterButton active={selectedCategorySlug === "all"} onClick={() => updateFilters('category', "all")}>الكل</FilterButton>
             {categoriesData?.map((c) => (
-              <FilterButton key={c.id} active={selectedCategory === c.name} onClick={() => setSelectedCategory(c.name as Category)}>
+              <FilterButton key={c.id} active={selectedCategorySlug === c.slug} onClick={() => updateFilters('category', c.slug)}>
                 {c.name}
               </FilterButton>
             ))}
@@ -154,9 +163,9 @@ export default function ProductsPage() {
             className="flex flex-wrap items-center gap-3 justify-center w-full max-w-4xl"
           >
             <div className="flex flex-wrap items-center gap-1.5 bg-white/30 p-1.5 md:p-2 rounded-[2rem] border border-gold/10 shadow-sm backdrop-blur-md flex-1 md:flex-none justify-center">
-              <FilterButton active={selectedKarat === "all"} onClick={() => setSelectedKarat("all")}>جميع العيارات</FilterButton>
+              <FilterButton active={selectedKaratValue === "all"} onClick={() => updateFilters('karat', "all")}>جميع العيارات</FilterButton>
               {(["24K", "21K", "18K", "999"] as GoldKarat[]).map((k) => (
-                <FilterButton key={k} active={selectedKarat === k} onClick={() => setSelectedKarat(k)}>
+                <FilterButton key={k} active={selectedKaratValue === k} onClick={() => updateFilters('karat', k)}>
                   {k === "999" ? "فضة 999" : `عيار ${k.replace("K", "")}`}
                 </FilterButton>
               ))}

@@ -8,6 +8,7 @@ import { useFavoritesStore } from "@/store/favoritesStore";
 import { useProduct } from "@/hooks/useProduct";
 import { mapBackendProductToUI } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
+import { Helmet } from "react-helmet-async";
 import NotFound from "./NotFound";
 
 const ZOOM = 2;
@@ -68,6 +69,17 @@ export default function ProductDetails() {
 
   return (
     <div className="min-h-screen pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto" dir="rtl">
+      <Helmet>
+        <title>{product.name} | مجوهرات سوار للذهب</title>
+        <meta name="description" content={`اشتري ${product.name} بوزن ${product.weight} جرام من سوار للذهب بأفضل سعر`} />
+        <meta property="og:title" content={`${product.name} | مجوهرات سوار للذهب`} />
+        <meta property="og:description" content={`اشتري ${product.name} بوزن ${product.weight} جرام من سوار للذهب بأفضل سعر`} />
+        <meta property="og:image" content={product.image} />
+        <meta name="twitter:title" content={`${product.name} | مجوهرات سوار للذهب`} />
+        <meta name="twitter:description" content={`اشتري ${product.name} بوزن ${product.weight} جرام من سوار للذهب بأفضل سعر`} />
+        <meta name="twitter:image" content={product.image} />
+      </Helmet>
+      
       <Link 
         to="/products"
         className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-8"

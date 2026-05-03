@@ -8,6 +8,7 @@ import { useCreateOrder } from "@/hooks/useOrder";
 import { CheckCircle, ArrowRight, ShieldCheck, Truck, Lock, CreditCard, Loader2, MapPin, ExternalLink } from "lucide-react";
 import { sendOrderNotification } from "@/lib/emailService";
 import { logEvent } from "@/lib/analytics";
+import { Helmet } from "react-helmet-async";
 
 export default function CheckoutPage() {
   const { items, clearCart } = useCartStore();
@@ -162,7 +163,12 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="pt-32 pb-20 px-4 md:px-8 bg-background relative overflow-hidden min-h-screen">
+    <div className="pt-32 pb-20 px-4 md:px-8 bg-background relative overflow-hidden min-h-screen" dir="rtl">
+      <Helmet>
+        <title>إتمام الطلب | مجوهرات سوار للذهب</title>
+        <meta name="robots" content="noindex,nofollow" />
+      </Helmet>
+
       {/* Decorative background */}
       <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-primary/5 blur-[150px] rounded-full pointer-events-none -translate-y-1/2"></div>
 

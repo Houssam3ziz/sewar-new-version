@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Phone, Mail, MapPin, Gem, Shield, Star, Crown, ArrowDown, Instagram, Facebook } from "lucide-react";
+import { Helmet } from "react-helmet-async";
 
 const TiktokIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -68,6 +69,10 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen bg-offwhite/30 font-body relative">
+      <Helmet>
+        <title>من نحن | مجوهرات سوار للذهب</title>
+        <meta name="description" content="تعرف على سِوَار للذهب، واكتشف سحر وروعة الذهب من خلال رؤيتنا العصرية. نقدم لك تجربة تسوق مجوهرات فاخرة بأسعار حقيقية وتصميمات فريدة." />
+      </Helmet>
 
       {/* Cinematic Hero Section */}
       <section className="relative min-h-[90vh] flex items-center justify-center pt-24 pb-20 px-4 overflow-hidden">

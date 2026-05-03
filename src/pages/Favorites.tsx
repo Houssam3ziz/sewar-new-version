@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { useProducts } from "@/hooks/useProducts";
 import { useMemo } from "react";
 import { mapBackendProductToUI } from "@/lib/api";
+import { Helmet } from "react-helmet-async";
 
 export default function Favorites() {
   const { itemIds } = useFavoritesStore();
@@ -40,7 +41,12 @@ export default function Favorites() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 md:px-8 relative overflow-hidden bg-background">
+    <div className="min-h-screen pt-24 pb-20 px-4 md:px-8 relative overflow-hidden bg-background" dir="rtl">
+      <Helmet>
+        <title>المفضلة | مجوهرات سوار للذهب</title>
+        <meta name="robots" content="noindex,nofollow" />
+      </Helmet>
+
       {/* Decorative Background Elements */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[120px] rounded-full pointer-events-none -translate-y-1/2"></div>
       <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-primary/5 blur-[100px] rounded-full pointer-events-none translate-y-1/2"></div>

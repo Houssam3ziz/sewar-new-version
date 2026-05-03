@@ -8,6 +8,7 @@ import { useProducts } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
 import { mapBackendProductToUI } from "@/lib/api";
 import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Helmet } from "react-helmet-async";
 
 type SortOption = "default" | "price-asc" | "price-desc" | "popular";
 
@@ -123,6 +124,11 @@ export default function ProductsPage() {
 
   return (
     <div className="pt-24 pb-20 px-4 min-h-screen bg-background relative" dir="rtl">
+      <Helmet>
+        <title>{selectedCategoryName === "all" ? "جميع المنتجات" : `مجموعة ${selectedCategoryName}`} | مجوهرات سوار للذهب</title>
+        <meta name="description" content={`تصفح وتسوق أفضل ${selectedCategoryName === "all" ? "المنتجات الذهبية والمجوهرات" : selectedCategoryName} من سوار للذهب.`} />
+      </Helmet>
+
       {/* Optimized background artifact for better performance */}
       <div className="absolute top-0 right-0 w-full h-[400px] bg-gold/5 blur-[64px] rounded-full pointer-events-none -translate-y-1/2"></div>
       

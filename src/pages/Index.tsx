@@ -11,6 +11,7 @@ const Index = () => {
       <Helmet>
         <title>مجوهرات سوار للذهب | Sewar Gold</title>
         <meta name="description" content="مجوهرات سوار للذهب - اكتشف أرقى تشكيلات الذهب والمجوهرات والسبائك بأفضل الأسعار" />
+        <meta name="keywords" content="ذهب, اسعار الذهب, مجوهرات, سوار للذهب, عيار 21, سبائك ذهب" />
       </Helmet>
       <HeroSection />
       <FeaturedProducts />

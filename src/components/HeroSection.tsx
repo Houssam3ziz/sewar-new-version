@@ -1,14 +1,11 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, ChevronDown } from "lucide-react";
+import { motion } from "framer-motion";
+import { ChevronDown } from "lucide-react";
 import heroBg from "@/assets/pic1.jpeg";
 import logoImg from "@/assets/logo.png";
-import { useGoldPrices } from "@/hooks/useGoldPrices";
 
 export default function HeroSection() {
-  const { data: prices, isLoading, isError, refetch } = useGoldPrices();
-  const [activeTab, setActiveTab] = useState<"gold" | "silver">("gold");
 
   return (
     <section className="relative h-[calc(100vh-64px)] h-[calc(100dvh-64px)] flex items-center justify-center overflow-hidden">
@@ -43,102 +40,31 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="flex flex-col gap-2 md:gap-4 mb-3 md:mb-5 w-full"
+          className="w-full flex justify-center mb-6 md:mb-10"
         >
-          {isLoading ? (
-            <div className="flex items-center gap-2 text-cream/70 justify-center">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span>جاري تحميل الأسعار...</span>
-            </div>
-          ) : isError ? (
-            <div className="flex flex-col items-center gap-2 text-cream/70 justify-center">
-              <span className="text-sm md:text-base">عذراً، تعذر تحميل الأسعار الحالية</span>
-              <button 
-                onClick={() => refetch()}
-                className="text-xs text-gold underline hover:text-white transition-colors"
-              >
-                إعادة المحاولة
-              </button>
-            </div>
-          ) : prices ? (
-            <>
-              {/* Toggle Tabs */}
-              <div className="flex justify-center mb-2">
-                <div className="bg-white/10 backdrop-blur-lg p-1 rounded-full border border-white/20 flex gap-1">
-                  <button
-                    onClick={() => setActiveTab("gold")}
-                    className={`px-6 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all ${activeTab === "gold" ? "gold-gradient text-white shadow-lg" : "text-white/60 hover:text-white"}`}
-                  >
-                    أسعار الذهب
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("silver")}
-                    className={`px-6 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all ${activeTab === "silver" ? "bg-white/20 text-white shadow-lg" : "text-white/60 hover:text-white"}`}
-                  >
-                    أسعار الفضة
-                  </button>
-                </div>
+          <div className="bg-white/5 backdrop-blur-md border border-gold/30 rounded-2xl p-6 md:p-10 flex flex-col items-center gap-4 max-w-2xl shadow-2xl relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gold/5 animate-pulse" />
+            
+            <div className="relative z-10 text-center">
+              <div className="flex items-center justify-center gap-3 mb-4 text-gold/80">
+                <div className="h-[1px] w-12 bg-gold/30" />
+                <span className="text-[10px] md:text-xs uppercase tracking-[0.3em] font-bold">تنويه هام</span>
+                <div className="h-[1px] w-12 bg-gold/30" />
               </div>
-
-              <div className="min-h-[110px] md:min-h-[100px] flex items-center justify-center">
-                <AnimatePresence mode="wait">
-                  {activeTab === "gold" ? (
-                    <motion.div
-                      key="gold-prices"
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 10 }}
-                      transition={{ duration: 0.3 }}
-                      className="w-full"
-                    >
-                      <div className="flex flex-wrap justify-center gap-3 md:gap-4 w-full">
-                        {(["24K", "21K", "18K"] as const).map((k) => (
-                          <div key={k} className="bg-cream/10 backdrop-blur-md border border-gold/40 rounded-xl px-3 py-2.5 md:px-7 md:py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[110px] md:min-w-[140px] flex-1 md:flex-none">
-                            <span className="block text-gold text-[10px] md:text-base font-bold mb-0.5">عيار {k.replace("K", "")}</span>
-                            <span className="block text-white text-sm md:text-xl font-heading font-numbers">
-                              {prices.perGram[k].toLocaleString("en-US")} <span className="text-[8px] md:text-xs opacity-70">{prices.currency}</span>
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="silver-prices"
-                      initial={{ opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -10 }}
-                      transition={{ duration: 0.3 }}
-                      className="w-full"
-                    >
-                      <div className="flex justify-center">
-                        {(["999"] as const).map((s) => (
-                          <div key={s} className="bg-white/5 backdrop-blur-md border border-white/20 rounded-xl px-8 py-4 text-center shadow-lg transition-transform hover:scale-105 min-w-[140px]">
-                            <span className="block text-white/70 text-[10px] md:text-base font-bold mb-0.5">فضة {s}</span>
-                            <span className="block text-white text-sm md:text-xl font-heading font-numbers">
-                              {prices.silverPerGram[s]?.toLocaleString("en-US")} <span className="text-[8px] md:text-xs opacity-70">{prices.currency}</span>
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </>
-          ) : null}
+              
+              <h2 className="text-white text-xl md:text-3xl font-body leading-relaxed drop-shadow-lg mb-2">
+                الاسعار في السوق مضطربة حالياً
+              </h2>
+              <p className="text-cream/80 text-sm md:text-lg font-body">
+                وسيتم عرض الاسعار حين استقرار السوق
+              </p>
+            </div>
+            
+            {/* Elegant corner accents */}
+            <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-gold/20 rounded-tl-2xl" />
+            <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-gold/20 rounded-br-2xl" />
+          </div>
         </motion.div>
-
-        {prices && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="text-white/60 text-[10px] mb-4 md:mb-6 font-numbers"
-          >
-            آخر تحديث: {prices.lastUpdatedDate} - {prices.lastUpdatedTime}
-          </motion.p>
-        )}
 
 
         <motion.div

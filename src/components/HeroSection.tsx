@@ -11,7 +11,7 @@ export default function HeroSection() {
   const [activeTab, setActiveTab] = useState<"gold" | "silver">("gold");
 
   return (
-    <section className="relative h-[calc(100vh-64px)] h-[calc(100dvh-64px)] flex items-center justify-center overflow-hidden">
+    <section className="relative h-[calc(100vh-64px)] flex items-center justify-center overflow-hidden">
       <img
         src={heroBg}
         alt="مجوهرات سوار الذهبية"

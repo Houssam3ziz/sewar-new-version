@@ -29,13 +29,12 @@ export function useGoldPrices() {
         // 18k = 21k * (6/7)
         // 24k = 21k * (24/21)
         // Silver 999s = onsa_silver / 31.55 * usd
-        // +40 EGP markup applied to all prices
-        const MARKUP = 35;
+        // Markups: 18k (+30), 21k (+40), 24k (+50), silver (+40)
         const raw21 = (onsa / 35.55) * usd_price;
-        const k21 = Math.ceil(raw21) + MARKUP;
-        const k18 = Math.ceil(raw21 * (6 / 7)) + MARKUP;
-        const k24 = Math.ceil(raw21 * (24 / 21)) + MARKUP;
-        const s999 = Math.ceil((onsa_silver / 31.55) * usd_price) + MARKUP;
+        const k21 = Math.ceil(raw21) + 40;
+        const k18 = Math.ceil(raw21 * (6 / 7)) + 30;
+        const k24 = Math.ceil(raw21 * (24 / 21)) + 50;
+        const s999 = Math.ceil((onsa_silver / 31.55) * usd_price) + 40;
 
         const lastUpdated = new Date();
         

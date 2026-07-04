@@ -25,15 +25,15 @@ export function useGoldPrices() {
         const { sagha_usd_price: usd_price } = saghaResult.data;
         
         // Calculation logic:
-        // 24k = onsa / 31.1034 * usd
-        // 21k = 24k * 0.875 (21/24)
-        // 18k = 24k * 0.75 (18/24)
-        // Silver 999 = onsa_silver / 31.1034 * usd
-        // Markups: 18k (+30), 21k (+40), 24k (+50), silver (+40)
-        const raw24 = (onsa / 31.1034) * usd_price;
-        const k24 = Math.ceil(raw24) ;
-        const k21 = Math.ceil(raw24 * 0.875) ;
-        const k18 = Math.ceil(raw24 * 0.75) ;
+        // 21k = onsa / 35.55 * usd
+        // 18k = 21k * (6/7)
+        // 24k = 21k * (24/21)
+        // Silver 999s = onsa_silver / 31.55 * usd
+        // Markups: 18k (+30), 21k (+40), 24k (+50)
+        const raw21 = (onsa / 35.55) * usd_price;
+        const k21 = Math.ceil(raw21) + 40;
+        const k18 = Math.ceil(raw21 * (6 / 7)) + 30;
+        const k24 = Math.ceil(raw21 * (24 / 21)) + 50;
         const s999 = Math.ceil((onsa_silver / 31.55) * usd_price);
 
         const lastUpdated = new Date();
@@ -65,4 +65,3 @@ export function useGoldPrices() {
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 }
-

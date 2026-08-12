@@ -1,12 +1,7 @@
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
-import { ShoppingBag, Heart } from "lucide-react";
 import type { Product } from "@/data/products";
 import { getProductPrice } from "@/data/products";
-import { useCartStore } from "@/store/cartStore";
 import { useGoldPrices } from "@/hooks/useGoldPrices";
-import { useFavoritesStore } from "@/store/favoritesStore";
-import { logEvent } from "@/lib/analytics";
 
 interface Props {
   product: Product;
@@ -14,9 +9,6 @@ interface Props {
 }
 
 export default function ProductCard({ product, index = 0 }: Props) {
-  const addItem = useCartStore((s) => s.addItem);
-  const { toggleFavorite, itemIds } = useFavoritesStore();
-  const isFavorite = itemIds.includes(product.id);
   const { data: prices } = useGoldPrices();
   const price = getProductPrice(product, prices?.perGram);
   const isOffer = product.isOnOffer && (product.discountPercentage || product.discountPrice);
@@ -30,7 +22,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
       transition={{ duration: 0.5, delay: index * 0.1 }}
       className="group bg-card rounded-lg overflow-hidden border border-border hover:border-primary/40 transition-all duration-300 hover:shadow-lg will-change-transform h-full flex flex-col"
     >
-      <Link to={`/product/${product.id}`} className="block relative aspect-[4/5] overflow-hidden">
+      <div className="block relative aspect-[4/5] overflow-hidden">
         <img
           src={product.image}
           alt={product.name}
@@ -49,28 +41,12 @@ export default function ProductCard({ product, index = 0 }: Props) {
             </span>
           )}
         </div>
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleFavorite(product.id);
-            logEvent("Interaction", "Toggle Favorite", product.name);
-          }}
-          className={`absolute top-3 left-3 p-2 rounded-full backdrop-blur-md border transition-all ${
-            isFavorite 
-              ? "bg-primary border-primary text-primary-foreground scale-110 shadow-lg" 
-              : "bg-white/80 border-white/20 text-brown/70 hover:bg-white hover:text-primary hover:scale-110 shadow-md"
-          }`}
-          aria-label={isFavorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
-        >
-          <Heart className={`w-4 h-4 ${isFavorite ? "fill-current" : ""}`} />
-        </button>
         {product.isLimitedStock && (
           <span className="absolute bottom-4 left-0 z-10 bg-orange-600 text-white font-bold px-2.5 py-1 rounded-r-lg text-[10px] shadow-lg backdrop-blur-md">
             كمية محدودة
           </span>
         )}
-      </Link>
+      </div>
 
       <div className="p-4 flex flex-col flex-1">
         <div className="space-y-1 mb-4 flex-1">
@@ -78,9 +54,9 @@ export default function ProductCard({ product, index = 0 }: Props) {
             <span>{product.category}</span>
             <span>{product.weight} جرام</span>
           </div>
-          <Link to={`/product/${product.id}`} className="block">
-            <h3 className="font-heading text-foreground text-base leading-snug hover:text-primary transition-colors line-clamp-2 min-h-[2.5rem]">{product.name}</h3>
-          </Link>
+          <div>
+            <h3 className="font-heading text-foreground text-base leading-snug line-clamp-2 min-h-[2.5rem]">{product.name}</h3>
+          </div>
         </div>
         
         <div className="pt-2 border-t border-border/40">
@@ -90,20 +66,13 @@ export default function ProductCard({ product, index = 0 }: Props) {
                 {originalPrice.toLocaleString("en-US")} ج.م
               </span>
             )}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 mt-1">
               <span className="font-heading text-lg text-primary font-bold font-numbers whitespace-nowrap">
                 {price.toLocaleString("en-US")} ج.م
               </span>
-              <button
-                onClick={() => {
-                  addItem(product);
-                  logEvent("Ecommerce", "Add to Cart", product.name);
-                }}
-                className="gold-gradient p-2 rounded-lg text-cream hover:opacity-90 transition-opacity shadow-md shrink-0"
-                aria-label="أضف إلى السلة"
-              >
-                <ShoppingBag className="w-4 h-4" />
-              </button>
+              <span className="text-[11px] bg-primary/10 text-primary px-3 py-1.5 rounded-full font-bold shadow-sm whitespace-nowrap">
+                قريباً بالمتجر ✨
+              </span>
             </div>
           </div>
         </div>

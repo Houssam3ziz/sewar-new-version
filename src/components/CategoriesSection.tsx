@@ -1,63 +1,49 @@
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useCategories } from "@/hooks/useCategories";
-import { Loader2 } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 export default function CategoriesSection() {
-  const { data: categories, isLoading } = useCategories();
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="w-10 h-10 animate-spin text-gold" />
-      </div>
-    );
-  }
-
   return (
-    <section id="categories" className="py-24 px-4 bg-muted/30">
-      <div className="container mx-auto">
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
+    <section id="categories" className="py-24 px-4 bg-background relative overflow-hidden text-foreground border-y border-border">
+      {/* Abstract background luxury circles/blobs */}
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gold/5 blur-[120px] rounded-full pointer-events-none -translate-y-1/2 translate-x-1/3" />
+      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-gold/5 blur-[120px] rounded-full pointer-events-none translate-y-1/2 -translate-x-1/3" />
+      
+      <div className="container mx-auto max-w-4xl relative z-10 font-body">
+        <motion.div 
+          initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="font-heading text-3xl md:text-4xl text-center mb-12 text-foreground"
+          transition={{ duration: 0.8 }}
+          className="bg-brown border border-gold/30 rounded-3xl p-8 md:p-14 text-center shadow-2xl relative overflow-hidden text-cream"
         >
-          تسوّق حسب <span className="gold-text">الفئة</span>
-        </motion.h2>
+          {/* Subtle gold line pattern border */}
+          <div className="absolute inset-2 border border-gold/10 rounded-2xl pointer-events-none" />
+          
+          <div className="flex justify-center mb-6">
+            <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center border border-gold/30 shadow-[0_0_15px_rgba(212,175,55,0.1)]">
+              <Sparkles className="w-8 h-8 text-gold animate-pulse" />
+            </div>
+          </div>
+          
+          <h2 className="font-heading text-3xl md:text-5xl text-gold mb-6 tracking-wide leading-tight">
+            عالم من الأناقة والتميز ينتظركم قريباً
+          </h2>
+          
+          <p className="text-cream/80 text-sm md:text-lg max-w-2xl mx-auto leading-relaxed mb-8 md:mb-10">
+            تسوّق تشكيلاتنا الفاخرة من الذهب والمجوهرات سيكون متاحاً بالكامل أونلاين فور اكتمال أعمال التطوير الجارية. نعمل بكل حب وشغف لبناء أفضل تجربة تليق بذوقكم الرفيع.
+          </p>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {categories?.map((cat, i) => (
-            <motion.div
-              key={cat.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a 
+              href="https://wa.me/201033283368"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 gold-gradient hover:opacity-95 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg hover:scale-105 transition-all text-sm md:text-base"
             >
-              <Link
-                to={`/products?category=${cat.slug}`}
-                className="group relative block aspect-square rounded-xl overflow-hidden"
-              >
-                <img
-                  src={cat.image}
-                  alt={cat.name}
-                  loading="lazy"
-                  width={400}
-                  height={400}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent group-hover:from-black/60 transition-all duration-500" />
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
-                  <span className="font-heading text-2xl md:text-3xl text-white drop-shadow-lg group-hover:scale-110 transition-transform duration-500">
-                    {cat.name}
-                  </span>
-                  <div className="w-12 h-1 bg-gold scale-x-0 group-hover:scale-x-100 transition-transform duration-500 rounded-full mt-2" />
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+              <span>تواصل معنا للاستفسار والطلب</span>
+            </a>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

@@ -1,12 +1,14 @@
 export interface ICard {
   image: string;
   title: string;
-  desc: {
-    price?: number;
-    weight?: number;
-    text?: string;
+  desc?: {
+    weight?: number | string;
+    quantity?: string;
+    karat?: number | string;
   };
-  karat: number;
+  price?: number | string;
   favIcon?: boolean;
   cartIcon?: boolean;
+  lable?: string;
+  topSeller?: boolean;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cairo } from "next/font/google";
 import "./globals.css";
+import NavBar from "@/components/layout/NavBar";
 
 const CairoFont = Cairo({
   variable: "--font-cairo",
@@ -15,8 +16,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${CairoFont.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html
+      lang="ar"
+      dir="rtl"
+      className={`${CairoFont.variable} h-full antialiased`}>
+      <body className="min-h-full h-[200vh] flex flex-col">
+        <NavBar />
+        {children}
+      </body>
     </html>
   );
 }

@@ -16,13 +16,13 @@ export default function NavBar() {
       </div>
       <div className="sticky top-0 z-500 bg-white border-b-2 border-b-border w-full">
         <div className="flex items-center gap-2 py-2 px-20">
-          <div className="min-w-32">
+          <div className="min-w-30">
             <Image
               quality={100}
               alt="سوار"
               src="/logo.svg"
-              width={200}
-              height={200}
+              width={250}
+              height={250}
               priority
               loading="eager"
               className="object-contain"

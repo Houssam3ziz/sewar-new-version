@@ -5,7 +5,7 @@ import NavBar from "@/components/layout/NavBar";
 
 const CairoFont = Cairo({
   variable: "--font-cairo",
-  subsets: ["arabic"],
+  subsets: ["arabic", "latin"],
 });
 
 export const metadata: Metadata = {

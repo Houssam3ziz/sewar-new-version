@@ -4,6 +4,7 @@
   --font-cairo: var(--font-cairo);
 
   --color-primary: #dca60d;
+  --color-light-primary: #f0c94a;
   --color-secondary: #a69e94;
   --color-theme: #8a6f3e;
   --color-bg: #f9f7f4;
@@ -13,4 +14,11 @@
 
 body {
   font-family: var(--font-cairo);
+}
+
+.smallGrid {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.largeGrid {
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
 }

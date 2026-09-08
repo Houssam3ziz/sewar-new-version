@@ -1,6 +1,7 @@
 export interface ICard {
   image: string;
   title: string;
+  link: string;
   desc?: {
     weight?: number | string;
     quantity?: string;
@@ -11,4 +12,7 @@ export interface ICard {
   cartIcon?: boolean;
   lable?: string;
   topSeller?: boolean;
+  classification?: boolean;
+  count?: string;
+  newArrival?: boolean;
 }

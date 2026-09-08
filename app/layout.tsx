@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ar"
       dir="rtl"
       className={`${CairoFont.variable} h-full antialiased`}>
-      <body className="min-h-full h-[200vh] flex flex-col">
+      <body className="min-h-full flex flex-col">
         <NavBar />
         {children}
       </body>

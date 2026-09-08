@@ -8,7 +8,7 @@ import GoldPrice from "./GoldPrice";
 export default function NavBar() {
   return (
     <Fragment>
-      <div className="bg-bDeep  py-3 font-medium text-sm">
+      <div className="bg-bDeep py-3 font-medium text-sm">
         <p className="text-center text-white">
           شحن مؤمَّن لكل محافظات مصر · استبدال خلال ١٤ يوم · كل القطع مدموغة من
           مصلحة الدمغة والموازين

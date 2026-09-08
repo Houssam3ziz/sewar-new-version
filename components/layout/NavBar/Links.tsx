@@ -11,7 +11,7 @@ export default function Links() {
     <div className={`flex gap-6 px-8`}>
       {navlinks.map((link, index) => (
         <Link
-          className={` ${currentPath === link.link ? "text-theme font-bold" : "font-medium"}`}
+          className={` ${currentPath === link.link ? "text-theme font-bold" : "font-medium text-[#2A211A]"}`}
           href={link.link}
           key={index}>
           <p className="text-nowrap">{link.name}</p>

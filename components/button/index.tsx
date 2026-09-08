@@ -14,7 +14,8 @@ export default function ButtonComp(props: IButton) {
       onClick={props.redirect ? handleRedirect : props.onClick}
       disabled={props.disabled}
       className={props.className}>
-      <div className="flex justify-center items-center gap-3">
+      <div
+        className={`flex justify-center items-center gap-3 ${props.reverseIcon && "flex-row-reverse"}`}>
         {props.icon && (
           <div>
             <Image alt={props.text} src={props.icon} width={20} height={20} />

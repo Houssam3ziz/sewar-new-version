@@ -10,4 +10,5 @@ export interface IButton {
   disabled?: boolean;
   icon?: string;
   className?: string;
+  reverseIcon?: boolean;
 }

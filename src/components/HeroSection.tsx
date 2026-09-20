@@ -139,6 +139,20 @@ export default function HeroSection() {
             آخر تحديث: {prices.lastUpdatedDate} - {prices.lastUpdatedTime}
           </motion.p>
         )}
+
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.6 }}
+        >
+          <Link
+            to="/products"
+            className="inline-block gold-gradient text-white font-bold px-5 py-2.5 md:px-8 md:py-3 rounded-xl text-sm md:text-lg hover:scale-105 transition-all shadow-[0_8px_25px_rgba(212,175,55,0.25)]"
+          >
+            تصفّح المنتجات
+          </Link>
+        </motion.div>
       </div>
 
       <motion.div

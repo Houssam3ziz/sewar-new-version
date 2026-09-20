@@ -31,20 +31,14 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <button 
-                  onClick={() => document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" })}
-                  className="text-cream/80 hover:text-gold hover:-translate-x-2 transition-all duration-300 inline-flex items-center gap-2 text-right"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-gold/50"></span> أقسام المعرض
-                </button>
+                <Link to="/products" className="text-cream/80 hover:text-gold hover:-translate-x-2 transition-all duration-300 inline-flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-gold/50"></span> المنتجات
+                </Link>
               </li>
               <li>
-                <button 
-                  onClick={() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" })}
-                  className="text-cream/80 hover:text-gold hover:-translate-x-2 transition-all duration-300 inline-flex items-center gap-2 text-right"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-gold/50"></span> اتصل بنا
-                </button>
+                <Link to="/about" className="text-cream/80 hover:text-gold hover:-translate-x-2 transition-all duration-300 inline-flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-gold/50"></span> من نحن
+                </Link>
               </li>
             </ul>
           </div>

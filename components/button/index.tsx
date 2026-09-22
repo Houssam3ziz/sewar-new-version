@@ -15,7 +15,7 @@ export default function ButtonComp(props: IButton) {
       disabled={props.disabled}
       className={props.className}>
       <div
-        className={`flex justify-center items-center gap-3 ${props.reverseIcon && "flex-row-reverse"}`}>
+        className={`flex cursor-pointer justify-center items-center gap-3 ${props.reverseIcon && "flex-row-reverse"}`}>
         {props.icon && (
           <div>
             <Image alt={props.text} src={props.icon} width={20} height={20} />

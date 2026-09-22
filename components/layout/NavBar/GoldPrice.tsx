@@ -6,7 +6,9 @@ export default function GoldPrice() {
       <div className="flex gap-10">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-[#3F8F5F]" />
-          <h3 className="text-theme font-bold text-sm">أسعار الذهب اليوم</h3>
+          <h3 className="text-theme font-bold text-[12.5px]">
+            أسعار الذهب اليوم
+          </h3>
         </div>
         <div className="flex gap-6">
           {goldPices.map((price, index: number) => (

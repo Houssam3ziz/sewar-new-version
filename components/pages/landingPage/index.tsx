@@ -1,4 +1,5 @@
 import BestSelling from "./BestSelling";
+import Budget from "./Budget/Budget";
 import ClassifiedShopping from "./ClassifiedShopping";
 import DeductionAndLocation from "./DeductionAndLocation";
 import EmailSub from "./EmailSub";
@@ -16,6 +17,7 @@ export default function LandingPage() {
       <TrustBar />
       <ClassifiedShopping />
       <KaratShopping />
+      <Budget />
       <BestSelling />
       <NewArrivals />
       <Transparency />

@@ -10,6 +10,7 @@ export interface ICard {
   price?: number | string;
   favIcon?: boolean;
   cartIcon?: boolean;
+  cartIconTypeTwo?: boolean;
   lable?: string;
   topSeller?: boolean;
   classification?: boolean;

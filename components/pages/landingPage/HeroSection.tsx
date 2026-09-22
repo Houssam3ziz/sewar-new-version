@@ -10,7 +10,7 @@ export default function HeroSection() {
         muted
         playsInline
         preload="metadata"
-        // poster="/images/hero-fallback.webp"
+        poster="/thumb.jpg"
         className="absolute inset-0 w-full h-full object-cover brightness-65 z-0 pointer-events-none">
         <source src="/videos/hero-bg.mp4" type="video/mp4" />
         <source src="/videos/hero-bg.webm" type="video/webm" />

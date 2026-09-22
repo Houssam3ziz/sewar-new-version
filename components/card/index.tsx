@@ -84,6 +84,18 @@ export default function CardComp(props: ICard) {
               </div>
             )}
           </div>
+          {props.cartIconTypeTwo && (
+            <div className="flex mt-5 py-3 items-center gap-2 bg-bg rounded-xl cursor-pointer w-full justify-center">
+              <Image
+                alt="shopping cart"
+                src="/icons/shopping-cart-black.svg"
+                width={20}
+                height={20}
+                className="object-contain"
+              />
+              <p className="font-bold">أضف للسلة</p>
+            </div>
+          )}
         </div>
       </div>
     </Link>

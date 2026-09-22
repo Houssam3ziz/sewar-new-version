@@ -6,9 +6,14 @@ import { useState } from "react";
 import ProdeuctsLabel from "../../components/pages/products/ProductsLabel";
 import FilterTabs from "@/components/filterTabs";
 import { filterCategoriesTabs } from "@/constants/filterTabs";
+import ProductsFilter from "@/components/pages/products/ProductsFilter";
+import OrderingAndNumbering from "@/components/pages/products/OrderingAndNumbering";
+import CardComp from "@/components/card";
+import { ICard } from "@/interfaces/cardInterface";
 
 export default function Products() {
   const [selectedCategory, setCategory] = useState("الكل");
+  const [sortBy, setSortBy] = useState<string | null>(null);
   return (
     <div className="">
       <div className="bg-bg flex flex-col gap-3 px-20 py-8.5">
@@ -24,9 +29,26 @@ export default function Products() {
           options={filterCategoriesTabs}
         />
       </div>
-      <div className="px-20 py-8.5 grid grid-cols-4 gap-10">
-        <div className="col-span-1 bg-red-600 p-20"></div>
-        <div className="col-span-3 p-10 border-4 border-border"></div>
+      <div className="px-20 py-8.5 relative grid grid-cols-4 gap-10">
+        <div className="col-span-1">
+          <ProductsFilter />
+        </div>
+        <div className="col-span-3 flex flex-col gap-5">
+          <OrderingAndNumbering sortBy={sortBy} setSortBy={setSortBy} />
+          <div className="mediumGrid gap-5">
+            {Array.from({ length: 12 }).map((_, index: number) => (
+              <div className="w-full" key={index}>
+                <CardComp
+                  favIcon
+                  newArrival={index % 2 !== 0}
+                  cartIconTypeTwo
+                  {...cardConst}
+                  topSeller={index % 2 === 0}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -35,4 +57,16 @@ export default function Products() {
 const route: INavGuide = {
   previousLinks: [{ label: "الرئيسية", link: "/" }],
   currentLink: { label: "كل المنتجات", link: "/products" },
+};
+
+const cardConst: ICard = {
+  image: "/sample.svg",
+  title: "خاتم سوليتير كلاسيك",
+  // topSeller: true,
+  desc: {
+    karat: "١٨",
+    weight: "٣٫٢٠",
+  },
+  price: "١٨٬٩٨٨",
+  link: "",
 };

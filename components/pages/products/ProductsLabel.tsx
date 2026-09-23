@@ -1,6 +1,10 @@
 import { covertToArabicNumber } from "@/utils/formatters";
 
-export default function ProductsLabel(props: { label: string; count: number }) {
+export default function ProductsLabel(props: {
+  label: string;
+  count: number;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="flex justify-between items-center">
       <div className="flex items-baseline gap-3">
@@ -11,7 +15,7 @@ export default function ProductsLabel(props: { label: string; count: number }) {
           {covertToArabicNumber(props.count)} قطعة
         </p>
       </div>
-      <p className="text-secondary">الأسعار بتتحدّث مع سعر الذهب لحظة بلحظة</p>
+      <div>{props.children}</div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import ControllerSet from "./ControllerSet";
 import { covertToArabicNumber } from "@/utils/formatters";
 import Image from "next/image";
@@ -6,9 +6,11 @@ import Image from "next/image";
 export default function CartUnit() {
   const [count, setCount] = useState(0);
   return (
-    <div className="border border-b rounded-2xl py-5 px-4 flex flex-col gap-4">
+    <div className="border shadow border-b rounded-2xl py-5 px-4 flex flex-col gap-4">
       {data.map((set, index: number) => (
-        <div key={index} className="flex justify-between">
+        <div
+          key={index}
+          className="flex not-last:pb-4 not-last:border-b justify-between">
           <div className="flex gap-3 items-center">
             <div className="w-24 h-24 rounded-xl bg-bg flex justify-center items-center ">
               <Image
@@ -22,10 +24,10 @@ export default function CartUnit() {
               <h3 className="font-bold text-sm text-textprimary">{set.name}</h3>
               <div className="flex gap-1 items-center">
                 <p className="bg-bg text-xs py-1 px-2 rounded-full text-secondary">
-                  جرام {covertToArabicNumber(set.weight)}
+                  عيار {covertToArabicNumber(set.karat)}
                 </p>
                 <p className="bg-bg text-xs py-1 px-2 rounded-full text-secondary">
-                  عيار {covertToArabicNumber(set.karat)}
+                  {covertToArabicNumber(set.weight)} جرام
                 </p>
                 {set.discountTag && (
                   <p className="bg-[#DCA60D29] text-theme font-bold text-xs rounded-full px-3 py-1">

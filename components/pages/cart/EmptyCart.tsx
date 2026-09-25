@@ -2,7 +2,11 @@ import ButtonComp from "@/components/button";
 import Image from "next/image";
 import React from "react";
 
-export default function EmptyCart() {
+export default function EmptyCart({
+  isDrawer = false,
+}: {
+  isDrawer?: boolean;
+}) {
   return (
     <div className="flex justify-center gap-5 items-center w-full py-16 border border-border rounded-2xl flex-col">
       <Image src="/icons/inner.svg" alt="cart" width={84} height={84} />

@@ -1,9 +1,14 @@
 import Image from "next/image";
 import React from "react";
 
-export default function GoldLabelPrice() {
+export default function GoldLabelPrice({
+  isDrawer = false,
+}: {
+  isDrawer?: boolean;
+}) {
   return (
-    <div className="px-4.5 py-3.5 bg-[#DCA60D1A] justify-between flex items-center border border-[#DCA60D59] rounded-2xl">
+    <div
+      className={`${isDrawer ? "px-2" : "px-4.5  rounded-2xl"} py-3.5  bg-[#DCA60D1A] justify-between flex items-center border border-[#DCA60D59]`}>
       <div className="flex items-center gap-2">
         <Image
           alt="gold price timer"
@@ -12,7 +17,11 @@ export default function GoldLabelPrice() {
           height={19}
         />
         <h2 className="text-sm font-bold">
-          سعر الذهب متثبّت لطلبك — بعد انتهاء الوقت الأسعار هتتحدّث تلقائياً
+          <span className={`${isDrawer && "hidden"}`}>
+            {" "}
+            — بعد انتهاء الوقت الأسعار هتتحدّث تلقائيا
+          </span>{" "}
+          سعر الذهب متثبّت لطلبك
         </h2>
       </div>
       <p className="bg-white px-3 py-1 text-theme font-black rounded-full">

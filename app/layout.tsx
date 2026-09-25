@@ -4,8 +4,9 @@ import "./globals.css";
 import NavBar from "@/components/layout/NavBar";
 import Footer from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
+import MainProvider from "@/providers/MainProvider";
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 const CairoFont = Cairo({
   variable: "--font-cairo",
@@ -24,11 +25,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ar"
       dir="rtl"
-      className={cn("h-full", "antialiased", CairoFont.variable, "font-sans", inter.variable)}>
+      className={cn(
+        "h-full",
+        "antialiased",
+        CairoFont.variable,
+        "font-sans",
+        inter.variable,
+      )}>
       <body className="min-h-full flex flex-col">
-        <NavBar />
-        {children}
-        <Footer />
+        <MainProvider>
+          <NavBar />
+          {children}
+          <Footer />
+        </MainProvider>
       </body>
     </html>
   );

@@ -14,7 +14,7 @@ export default function ButtonComp(props: IButton) {
   return (
     <Fragment>
       {props.link ? (
-        <Link className="w-full" href={props.link} passHref>
+        <Link className="" href={props.link} passHref>
           <button
             onClick={props.redirect ? handleRedirect : props.onClick}
             disabled={props.disabled}

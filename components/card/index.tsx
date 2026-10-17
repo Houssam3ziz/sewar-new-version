@@ -1,15 +1,17 @@
 import { ICard } from "@/interfaces/cardInterface";
+import { covertToArabicNumber } from "@/utils/formatters";
 import Image from "next/image";
 import Link from "next/link";
 
 export default function CardComp(props: ICard) {
   return (
-    <Link href={props.link} passHref className="w-full">
-      <div className="flex relative overflow-clip w-full flex-col rounded-3xl border-2 border-border">
+    <Link href={`/products/${props.id}/`} passHref className="w-full h-full">
+      <div className="flex relative h-full overflow-clip w-full flex-col rounded-3xl border-2 border-border">
         <div className="w-full">
           <Image
-            alt={props.title}
+            alt={"props.name"}
             src={props.image}
+            priority
             width="50"
             height="50"
             quality={100}
@@ -19,12 +21,12 @@ export default function CardComp(props: ICard) {
         </div>
         <div className="w-full absolute px-3.5 py-4 inset-0 flex justify-between h-max">
           <div className="flex gap-3">
-            {props.topSeller && (
+            {props.is_best_seller && (
               <div className="self-start bg-primary font-bold text-[11.5px] px-3 text-white py-1.5 rounded-full">
                 الأكثر مبيعاً
               </div>
             )}
-            {props.newArrival && (
+            {props.is_featured && (
               <div className="self-start bg-primary font-bold text-[11.5px] px-3 text-white py-1.5 rounded-full">
                 جديد
               </div>
@@ -42,21 +44,25 @@ export default function CardComp(props: ICard) {
             </div>
           )}
         </div>
-        <div className="px-4.5 py-4 flex flex-col justify-between  bg-white">
+        <div className="px-4.5 h-full py-4 flex flex-col justify-between bg-white">
           <div>
-            <h3 className="font-bold text-lg">{props.title}</h3>
+            <div>
+              <h3 className="font-bold text-lg">{props.name}</h3>
+              {props.karat && props.weight && (
+                <div className="flex gap-2 mb-5 mt-2 items-center">
+                  <p className="font-medium text-sm text-secondary bg-bg px-3 py-1 rounded-full">
+                    عيار {covertToArabicNumber(props?.karat)}
+                  </p>
+                  <p className="font-medium text-sm text-secondary bg-bg px-3 py-1 rounded-full">
+                    {covertToArabicNumber(props?.weight)} جم
+                  </p>
+                </div>
+              )}
+            </div>
             {props.classification && (
-              <p className="text-secondary text-sm">{props.count}</p>
-            )}
-            {props.desc && (
-              <div className="flex gap-2 mt-7 items-center">
-                <p className="font-medium text-sm text-secondary bg-bg px-3 py-1 rounded-full">
-                  عيار {props.desc?.karat}
-                </p>
-                <p className="font-medium text-sm text-secondary bg-bg px-3 py-1 rounded-full">
-                  {props.desc?.weight} جم
-                </p>
-              </div>
+              <p className="text-secondary text-sm">
+                {covertToArabicNumber(props.stock_quantity!)}
+              </p>
             )}
           </div>
 
@@ -65,7 +71,7 @@ export default function CardComp(props: ICard) {
               {props.price && (
                 <>
                   <h5 className="font-black text-xl">
-                    {props.price}{" "}
+                    {covertToArabicNumber(props.price)}{" "}
                     <span className="font-normal text-sm">ج.م</span>
                   </h5>
                   <p className="text-secondary text-xs">بسعر ذهب اليوم</p>

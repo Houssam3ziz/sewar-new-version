@@ -17,4 +17,11 @@ export interface ICartState {
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
+
+  // حالة المفضلة (Favorites)
+  favorites: ICartItem[];
+  addToFavorites: (item: ICartItem) => void;
+  removeFromFavorites: (id: string) => void;
+  toggleFavorite: (item: ICartItem) => void;
+  clearFavorites: () => void;
 }

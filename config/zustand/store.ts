@@ -6,7 +6,10 @@ import { persist } from "zustand/middleware";
 
 export const useCartStore = create<ICartState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
+      // ==========================================
+      // --- إدارة السلة (Cart) ---
+      // ==========================================
       items: [],
 
       addItem: (newItem) =>
@@ -34,13 +37,11 @@ export const useCartStore = create<ICartState>()(
           };
         }),
 
-      // إزالة منتج بالـ ID
       removeItem: (id) =>
         set((state) => ({
           items: state.items.filter((item) => item.id !== id),
         })),
 
-      // تعديل كمية منتج معين
       updateQuantity: (id, quantity) =>
         set((state) => ({
           items: state.items.map((item) =>
@@ -50,11 +51,46 @@ export const useCartStore = create<ICartState>()(
           ),
         })),
 
-      // تفريغ السلة بالكامل
       clearCart: () => set({ items: [] }),
+
+      // ==========================================
+      // --- إدارة المفضلة (Favorites) ---
+      // ==========================================
+      favorites: [],
+
+      // إضافة عنصر للمفضلة
+      addToFavorites: (newItem) =>
+        set((state) => {
+          const exists = state.favorites.some((item) => item.id === newItem.id);
+          if (exists) return state; // تجنب التكرار
+          return { favorites: [...state.favorites, newItem] };
+        }),
+
+      // حذف عنصر من المفضلة
+      removeFromFavorites: (id) =>
+        set((state) => ({
+          favorites: state.favorites.filter((item) => item.id !== id),
+        })),
+
+      // تبديل حالة المفضلة (إضافة لو مش موجود / حذف لو موجود)
+      toggleFavorite: (newItem) =>
+        set((state) => {
+          const exists = state.favorites.some((item) => item.id === newItem.id);
+          if (exists) {
+            return {
+              favorites: state.favorites.filter(
+                (item) => item.id !== newItem.id,
+              ),
+            };
+          }
+          return { favorites: [...state.favorites, newItem] };
+        }),
+
+      // تفريغ قائمة المفضلة بالكامل
+      clearFavorites: () => set({ favorites: [] }),
     }),
     {
-      name: "gold-cart-storage", // اسم الـ Key في LocalStorage
+      name: "gold-store-storage", // مفتاح الحفظ في LocalStorage (يحفظ Cart + Favorites معاً)
     },
   ),
 );

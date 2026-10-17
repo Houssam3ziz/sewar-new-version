@@ -1,6 +1,6 @@
-export interface ITabsComp<T> {
-  state: T;
-  setState: React.Dispatch<React.SetStateAction<T>>;
+export interface ITabsComp {
+  state: string | undefined;
+  setState: React.Dispatch<React.SetStateAction<string | undefined>>;
   options: { label: string; value: string }[];
   parentStyling?: string;
   generalStyling?: string;

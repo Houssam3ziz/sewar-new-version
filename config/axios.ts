@@ -3,13 +3,14 @@ import axios, {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
+import { API_BASE_URL } from "@/constants/api";
 // import { deleteCookie, getCookie } from "cookies-next";
 
 const AxiosConfig = (baseURL?: string) => {
   // const lang = getCookie("NEXT_LOCALE");
 
   const AxiosInstance = axios.create({
-    baseURL: baseURL ? baseURL : process.env.NEXT_PUBLIC_BASE_URL,
+    baseURL: baseURL ?? API_BASE_URL,
     headers: {
       "Content-Type": "application/json",
       // "Accept-Language": lang ? lang : "ar",

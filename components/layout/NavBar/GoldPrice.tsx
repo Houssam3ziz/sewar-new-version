@@ -35,7 +35,7 @@ export default async function GoldPrice() {
           )}
         </div>
       </div>
-      <GoldTagRefresh />
+      <GoldTagRefresh initialTime={new Date().toISOString()} />
     </div>
   );
 }

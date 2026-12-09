@@ -66,7 +66,7 @@ export default function Products() {
             الأسعار بتتحدّث مع سعر الذهب لحظة بلحظة
           </p>
         </ProductsLabel>
-        {isSuccessCateg && (
+        {isSuccessCateg && Array.isArray(categories) && (
           <FilterTabs
             generalStyling="font-bold text-sm rounded-full cursor-pointer bg-bg px-4 py-2"
             parentStyling="flex duration-700 flex-wrap gap-4 pb-10"
@@ -105,7 +105,7 @@ export default function Products() {
             </div>
           ) : isSuccessProducts ? (
             <div className="mediumGrid gap-5">
-              {products.results.map((result: ICard) => (
+              {(products?.results ?? []).map((result: ICard) => (
                 <div key={result.id}>
                   <CardComp {...result} favIcon cartIcon />
                 </div>

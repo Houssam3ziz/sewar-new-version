@@ -6,11 +6,9 @@
  * slow or down. Callers get `null` instead and render a fallback.
  */
 
-const DEFAULT_TIMEOUT_MS = 8_000;
+import { API_BASE_URL } from "@/constants/api";
 
-export const API_BASE_URL = (
-  process.env.API_BASE_URL ?? "https://sewaradmin.cloud/api"
-).replace(/\/+$/, "");
+const DEFAULT_TIMEOUT_MS = 8_000;
 
 interface NextFetchOptions {
   revalidate?: number | false;

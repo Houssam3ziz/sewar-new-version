@@ -48,7 +48,7 @@ export default function BestSelling() {
         dsec="أكتر القطع طلباً من عملائنا خلال ٣٠ يوم"
         btn={{ btntxt: "شوف الكل", link: "/" }}
       />
-      {isSuccessCateg && (
+      {isSuccessCateg && Array.isArray(categories) && (
         <FilterTabs
           generalStyling="font-bold text-sm rounded-full cursor-pointer bg-bg px-4 py-2"
           parentStyling="flex duration-700 flex-wrap gap-4 pb-10"
@@ -72,7 +72,7 @@ export default function BestSelling() {
         </div>
       ) : isSuccessProducts ? (
         <div className="smallGrid grid gap-5">
-          {products.results.map((result: ICard) => (
+          {(products?.results ?? []).map((result: ICard) => (
             <div key={result.id}>
               <CardComp {...result} favIcon cartIcon />
             </div>

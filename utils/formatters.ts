@@ -13,5 +13,6 @@ export const formatArabicTime = (isoString: string | null): string => {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Africa/Cairo",
   }).format(date);
 };

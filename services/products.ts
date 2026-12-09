@@ -9,7 +9,7 @@ export const getProducts = async (params: Iproducts) => {
       ([_, value]) => value !== undefined && value !== "" && value !== null,
     ),
   );
-  const res = await axios.get(`/products`, {
+  const res = await axios.get(`/products/`, {
     params: cleanParams,
   });
   return res.data;

@@ -1,12 +1,14 @@
 // import CardComp from "@/components/card";
 import SectionHeading from "./SectionHeading";
 import { ICategory } from "@/interfaces/services/category";
+import { getCategories } from "@/services/server/categories";
 
 export default async function ClassifiedShopping() {
-  const data = await fetch("https://sewaradmin.cloud/api/categories");
-  if (!data.ok) throw new Error();
+  const categories = await getCategories();
 
-  const categories = await data.json();
+  // Hide the section rather than break the landing page when the API is unavailable.
+  if (!categories.length) return null;
+
   return (
     <div className="px-20">
       <SectionHeading

@@ -1,12 +1,9 @@
 import { covertToArabicNumber } from "@/utils/formatters";
+import { getLiveGoldPrices } from "@/services/server/goldPrices";
 import GoldTagRefresh from "./GoldTagRefresh";
 
 export default async function GoldPrice() {
-  const data = await fetch("https://sewaradmin.cloud/api/gold-prices/live/", {
-    next: { tags: ["gold"] },
-  });
-  if (!data.ok) throw new Error();
-  const goldPrices = await data.json();
+  const goldPrices = await getLiveGoldPrices();
   return (
     <div className="flex justify-between items-center px-23 py-4">
       <div className="flex gap-10">
@@ -17,12 +14,12 @@ export default async function GoldPrice() {
           </h3>
         </div>
         <div className="flex gap-6">
-          {goldPrices.data.gold.map(
-            (
-              gold: { name: string; price_egp: number; karat: number },
-              index: number,
-            ) => (
-              <div className="flex gap-2 items-center" key={index}>
+          {goldPrices ? (
+            goldPrices.map((gold) => (
+              <div
+                className="flex gap-2 items-center"
+                key={`${gold.karat}-${gold.name}`}
+              >
                 <p className="text-sm font-medium text-secondary">
                   {gold.name}
                 </p>
@@ -30,11 +27,15 @@ export default async function GoldPrice() {
                   {covertToArabicNumber(gold.price_egp)}
                 </p>
               </div>
-            ),
+            ))
+          ) : (
+            <p className="text-sm font-medium text-secondary">
+              الأسعار غير متاحة حالياً
+            </p>
           )}
         </div>
       </div>
-      <GoldTagRefresh />
+      <GoldTagRefresh initialTime={new Date().toISOString()} />
     </div>
   );
 }

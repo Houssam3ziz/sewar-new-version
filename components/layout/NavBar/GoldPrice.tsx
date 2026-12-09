@@ -1,6 +1,9 @@
-import Image from "next/image";
+import { covertToArabicNumber } from "@/utils/formatters";
+import { getLiveGoldPrices } from "@/services/server/goldPrices";
+import GoldTagRefresh from "./GoldTagRefresh";
 
-export default function GoldPrice() {
+export default async function GoldPrice() {
+  const goldPrices = await getLiveGoldPrices();
   return (
     <div className="flex justify-between items-center px-23 py-4">
       <div className="flex gap-10">
@@ -11,42 +14,28 @@ export default function GoldPrice() {
           </h3>
         </div>
         <div className="flex gap-6">
-          {goldPices.map((price, index: number) => (
-            <div className="flex gap-2 items-center" key={index}>
-              <p className="text-sm font-medium text-secondary">
-                {price.label}
-              </p>
-              <p className="text font-bold">{price.price}</p>
-            </div>
-          ))}
+          {goldPrices ? (
+            goldPrices.map((gold) => (
+              <div
+                className="flex gap-2 items-center"
+                key={`${gold.karat}-${gold.name}`}
+              >
+                <p className="text-sm font-medium text-secondary">
+                  {gold.name}
+                </p>
+                <p className="text font-bold">
+                  {covertToArabicNumber(gold.price_egp)}
+                </p>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm font-medium text-secondary">
+              الأسعار غير متاحة حالياً
+            </p>
+          )}
         </div>
       </div>
-      <div className="flex items-center">
-        <div className="w-7">
-          <Image
-            alt="refresh"
-            src="/icons/refresh.svg"
-            width={17}
-            height={17}
-          />
-        </div>
-        <p className="text-sm font-medium text-secondary">آخر تحديث ١٠:٢٣ ص</p>
-      </div>
+      <GoldTagRefresh initialTime={new Date().toISOString()} />
     </div>
   );
 }
-
-const goldPices = [
-  {
-    label: "عيار ٢٤",
-    price: "٧٬٥٨٩",
-  },
-  {
-    label: "عيار ٢١",
-    price: "٦٬٦٣٧",
-  },
-  {
-    label: "عيار ١٨",
-    price: "٥٬٦٨٤",
-  },
-];

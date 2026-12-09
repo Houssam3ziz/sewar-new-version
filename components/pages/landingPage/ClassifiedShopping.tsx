@@ -1,7 +1,14 @@
-import CardComp from "@/components/card";
+// import CardComp from "@/components/card";
 import SectionHeading from "./SectionHeading";
+import { ICategory } from "@/interfaces/services/category";
+import { getCategories } from "@/services/server/categories";
 
-export default function ClassifiedShopping() {
+export default async function ClassifiedShopping() {
+  const categories = await getCategories();
+
+  // Hide the section rather than break the landing page when the API is unavailable.
+  if (!categories.length) return null;
+
   return (
     <div className="px-20">
       <SectionHeading
@@ -10,57 +17,18 @@ export default function ClassifiedShopping() {
         btn={{ link: "/", btntxt: "كل التصنيفات" }}
       />
       <div className="grid gap-5 smallGrid">
-        {classifications.map((classi, index: number) => (
+        {categories.slice(0, 5).map((categ: ICategory, index: number) => (
           <div className="w-full" key={index}>
-            <CardComp
-              title={classi.title}
-              count={classi.count}
-              image={classi.image}
-              link={classi.link}
+            {/* <CardComp
+              title={categ.name}
+              count={"10"}
+              image={categ.image}
+              link={categ.slug}
               classification
-            />
+            /> */}
           </div>
         ))}
       </div>
     </div>
   );
 }
-
-const classifications = [
-  {
-    title: "خواتم",
-    count: "١٢٤ قطعة",
-    image: "/placeholders/rings.svg",
-    link: "",
-  },
-  {
-    title: "غوايش",
-    count: "١٢٤ قطعة",
-    image: "/placeholders/bangles.svg",
-    link: "",
-  },
-  {
-    title: "أساور",
-    count: "١٢٤ قطعة",
-    image: "/placeholders/bracelets.svg",
-    link: "",
-  },
-  {
-    title: "سلاسل",
-    count: "١٢٤ قطعة",
-    image: "/placeholders/earrings.svg",
-    link: "",
-  },
-  {
-    title: "حلق",
-    count: "١٢٤ قطعة",
-    image: "/placeholders/chain.svg",
-    link: "",
-  },
-  {
-    title: "أطقم",
-    count: "١٢٤ قطعة",
-    image: "/placeholders/collection.svg",
-    link: "",
-  },
-];

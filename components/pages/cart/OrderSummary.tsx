@@ -1,12 +1,17 @@
 import ButtonComp from "@/components/button";
 import { TextField } from "@/components/TextField";
+import { sideCartInterface } from "@/interfaces/sideCartInterface";
 import Image from "next/image";
-import React from "react";
 
-export default function OrderSummary() {
+export default function OrderSummary({
+  isDrawer = false,
+  setOpen,
+}: sideCartInterface) {
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="font-black text-lg text-textprimary mb-2">ملخص الطلب</h3>
+      {!isDrawer && (
+        <h3 className="font-black text-lg text-textprimary mb-2">ملخص الطلب</h3>
+      )}
       <div className="flex flex-col gap-3 border-b border-border pb-5">
         <div className="flex justify-between items-center">
           <div className="flex flex-col">
@@ -91,16 +96,31 @@ export default function OrderSummary() {
           text="إتمام الشراء"
           className="bg-primary rounded-2xl text-white font-bold text-[15px] py-4.25"
         />
-        <div className="flex justify-evenly">
-          {trustContent.map((cont) => (
-            <div className="flex flex-col gap-1 items-center" key={cont.id}>
-              <Image alt={cont.title} src={cont.icon} width={18} height={18} />
-              <p className="text-secondary text-[10.5px] font-medium">
-                {cont.title}
-              </p>
-            </div>
-          ))}
-        </div>
+        {isDrawer && (
+          <ButtonComp
+            text="عرض السلة"
+            link="/cart"
+            onClick={() => setOpen!(false)}
+            className="bg-bg text-textprimary w-full font-bold py-4.25 rounded-2xl"
+          />
+        )}
+        {!isDrawer && (
+          <div className="flex justify-evenly">
+            {trustContent.map((cont) => (
+              <div className="flex flex-col gap-1 items-center" key={cont.id}>
+                <Image
+                  alt={cont.title}
+                  src={cont.icon}
+                  width={18}
+                  height={18}
+                />
+                <p className="text-secondary text-[10.5px] font-medium">
+                  {cont.title}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -15,6 +15,18 @@ export interface ICheckCategory {
   filter: Ifilter;
 }
 
+export interface IFilterElement<T> {
+  setFilter: React.Dispatch<React.SetStateAction<T>>;
+  filter: T;
+}
+export interface IFilterComp<T> {
+  label: string;
+  setFilter: React.Dispatch<React.SetStateAction<T>>;
+  filter: T;
+  max: number;
+  step: number;
+}
+
 export interface ISorting {
   setSortBy: React.Dispatch<React.SetStateAction<string | null>>;
   sortBy: string | null;

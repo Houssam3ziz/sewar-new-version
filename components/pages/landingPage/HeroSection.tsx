@@ -31,7 +31,7 @@ export default function HeroSection() {
             link="/asd"
             redirect
             icon="/icons/shopping-cart.svg"
-            className="text-white text-[15px] font-bold cursor-pointer bg-primary w-max rounded-2xl px-7.5 py-4"
+            className="text-white text-[15px] font-bold cursor-pointer bg-primary w-max! rounded-2xl px-7.5 py-4"
           />
           <ButtonComp
             text="زيارة المعرض"

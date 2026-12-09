@@ -1,14 +1,20 @@
-"use client";
-
 import Image from "next/image";
 import { useState } from "react";
 import CheckCategory from "./CheckCategory";
 import { Ifilter } from "@/interfaces/FilteInterface";
 import KaratFilter from "./KaratFilter";
-import WeightAndPrice from "./WeightAndPrice";
 import Specs from "./Specs";
+import { IproductsFilter } from "@/interfaces/productsFilter";
+import SliderFilter from "./SliderFilter";
 
-export default function ProductsFilter() {
+export default function ProductsFilter({
+  karat,
+  weight,
+  price,
+  setKarat,
+  setWeight,
+  setPrice,
+}: IproductsFilter) {
   const [filter, setFilter] = useState<Ifilter>({
     catgories: [] as string[],
     karat: "",
@@ -49,8 +55,21 @@ export default function ProductsFilter() {
         </p>
       </div>
       <CheckCategory filter={filter} setFilter={setFilter} />
-      <KaratFilter filter={filter} setFilter={setFilter} />
-      <WeightAndPrice filter={filter} setFilter={setFilter} />
+      <KaratFilter filter={karat} setFilter={setKarat} />
+      <SliderFilter
+        filter={weight}
+        setFilter={setWeight}
+        step={1}
+        max={50}
+        label="الوزن (جرام)"
+      />
+      <SliderFilter
+        filter={price}
+        setFilter={setPrice}
+        step={500}
+        max={200000}
+        label="السعر (ج.م)"
+      />
       <Specs filter={filter} setFilter={setFilter} />
     </div>
   );

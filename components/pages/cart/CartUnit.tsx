@@ -3,14 +3,15 @@ import ControllerSet from "./ControllerSet";
 import { covertToArabicNumber } from "@/utils/formatters";
 import Image from "next/image";
 
-export default function CartUnit() {
+export default function CartUnit({ isDrawer = false }: { isDrawer?: boolean }) {
   const [count, setCount] = useState(0);
   return (
-    <div className="border shadow border-b rounded-2xl py-5 px-4 flex flex-col gap-4">
+    <div
+      className={`border shadow border-b overflow-auto ${isDrawer ? "" : " rounded-2xl"} py-5 px-4 flex flex-col gap-4`}>
       {data.map((set, index: number) => (
         <div
           key={index}
-          className="flex not-last:pb-4 not-last:border-b justify-between">
+          className="flex not-last:pb-4 not-last:border-b gap-10 justify-between">
           <div className="flex gap-3 items-center">
             <div className="w-24 h-24 rounded-xl bg-bg flex justify-center items-center ">
               <Image
@@ -29,26 +30,40 @@ export default function CartUnit() {
                 <p className="bg-bg text-xs py-1 px-2 rounded-full text-secondary">
                   {covertToArabicNumber(set.weight)} جرام
                 </p>
-                {set.discountTag && (
+
+                {set.discountTag && !isDrawer && (
                   <p className="bg-[#DCA60D29] text-theme font-bold text-xs rounded-full px-3 py-1">
                     {set.discountTag}
                   </p>
                 )}
               </div>
+              {isDrawer && (
+                <p className="text-secondary text-xs">
+                  ذهب{" "}
+                  {covertToArabicNumber(set.goldPrice) +
+                    " + " +
+                    covertToArabicNumber(set.makingFee)}{" "}
+                  مصناعية
+                </p>
+              )}
             </div>
           </div>
-          <div className="flex gap-5 items-center">
+          <div
+            className={`${isDrawer ? "flex-col" : " gap-5 items-center"} flex flex-wrap`}>
             <div className="flex flex-col items-end">
               <h5 className="font-black text-lg">
                 {covertToArabicNumber(set.price)}{" "}
                 <span className="font-medium text-xs text-secondary">ج.م</span>
               </h5>
-              <p className="text-secondary text-xs">
-                ذهب{" "}
-                {covertToArabicNumber(set.goldPrice) +
-                  covertToArabicNumber(set.makingFee)}{" "}
-                مصناعية
-              </p>
+              {!isDrawer && (
+                <p className="text-secondary text-xs">
+                  ذهب{" "}
+                  {covertToArabicNumber(set.goldPrice) +
+                    " + " +
+                    covertToArabicNumber(set.makingFee)}{" "}
+                  مصناعية
+                </p>
+              )}
             </div>
             <ControllerSet
               count={count}

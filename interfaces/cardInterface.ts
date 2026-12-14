@@ -18,4 +18,6 @@ export interface ICard {
   cartIcon?: boolean;
   cartIconTypeTwo?: boolean;
   classification?: boolean;
+  onToggleFav?: (id: number | string) => void;
+  onAddToCart?: (id: number | string) => void;
 }

@@ -6,4 +6,5 @@ export interface ITabsComp {
   generalStyling?: string;
   activeStyling?: string;
   idleStyling?: string;
+  setPage?: React.Dispatch<React.SetStateAction<number>>;
 }

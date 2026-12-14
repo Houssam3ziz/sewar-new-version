@@ -25,6 +25,7 @@ export interface IFilterComp<T> {
   filter: T;
   max: number;
   step: number;
+  name?: string;
 }
 
 export interface ISorting {

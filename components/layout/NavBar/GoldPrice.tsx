@@ -1,12 +1,42 @@
 import { covertToArabicNumber } from "@/utils/formatters";
 import GoldTagRefresh from "./GoldTagRefresh";
 
+interface GoldItem {
+  name: string;
+  price_egp: number;
+  karat: number;
+}
+
+// 1. Data-fetching helper handles network & HTTP errors safely
+async function getGoldPrices(): Promise<GoldItem[] | null> {
+  try {
+    const res = await fetch("https://sewaradmin.cloud", {
+      next: { tags: ["gold"] },
+    });
+
+    if (!res.ok) return null;
+
+    const json = await res.json();
+    return json?.data?.gold ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// 2. Server Component focuses purely on rendering valid JSX
 export default async function GoldPrice() {
-  const data = await fetch("https://sewaradmin.cloud/api/gold-prices/live/", {
-    next: { tags: ["gold"] },
-  });
-  if (!data.ok) throw new Error();
-  const goldPrices = await data.json();
+  const goldList = await getGoldPrices();
+
+  // Graceful fallback UI when API fails (or return null to hide completely)
+  if (!goldList) {
+    return (
+      <div className="flex justify-between items-center px-23 py-4 text-sm text-secondary">
+        <p>تعذر تحميل أسعار الذهب حالياً</p>
+        <GoldTagRefresh />
+      </div>
+    );
+  }
+
   return (
     <div className="flex justify-between items-center px-23 py-4">
       <div className="flex gap-10">
@@ -17,21 +47,14 @@ export default async function GoldPrice() {
           </h3>
         </div>
         <div className="flex gap-6">
-          {goldPrices.data.gold.map(
-            (
-              gold: { name: string; price_egp: number; karat: number },
-              index: number,
-            ) => (
-              <div className="flex gap-2 items-center" key={index}>
-                <p className="text-sm font-medium text-secondary">
-                  {gold.name}
-                </p>
-                <p className="text font-bold">
-                  {covertToArabicNumber(gold.price_egp)}
-                </p>
-              </div>
-            ),
-          )}
+          {goldList.map((gold, index) => (
+            <div className="flex gap-2 items-center" key={index}>
+              <p className="text-sm font-medium text-secondary">{gold.name}</p>
+              <p className="text font-bold">
+                {covertToArabicNumber(gold.price_egp)}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
       <GoldTagRefresh />

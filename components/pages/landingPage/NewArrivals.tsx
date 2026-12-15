@@ -1,39 +1,35 @@
-// import { ICard } from "@/interfaces/cardInterface";
 import SectionHeading from "./SectionHeading";
-// import CardComp from "@/components/card";
+import StorefrontProductCard from "./StorefrontProductCard";
+import type { StorefrontProduct } from "@/interfaces/services/storefront";
+import { getNewestStorefrontProducts } from "@/services/storefront";
 
-export default function NewArrivals() {
+export default async function NewArrivals() {
+  let products: StorefrontProduct[] = [];
+
+  try {
+    products = await getNewestStorefrontProducts();
+  } catch (error) {
+    console.error("Failed to fetch newest products:", error);
+  }
+
   return (
     <div className="px-20">
       <SectionHeading
         title="وصل حديثاً"
         dsec="أحدث ما نزل المعرض خلال الأسبوع"
-        btn={{ btntxt: "شوف الكل", link: "/" }}
+        btn={{ btntxt: "شوف الكل", link: "/products" }}
       />
-      {/* <div className="smallGrid grid gap-7">
-        {Array.from({ length: 4 }).map((_, index: number) => (
-          <div className="w-full" key={index}>
-            <CardComp
-              favIcon
-              cartIcon
-              {...cardConst}
-              newArrival={index % 2 === 0}
-            />
-          </div>
-        ))}
-      </div> */}
+      {products.length === 0 ? (
+        <div className="py-8 text-center text-sm text-secondary">
+          لا توجد منتجات حديثة لعرضها حالياً.
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+          {products.map((product) => (
+            <StorefrontProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
-
-// const cardConst: ICard = {
-//   image: "/sample.svg",
-//   title: "خاتم سوليتير كلاسيك",
-//   // topSeller: true,
-//   desc: {
-//     karat: "١٨",
-//     weight: "٣٫٢٠",
-//   },
-//   price: "١٨٬٩٨٨",
-//   link: "",
-// };

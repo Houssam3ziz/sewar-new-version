@@ -1,25 +1,12 @@
 import { covertToArabicNumber } from "@/utils/formatters";
-
-interface GoldItem {
-  name: string;
-  price_egp: number;
-  karat: number;
-}
+import { getGoldPrice, type GoldPriceItem } from "@/services/goldPrice";
 
 export default async function PriceCards() {
-  let goldList: GoldItem[] = [];
+  let goldList: GoldPriceItem[] = [];
 
   try {
-    const res = await fetch("https://sewaradmin.cloud/api/gold-prices/live/", {
-      next: { tags: ["gold"] },
-    });
-
-    if (!res.ok) {
-      throw new Error(`HTTP error! status: ${res.status}`);
-    }
-
-    const goldPrices = await res.json();
-    goldList = goldPrices?.data?.gold || [];
+    const goldPrices = await getGoldPrice();
+    goldList = goldPrices.karats;
   } catch (error) {
     console.error("Failed to fetch gold prices:", error);
   }
@@ -39,10 +26,12 @@ export default async function PriceCards() {
           className="border w-56.5 px-5 py-4 border-primary/35 rounded-xl backdrop-blur-[2px] shadow-[0_4px_20px_rgba(18,15,13,0.28)] flex flex-col"
           key={index}>
           <h5 className="text-light-primary text-[15px] font-bold">
-            {gold.name}
+            {gold.label}
           </h5>
           <p className="text-3xl font-bold text-white">
-            {covertToArabicNumber(gold.price_egp)}{" "}
+            {gold.price_per_gram === null
+              ? "—"
+              : covertToArabicNumber(gold.price_per_gram)}{" "}
             <span className="text-white/62 text-[12px] font-medium">ج.م</span>
           </p>
         </div>

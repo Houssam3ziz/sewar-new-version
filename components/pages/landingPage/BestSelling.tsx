@@ -40,7 +40,6 @@ export default function BestSelling() {
       }),
     // enabled : !selectedCategory
   });
-
   return (
     <div className="px-20">
       <SectionHeading
@@ -56,11 +55,13 @@ export default function BestSelling() {
           setState={setSelectedCategory}
           state={selectedCategory}
           options={[
-            { label: "الكل", value: undefined },
-            ...categories.map((categ: { name: string; slug: string }) => ({
-              label: categ.name,
-              value: categ.slug,
-            })),
+            { label: "الكل", value: "undefined" },
+            categories?.categories?.map(
+              (categ: { name: string; slug: string }) => ({
+                label: categ.name,
+                value: categ.slug,
+              }),
+            ),
           ]}
         />
       )}
@@ -72,7 +73,7 @@ export default function BestSelling() {
         </div>
       ) : isSuccessProducts ? (
         <div className="smallGrid grid gap-5">
-          {products.results.map((result: ICard) => (
+          {products?.products?.map((result: ICard) => (
             <div key={result.id}>
               <CardComp {...result} favIcon cartIcon />
             </div>

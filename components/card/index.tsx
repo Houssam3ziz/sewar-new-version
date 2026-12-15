@@ -25,20 +25,23 @@ export default function CardComp(props: ICard) {
       )}
 
       {/* 2. MAIN CLICKABLE CARD AREA */}
+
       <div className="flex flex-col w-full h-full">
         <Link href={`/products/${props.id}/`}>
-          <div className="w-full">
-            <Image
-              alt={props.name}
-              src={props.image}
-              priority
-              width="50"
-              height="50"
-              quality={100}
-              loading="eager"
-              className="w-full aspect-square object-cover"
-            />
-          </div>
+          {props.image && (
+            <div className="w-full">
+              <Image
+                alt={props.name}
+                src={props.image}
+                priority
+                width="50"
+                height="50"
+                quality={100}
+                loading="eager"
+                className="w-full aspect-square object-cover"
+              />
+            </div>
+          )}
         </Link>
 
         {/* Badges remain inside the Link */}

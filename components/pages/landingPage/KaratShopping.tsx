@@ -1,52 +1,50 @@
 import SectionHeading from "./SectionHeading";
 import KaratsCard from "./KaratsCard";
+import type { StorefrontKaratCard } from "@/interfaces/services/storefront";
+import { getStorefrontKaratCards } from "@/services/storefront";
 
-export default function KaratShopping() {
+const displayOrder = [24, 21, 18];
+
+export default async function KaratShopping() {
+  let karats: StorefrontKaratCard[] = [];
+
+  try {
+    karats = await getStorefrontKaratCards();
+  } catch (error) {
+    console.error("Failed to fetch karat cards:", error);
+  }
+
   return (
     <div className="px-20">
       <SectionHeading
         title="تسوّق بالعيار"
         dsec="كل عيار وليه استخدامه — اختار اللي يناسبك وشوف القطع المتاحة"
       />
-      <div className="grid gap-5 largeGrid w-full">
-        {karats.map((karat, index: number) => (
-          <div className="w-full" key={index}>
-            <KaratsCard
-              karat={karat.karat}
-              count={karat.count}
-              desc={karat.desc}
-              price={karat.price}
-              indemand={karat.indemand}
-              link={karat.link}
-            />
-          </div>
-        ))}
-      </div>
+      {karats.length === 0 ? (
+        <div className="py-8 text-center text-sm text-secondary">
+          بيانات العيارات غير متاحة حالياً.
+        </div>
+      ) : (
+        <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-3">
+          {[...karats]
+            .sort(
+              (first, second) =>
+                displayOrder.indexOf(first.karat) -
+                displayOrder.indexOf(second.karat),
+            )
+            .map((karat) => (
+              <KaratsCard
+                key={karat.karat}
+                karat={karat.karat}
+                count={karat.product_count}
+                desc={karat.tagline ?? ""}
+                price={karat.price_per_gram}
+                indemand={karat.tagline?.includes("الأكثر طلباً") ?? false}
+                link="/products"
+              />
+            ))}
+        </div>
+      )}
     </div>
   );
 }
-
-const karats = [
-  {
-    karat: "١٨",
-    count: "١٩٤ قطعة",
-    price: "٦٬٦٣٧",
-    desc: "تصميمات دقيقة وألماظ",
-    link: "",
-  },
-  {
-    karat: "٢١",
-    count: "١٩٤ قطعة",
-    price: "٦٬٦٣٧",
-    desc: "الأكثر طلباً في مصر",
-    indemand: true,
-    link: "",
-  },
-  {
-    karat: "٢٤",
-    count: "١٩٤ قطعة",
-    price: "٦٬٦٣٧",
-    desc: "سبائك وجنيهات — للاستثمار",
-    link: "",
-  },
-];

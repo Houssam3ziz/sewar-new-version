@@ -1,24 +1,14 @@
 import { covertToArabicNumber } from "@/utils/formatters";
 import GoldTagRefresh from "./GoldTagRefresh";
-
-interface GoldItem {
-  name: string;
-  price_egp: number;
-  karat: number;
-}
+import { getGoldPrice, type GoldPriceItem } from "@/services/goldPrice";
 
 // 1. Data-fetching helper handles network & HTTP errors safely
-async function getGoldPrices(): Promise<GoldItem[] | null> {
+async function getGoldPrices(): Promise<GoldPriceItem[] | null> {
   try {
-    const res = await fetch("https://sewaradmin.cloud", {
-      next: { tags: ["gold"] },
-    });
-
-    if (!res.ok) return null;
-
-    const json = await res.json();
-    return json?.data?.gold ?? null;
-  } catch {
+    const goldPrices = await getGoldPrice();
+    return goldPrices.karats;
+  } catch (error) {
+    console.error("Failed to fetch gold prices for navbar:", error);
     return null;
   }
 }
@@ -49,9 +39,11 @@ export default async function GoldPrice() {
         <div className="flex gap-6">
           {goldList.map((gold, index) => (
             <div className="flex gap-2 items-center" key={index}>
-              <p className="text-sm font-medium text-secondary">{gold.name}</p>
+              <p className="text-sm font-medium text-secondary">{gold.label}</p>
               <p className="text font-bold">
-                {covertToArabicNumber(gold.price_egp)}
+                {gold.price_per_gram === null
+                  ? "—"
+                  : covertToArabicNumber(gold.price_per_gram)}
               </p>
             </div>
           ))}

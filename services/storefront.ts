@@ -1,0 +1,64 @@
+import { isAxiosError } from "axios";
+import AxiosConfig from "@/config/axios";
+import type {
+  StorefrontCategoriesResponse,
+  StorefrontHomeResponse,
+  StorefrontKaratCard,
+  StorefrontProductsResponse,
+} from "@/interfaces/services/storefront";
+
+const axios = AxiosConfig();
+
+async function fetchStorefront<T>(path: string): Promise<T | null> {
+  try {
+    const response = await axios.get<T>(path, {
+      headers: { Accept: "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) {
+      console.warn(`Storefront endpoint "${path}" was not found.`);
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+export async function getStorefrontCategories() {
+  const response =
+    await fetchStorefront<StorefrontCategoriesResponse>("categories");
+  return Array.isArray(response?.categories) ? response.categories : [];
+}
+
+export async function getNewestStorefrontProducts() {
+  const response = await fetchStorefront<StorefrontProductsResponse>(
+    "products?sort=newest&per_page=4",
+  );
+  return Array.isArray(response?.products) ? response.products : [];
+}
+
+function isStorefrontKaratCard(value: unknown): value is StorefrontKaratCard {
+  if (typeof value !== "object" || value === null) return false;
+
+  const card = value as Partial<StorefrontKaratCard>;
+  return (
+    (card.karat === 18 || card.karat === 21 || card.karat === 24) &&
+    typeof card.product_count === "number" &&
+    (card.price_per_gram === null || typeof card.price_per_gram === "number") &&
+    (card.tagline === undefined ||
+      card.tagline === null ||
+      typeof card.tagline === "string")
+  );
+}
+
+export async function getStorefrontKaratCards() {
+  const response = await fetchStorefront<StorefrontHomeResponse>("home");
+  const sections = response?.sections;
+  if (!Array.isArray(sections)) return [];
+
+  const section = sections.find((item) => item.type === "karats");
+  const cards = section?.config?.karats;
+
+  return Array.isArray(cards) ? cards.filter(isStorefrontKaratCard) : [];
+}

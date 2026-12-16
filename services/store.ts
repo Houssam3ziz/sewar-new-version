@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import {
   getStorefrontApiClient,
   StorefrontApiError,
@@ -15,7 +16,7 @@ function isStoreResponse(value: unknown): value is StoreResponse {
   );
 }
 
-export async function getStore(): Promise<StoreConfig> {
+async function fetchStore(): Promise<StoreConfig> {
   try {
     const response =
       await getStorefrontApiClient().get<StoreResponse>("store");
@@ -36,5 +37,28 @@ export async function getStore(): Promise<StoreConfig> {
       message:
         error instanceof Error ? error.message : "Failed to fetch store config.",
     });
+  }
+}
+
+const getCachedStore = unstable_cache(
+  fetchStore,
+  [
+    "store-config",
+    process.env.NEXT_PUBLIC_BASE_URL ?? "",
+    process.env.NEXT_PUBLIC_STORE_HANDLE ?? "",
+  ],
+  { revalidate: 300 },
+);
+
+export async function getStore(): Promise<StoreConfig> {
+  return getCachedStore();
+}
+
+export async function getStoreOrNull(): Promise<StoreConfig | null> {
+  try {
+    return await getStore();
+  } catch (error) {
+    console.error("Failed to load store configuration:", error);
+    return null;
   }
 }

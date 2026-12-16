@@ -8,6 +8,7 @@ interface StorefrontProductCardProps {
   product: StorefrontProduct;
   badge?: "best_seller" | "new" | null;
   showActions?: boolean;
+  wishlistEnabled?: boolean;
   productHref?: string | null;
   showAvailability?: boolean;
 }
@@ -16,6 +17,7 @@ export default function StorefrontProductCard({
   product,
   badge,
   showActions = false,
+  wishlistEnabled = false,
   productHref,
   showAvailability = false,
 }: StorefrontProductCardProps) {
@@ -59,7 +61,7 @@ export default function StorefrontProductCard({
             {visibleBadge === "best_seller" ? "الأكثر مبيعاً" : "جديد"}
           </span>
         )}
-        {showActions && (
+        {showActions && wishlistEnabled && (
           <button
             type="button"
             aria-label="أضف إلى المفضلة"

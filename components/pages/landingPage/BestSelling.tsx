@@ -10,7 +10,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import StorefrontProductCard from "./StorefrontProductCard";
 import type { StorefrontCategory } from "@/interfaces/services/storefront";
 
-export default function BestSelling() {
+export default function BestSelling({
+  wishlistEnabled,
+}: {
+  wishlistEnabled: boolean;
+}) {
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(
     undefined,
   );
@@ -84,6 +88,7 @@ export default function BestSelling() {
                 product={product}
                 badge="best_seller"
                 showActions
+                wishlistEnabled={wishlistEnabled}
               />
             ))}
           </div>

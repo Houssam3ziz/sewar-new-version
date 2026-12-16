@@ -31,7 +31,7 @@ export default async function GoldPrice() {
     <div className="flex justify-between items-center px-23 py-4">
       <div className="flex gap-10">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-[#3F8F5F]" />
+          <div className="w-2 h-2 rounded-full bg-success" />
           <h3 className="text-theme font-bold text-[12.5px]">
             أسعار الذهب اليوم
           </h3>

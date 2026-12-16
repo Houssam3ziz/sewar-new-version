@@ -1,9 +1,11 @@
 import Products from "@/components/pages/products";
+import { getStoreOrNull } from "@/services/store";
 
 export default async function ProductsPage({
   searchParams,
 }: PageProps<"/products">) {
   const params = await searchParams;
+  const store = await getStoreOrNull();
   const selectedCategory = params["category[]"] ?? params.category;
 
   return (
@@ -18,6 +20,7 @@ export default async function ProductsPage({
           ? selectedCategory[0]
           : selectedCategory
       }
+      wishlistEnabled={store?.features?.wishlist ?? false}
     />
   );
 }

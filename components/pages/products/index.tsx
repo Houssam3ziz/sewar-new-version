@@ -17,8 +17,10 @@ import { getStorefrontCategories } from "@/services/storefront";
 
 export default function Products({
   initialCategory,
+  wishlistEnabled,
 }: {
   initialCategory?: string;
+  wishlistEnabled: boolean;
 }) {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState<string | null>(null);
@@ -138,7 +140,11 @@ export default function Products({
 
                 return (
                   <div key={product.id}>
-                    <CardComp {...card} favIcon cartIcon />
+                    <CardComp
+                      {...card}
+                      favIcon={wishlistEnabled}
+                      cartIcon
+                    />
                   </div>
                 );
               })}

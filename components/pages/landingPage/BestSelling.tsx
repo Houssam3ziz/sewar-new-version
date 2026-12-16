@@ -1,28 +1,23 @@
 "use client";
 
-import CardComp from "@/components/card";
 import SectionHeading from "./SectionHeading";
 import FilterTabs from "@/components/filterTabs";
 import { useState } from "react";
-import { ICard } from "@/interfaces/cardInterface";
 import { useQuery } from "@tanstack/react-query";
-import { getCategories } from "@/services/categories";
-import { getProducts } from "@/services/products";
+import { getStorefrontCategories } from "@/services/storefront";
+import { getStorefrontProducts } from "@/services/products";
 import { Skeleton } from "@/components/ui/skeleton";
+import StorefrontProductCard from "./StorefrontProductCard";
+import type { StorefrontCategory } from "@/interfaces/services/storefront";
 
 export default function BestSelling() {
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(
     undefined,
   );
 
-  const {
-    data: categories,
-    // isLoading: loadingCategories,
-    isSuccess: isSuccessCateg,
-    // error: categoryError,
-  } = useQuery({
-    queryKey: ["categories"],
-    queryFn: getCategories,
+  const { data: categories, isError: categoryError } = useQuery({
+    queryKey: ["storefront-categories"],
+    queryFn: getStorefrontCategories,
   });
 
   const {
@@ -31,15 +26,17 @@ export default function BestSelling() {
     isSuccess: isSuccessProducts,
     error: errorProducts,
   } = useQuery({
-    queryKey: ["products", selectedCategory],
+    queryKey: ["best-selling-products", selectedCategory],
     queryFn: () =>
-      getProducts({
-        categories__slug: selectedCategory,
+      getStorefrontProducts({
+        ...(selectedCategory ? { category: [selectedCategory] } : {}),
+        sort: "best_selling",
         page: 1,
-        page_size: 4,
+        per_page: 4,
       }),
-    // enabled : !selectedCategory
   });
+
+  console.log(products);
   return (
     <div className="px-20">
       <SectionHeading
@@ -47,7 +44,12 @@ export default function BestSelling() {
         dsec="أكتر القطع طلباً من عملائنا خلال ٣٠ يوم"
         btn={{ btntxt: "شوف الكل", link: "/" }}
       />
-      {isSuccessCateg && (
+      {categoryError && (
+        <p className="pb-4 text-sm text-red-500" role="status">
+          تعذر تحميل تصنيفات المنتجات حالياً.
+        </p>
+      )}
+      {!categoryError && categories && (
         <FilterTabs
           generalStyling="font-bold text-sm rounded-full cursor-pointer bg-bg px-4 py-2"
           parentStyling="flex duration-700 flex-wrap gap-4 pb-10"
@@ -55,32 +57,39 @@ export default function BestSelling() {
           setState={setSelectedCategory}
           state={selectedCategory}
           options={[
-            { label: "الكل", value: "undefined" },
-            categories?.categories?.map(
-              (categ: { name: string; slug: string }) => ({
-                label: categ.name,
-                value: categ.slug,
-              }),
-            ),
+            { label: "الكل", value: undefined },
+            ...categories.map((categ: StorefrontCategory) => ({
+              label: categ.name,
+              value: categ.slug,
+            })),
           ]}
         />
       )}
       {loadingProducts ? (
-        <div className="smallGrid grid gap-5">
+        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index: number) => (
             <Skeleton key={index} className=" min-h-87 w-full" />
           ))}
         </div>
       ) : isSuccessProducts ? (
-        <div className="smallGrid grid gap-5">
-          {products?.products?.map((result: ICard) => (
-            <div key={result.id}>
-              <CardComp {...result} favIcon cartIcon />
-            </div>
-          ))}
-        </div>
+        products.products.length === 0 ? (
+          <p className="py-8 text-center text-sm text-secondary" role="status">
+            لا توجد منتجات الأكثر مبيعاً في هذا التصنيف حالياً.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+            {products.products.map((product) => (
+              <StorefrontProductCard
+                key={product.id}
+                product={product}
+                badge="best_seller"
+                showActions
+              />
+            ))}
+          </div>
+        )
       ) : (
-        <p className="w-full text-red-500 italic text-center">
+        <p className="w-full text-center italic text-red-500" role="alert">
           {errorProducts?.message}
         </p>
       )}

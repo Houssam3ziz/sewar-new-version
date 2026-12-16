@@ -1,5 +1,9 @@
 import AxiosConfig from "@/config/axios";
-import { Iproducts } from "@/interfaces/services/products";
+import type {
+  Iproducts,
+  StorefrontProductsParams,
+} from "@/interfaces/services/products";
+import type { StorefrontProductsResponse } from "@/interfaces/services/storefront";
 
 const axios = AxiosConfig();
 
@@ -11,6 +15,15 @@ export const getProducts = async (params: Iproducts) => {
   );
   const res = await axios.get(`/products`, {
     params: cleanParams,
+  });
+  return res.data;
+};
+
+export const getStorefrontProducts = async (
+  params: StorefrontProductsParams,
+): Promise<StorefrontProductsResponse> => {
+  const res = await axios.get<StorefrontProductsResponse>("/products", {
+    params,
   });
   return res.data;
 };

@@ -9,3 +9,10 @@ export interface Iproducts {
   page?: number;
   page_size?: number;
 }
+
+export interface StorefrontProductsParams {
+  category?: string[];
+  sort: "newest" | "price_asc" | "price_desc" | "weight_asc" | "weight_desc" | "best_selling";
+  page: number;
+  per_page: number;
+}

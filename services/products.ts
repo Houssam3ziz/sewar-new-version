@@ -1,4 +1,5 @@
 import AxiosConfig from "@/config/axios";
+import { getStorefrontApiClient } from "@/config/storefrontApiClient";
 import type {
   Iproducts,
   StorefrontProductsParams,
@@ -22,8 +23,9 @@ export const getProducts = async (params: Iproducts) => {
 export const getStorefrontProducts = async (
   params: StorefrontProductsParams,
 ): Promise<StorefrontProductsResponse> => {
-  const res = await axios.get<StorefrontProductsResponse>("/products", {
-    params,
-  });
+  const res = await getStorefrontApiClient().get<StorefrontProductsResponse>(
+    "products",
+    { params },
+  );
   return res.data;
 };

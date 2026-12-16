@@ -11,14 +11,16 @@ import { ICard } from "@/interfaces/cardInterface";
 import { ArabicPagination } from "@/components/pagination";
 import ProductsLabel from "./ProductsLabel";
 import { useQuery } from "@tanstack/react-query";
-import { getProducts } from "@/services/products";
+import { getStorefrontProducts } from "@/services/products";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCategories } from "@/services/categories";
+import { getStorefrontCategories } from "@/services/storefront";
 
-export default function Products() {
-  const [selectedCategory, setSelectedCategory] = useState<string | undefined>(
-    undefined,
-  );
+export default function Products({
+  initialCategory,
+}: {
+  initialCategory?: string;
+}) {
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState<string | null>(null);
   const [karat, setKarat] = useState("");
   const [weight, setWeight] = useState<number[]>([1, 20]);
@@ -27,12 +29,10 @@ export default function Products() {
 
   const {
     data: categories,
-    // isLoading: loadingCategories,
     isSuccess: isSuccessCateg,
-    // error: categoryError,
   } = useQuery({
-    queryKey: ["categories"],
-    queryFn: getCategories,
+    queryKey: ["storefront-categories"],
+    queryFn: getStorefrontCategories,
   });
 
   const {
@@ -41,27 +41,32 @@ export default function Products() {
     isSuccess: isSuccessProducts,
     error: errorProducts,
   } = useQuery({
-    queryKey: ["products", selectedCategory, page, price, weight],
+    queryKey: [
+      "storefront-products",
+      selectedCategory,
+      karat,
+      page,
+      price,
+      weight,
+    ],
     queryFn: () =>
-      getProducts({
-        categories__slug: selectedCategory,
-        karat,
-        weight__gte: weight[0],
-        weight__lte: weight[1],
-        price__gte: price[0],
-        price__lte: price[1],
+      getStorefrontProducts({
+        ...(selectedCategory ? { category: [selectedCategory] } : {}),
+        ...(karat ? { karat: [Number(karat)] } : {}),
+        weight_min: weight[0],
+        weight_max: weight[1],
+        price_min: price[0],
+        price_max: price[1],
         page,
-        page_size: 10,
+        per_page: 10,
       }),
-    refetchOnMount: false,
-    // enabled : !selectedCategory
   });
 
   return (
     <div>
       <div className="bg-bg flex flex-col gap-3 px-20 py-8.5">
         <NavGuide {...route} />
-        <ProductsLabel label="كل المنتجات" count={248}>
+        <ProductsLabel label="كل المنتجات" count={products?.meta.total ?? 0}>
           <p className="text-secondary">
             الأسعار بتتحدّث مع سعر الذهب لحظة بلحظة
           </p>
@@ -76,7 +81,7 @@ export default function Products() {
             state={selectedCategory}
             options={[
               { label: "الكل", value: undefined },
-              ...categories.map((categ: { name: string; slug: string }) => ({
+              ...categories.map((categ) => ({
                 label: categ.name,
                 value: categ.slug,
               })),
@@ -96,7 +101,11 @@ export default function Products() {
           />
         </div>
         <div className="col-span-3 flex flex-col gap-5">
-          <OrderingAndNumbering sortBy={sortBy} setSortBy={setSortBy} />
+          <OrderingAndNumbering
+            sortBy={sortBy}
+            setSortBy={setSortBy}
+            count={products?.meta.total ?? 0}
+          />
 
           {loadingProducts ? (
             <div className="mediumGrid gap-5">
@@ -106,11 +115,33 @@ export default function Products() {
             </div>
           ) : isSuccessProducts ? (
             <div className="mediumGrid gap-5">
-              {products.results.map((result: ICard) => (
-                <div key={result.id}>
-                  <CardComp {...result} favIcon cartIcon />
-                </div>
-              ))}
+              {products.products.map((product) => {
+                const card: ICard = {
+                  id: product.id,
+                  description: "",
+                  discount_percentage: String(product.making_discount_pct),
+                  discount_price: "",
+                  is_best_seller: product.badges.includes("best_seller"),
+                  is_featured: product.badges.includes("new"),
+                  image: product.image?.url ?? "",
+                  is_limited_stock: false,
+                  is_on_offer: product.offer ? "true" : "false",
+                  karat: product.karat,
+                  name: product.name,
+                  weight: product.gross_grams,
+                  price:
+                    product.price === null ? undefined : String(product.price),
+                  link: product.slug
+                    ? `/products/${product.slug}`
+                    : `/products/${product.id}`,
+                };
+
+                return (
+                  <div key={product.id}>
+                    <CardComp {...card} favIcon cartIcon />
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p className="w-full text-red-500 italic text-center">
@@ -120,7 +151,7 @@ export default function Products() {
           {isSuccessProducts && (
             <ArabicPagination
               currentPage={page}
-              totalPages={Math.ceil(products?.count / 10)}
+              totalPages={products.meta.last_page}
               onPageChange={(val) => setPage(val)}
             />
           )}

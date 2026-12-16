@@ -1,5 +1,9 @@
 import { isAxiosError } from "axios";
 import AxiosConfig from "@/config/axios";
+import {
+  getStorefrontApiClient,
+  StorefrontApiError,
+} from "@/config/storefrontApiClient";
 import type {
   StorefrontCategoriesResponse,
   StorefrontHomeResponse,
@@ -26,9 +30,22 @@ async function fetchStorefront<T>(path: string): Promise<T | null> {
 }
 
 export async function getStorefrontCategories() {
-  const response =
-    await fetchStorefront<StorefrontCategoriesResponse>("categories");
-  return Array.isArray(response?.categories) ? response.categories : [];
+  try {
+    const response =
+      await getStorefrontApiClient().get<StorefrontCategoriesResponse>(
+        "categories",
+      );
+    return Array.isArray(response.data.categories)
+      ? response.data.categories
+      : [];
+  } catch (error) {
+    if (error instanceof StorefrontApiError && error.status === 404) {
+      console.warn('Storefront endpoint "categories" was not found.');
+      return [];
+    }
+
+    throw error;
+  }
 }
 
 export async function getNewestStorefrontProducts() {

@@ -12,7 +12,18 @@ export interface Iproducts {
 
 export interface StorefrontProductsParams {
   category?: string[];
-  sort: "newest" | "price_asc" | "price_desc" | "weight_asc" | "weight_desc" | "best_selling";
+  karat?: number[];
+  weight_min?: number;
+  weight_max?: number;
+  price_min?: number;
+  price_max?: number;
+  sort?:
+    | "newest"
+    | "price_asc"
+    | "price_desc"
+    | "weight_asc"
+    | "weight_desc"
+    | "best_selling";
   page: number;
   per_page: number;
 }

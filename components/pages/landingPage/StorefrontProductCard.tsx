@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { ImageOff } from "lucide-react";
+import Link from "next/link";
 import type { StorefrontProduct } from "@/interfaces/services/storefront";
 import { covertToArabicNumber } from "@/utils/formatters";
 
@@ -6,12 +8,16 @@ interface StorefrontProductCardProps {
   product: StorefrontProduct;
   badge?: "best_seller" | "new" | null;
   showActions?: boolean;
+  productHref?: string | null;
+  showAvailability?: boolean;
 }
 
 export default function StorefrontProductCard({
   product,
   badge,
   showActions = false,
+  productHref,
+  showAvailability = false,
 }: StorefrontProductCardProps) {
   const visibleBadge =
     badge === undefined
@@ -20,9 +26,16 @@ export default function StorefrontProductCard({
         : null
       : badge;
 
-  return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-white">
-      <div className="relative aspect-[302/288] w-full bg-bg">
+  const availabilityLabel = {
+    available: "متاح",
+    made_to_order: "يُصنع حسب الطلب",
+    backorder: "متاح بالطلب",
+    reserved: "محجوز",
+    sold_out: "نفد من المخزون",
+  }[product.availability];
+
+  const image = (
+    <div className="relative aspect-[302/288] w-full bg-bg">
         {product.image ? (
           <Image
             src={product.image.url}
@@ -34,10 +47,11 @@ export default function StorefrontProductCard({
           />
         ) : (
           <div
-            className="absolute inset-0 flex items-center justify-center px-4 text-center text-xs text-secondary"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-xs text-secondary"
             role="img"
             aria-label={`صورة ${product.name} غير متاحة`}>
-            صورة المنتج غير متاحة
+            <ImageOff aria-hidden="true" size={28} strokeWidth={1.5} />
+            <span>صورة المنتج غير متاحة</span>
           </div>
         )}
         {visibleBadge && (
@@ -54,10 +68,29 @@ export default function StorefrontProductCard({
           </button>
         )}
       </div>
-      <div className="flex min-h-40 flex-1 flex-col p-4">
-        <h3 className="truncate text-sm font-bold text-textprimary">
-          {product.name}
-        </h3>
+  );
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white">
+      {productHref ? (
+        <Link href={productHref} aria-label={`عرض ${product.name}`}>
+          {image}
+        </Link>
+      ) : (
+        image
+      )}
+      <div className="flex min-h-[164px] flex-1 flex-col p-[18px]">
+        {productHref ? (
+          <Link
+            href={productHref}
+            className="truncate text-sm font-bold text-textprimary">
+            {product.name}
+          </Link>
+        ) : (
+          <h3 className="truncate text-sm font-bold text-textprimary">
+            {product.name}
+          </h3>
+        )}
         <div className="mt-3 flex gap-2">
           <span className="rounded-md bg-bg px-2.5 py-1 text-xs text-secondary">
             عيار {covertToArabicNumber(product.karat)}
@@ -66,6 +99,11 @@ export default function StorefrontProductCard({
             {covertToArabicNumber(product.gross_grams)} جم
           </span>
         </div>
+        {showAvailability && (
+          <span className="mt-2 text-[11px] text-secondary">
+            {availabilityLabel}
+          </span>
+        )}
         <div className="mt-auto flex items-end justify-between pt-5">
           <div>
             {product.price === null ? (

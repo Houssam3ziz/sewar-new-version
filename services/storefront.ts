@@ -4,11 +4,12 @@ import {
   getStorefrontApiClient,
   StorefrontApiError,
 } from "@/config/storefrontApiClient";
+import { getStorefrontProducts } from "@/services/products";
+import type { ProductDetail } from "@/interfaces/services/webApi";
 import type {
   StorefrontCategoriesResponse,
   StorefrontHomeResponse,
   StorefrontKaratCard,
-  StorefrontProductsResponse,
 } from "@/interfaces/services/storefront";
 
 const axios = AxiosConfig();
@@ -49,10 +50,23 @@ export async function getStorefrontCategories() {
 }
 
 export async function getNewestStorefrontProducts() {
-  const response = await fetchStorefront<StorefrontProductsResponse>(
-    "products?sort=newest&per_page=4",
-  );
-  return Array.isArray(response?.products) ? response.products : [];
+  const response = await getStorefrontProducts({
+    sort: "newest",
+    page: 1,
+    per_page: 4,
+  });
+  return response.products;
+}
+
+export async function getStorefrontProductDetail(
+  slug: string,
+): Promise<ProductDetail> {
+  const response = await getStorefrontApiClient().get<{
+    product: ProductDetail;
+    server_time: string;
+  }>(`products/${encodeURIComponent(slug)}`);
+
+  return response.data.product;
 }
 
 function isStorefrontKaratCard(value: unknown): value is StorefrontKaratCard {

@@ -1,35 +1,71 @@
+import { Suspense } from "react";
 import SectionHeading from "./SectionHeading";
 import StorefrontProductCard from "./StorefrontProductCard";
 import type { StorefrontProduct } from "@/interfaces/services/storefront";
 import { getNewestStorefrontProducts } from "@/services/storefront";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default async function NewArrivals() {
-  let products: StorefrontProduct[] = [];
+function NewArrivalsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-6 xl:grid-cols-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <Skeleton
+          key={index}
+          className="aspect-[302/452] w-full rounded-2xl"
+        />
+      ))}
+    </div>
+  );
+}
 
+async function NewArrivalsProducts() {
+  let products: StorefrontProduct[];
   try {
     products = await getNewestStorefrontProducts();
   } catch (error) {
     console.error("Failed to fetch newest products:", error);
+    return (
+      <p className="py-8 text-center text-sm text-red-500" role="alert">
+        تعذر تحميل المنتجات الحديثة حالياً.
+      </p>
+    );
+  }
+
+  if (products.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-secondary" role="status">
+        لا توجد منتجات حديثة لعرضها حالياً.
+      </p>
+    );
   }
 
   return (
-    <div className="px-20">
+    <div className="grid grid-cols-2 gap-6 xl:grid-cols-4">
+      {products.slice(0, 4).map((product) => (
+        <StorefrontProductCard
+          key={product.id}
+          product={product}
+          productHref={
+            product.slug ? `/products/${encodeURIComponent(product.slug)}` : null
+          }
+          showAvailability
+        />
+      ))}
+    </div>
+  );
+}
+
+export default function NewArrivals() {
+  return (
+    <section className="px-4 sm:px-8 lg:px-20">
       <SectionHeading
         title="وصل حديثاً"
         dsec="أحدث ما نزل المعرض خلال الأسبوع"
         btn={{ btntxt: "شوف الكل", link: "/products" }}
       />
-      {products.length === 0 ? (
-        <div className="py-8 text-center text-sm text-secondary">
-          لا توجد منتجات حديثة لعرضها حالياً.
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-          {products.map((product) => (
-            <StorefrontProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
-    </div>
+      <Suspense fallback={<NewArrivalsSkeleton />}>
+        <NewArrivalsProducts />
+      </Suspense>
+    </section>
   );
 }

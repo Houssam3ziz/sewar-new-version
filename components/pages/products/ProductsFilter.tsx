@@ -14,6 +14,10 @@ export default function ProductsFilter({
   setKarat,
   setWeight,
   setPrice,
+  categories,
+  selectedCategories,
+  setCategories,
+  onReset,
 }: IproductsFilter) {
   const [filter, setFilter] = useState<Ifilter>({
     catgories: [] as string[],
@@ -39,6 +43,7 @@ export default function ProductsFilter({
         stones: false,
       },
     });
+    onReset?.();
   };
 
   return (
@@ -54,9 +59,14 @@ export default function ProductsFilter({
           مسح الكل
         </p>
       </div>
-      <CheckCategory filter={filter} setFilter={setFilter} />
+      <CheckCategory
+        categories={categories}
+        selectedCategories={selectedCategories}
+        onChange={setCategories}
+      />
       <KaratFilter filter={karat} setFilter={setKarat} />
       <SliderFilter
+        key={`weight-${weight[0]}-${weight[1]}`}
         filter={weight}
         setFilter={setWeight}
         step={1}
@@ -64,6 +74,7 @@ export default function ProductsFilter({
         label="الوزن (جرام)"
       />
       <SliderFilter
+        key={`price-${price[0]}-${price[1]}`}
         filter={price}
         setFilter={setPrice}
         step={500}

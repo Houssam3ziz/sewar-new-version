@@ -1,7 +1,9 @@
 import { karats } from "@/constants/karats";
-import { IFilterElement } from "@/interfaces/FilteInterface";
 
-export default function KaratFilter(props: IFilterElement<string>) {
+export default function KaratFilter(props: {
+  filter: string;
+  setFilter: (value: string) => void;
+}) {
   const KaratSet = (val: string) => {
     props.setFilter(val);
   };

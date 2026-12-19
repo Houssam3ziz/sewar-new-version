@@ -5,16 +5,23 @@ import { useDebounceState } from "@/utils/hooks";
 import { useEffect, useState } from "react";
 
 export default function SliderFilter(props: IFilterComp<number[]>) {
-  const [range, setRange] = useState(props.filter);
-  const [value, setValue] = useState<number[]>(props.filter);
+  const { filter, setFilter } = props;
+  const [range, setRange] = useState(filter);
+  const [value, setValue] = useState<number[]>(filter);
   const debounceVal = useDebounceState({ value, timeOut: 1000 });
   const handleChangeRange = ({ val }: { val: number[] }) => {
     setValue(val);
     setRange(val);
   };
   useEffect(() => {
-    props.setFilter(debounceVal as []);
-  }, [props, debounceVal]);
+    const debouncedRange = Array.isArray(debounceVal) ? debounceVal : value;
+    if (
+      debouncedRange[0] !== filter[0] ||
+      debouncedRange[1] !== filter[1]
+    ) {
+      setFilter(debouncedRange);
+    }
+  }, [debounceVal, filter, setFilter, value]);
 
   return (
     <div className="flex flex-col gap-3 border-b-2 border-b-border pb-3">

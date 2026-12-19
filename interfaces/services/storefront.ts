@@ -79,6 +79,22 @@ export interface StorefrontProductsResponse {
   server_time: string;
 }
 
+export interface StorefrontSearchSuggestion {
+  slug: string;
+  name: string;
+  image: string | null;
+  karat: StorefrontKarat;
+  price: number | null;
+}
+
+export interface StorefrontSearchSuggestResponse {
+  suggestions: {
+    products: StorefrontSearchSuggestion[];
+    categories: Pick<StorefrontCategory, "slug" | "name">[];
+  };
+  server_time: string;
+}
+
 export interface StorefrontHomeResponse {
   sections: StorefrontHomeSection[];
   server_time: string;

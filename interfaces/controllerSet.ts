@@ -1,5 +1,8 @@
 export interface IControllerSet {
-  count: number;
-  setCount: React.Dispatch<React.SetStateAction<number>>;
-  handleRemove: () => void;
+  quantity: number;
+  canChangeQuantity: boolean;
+  disabled: boolean;
+  onIncrease: () => void;
+  onDecrease: () => void;
+  onRemove: () => void;
 }

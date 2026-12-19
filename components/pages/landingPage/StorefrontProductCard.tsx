@@ -3,6 +3,7 @@ import { ImageOff } from "lucide-react";
 import Link from "next/link";
 import type { StorefrontProduct } from "@/interfaces/services/storefront";
 import { covertToArabicNumber } from "@/utils/formatters";
+import AddToCartButton from "@/components/cart/AddToCartButton";
 
 interface StorefrontProductCardProps {
   product: StorefrontProduct;
@@ -130,17 +131,10 @@ export default function StorefrontProductCard({
             </span>
           )}
           {showActions && (
-            <button
-              type="button"
-              aria-label="أضف إلى السلة"
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary p-2.5">
-              <Image
-                alt=""
-                src="/icons/shopping-cart.svg"
-                width={20}
-                height={20}
-              />
-            </button>
+            <AddToCartButton
+              slug={product.slug}
+              unavailable={["reserved", "sold_out"].includes(product.availability)}
+            />
           )}
         </div>
       </div>

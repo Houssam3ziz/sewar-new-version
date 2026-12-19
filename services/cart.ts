@@ -3,8 +3,20 @@ import {
   StorefrontApiError,
 } from "@/config/storefrontApiClient";
 import type { Cart, CartResponse } from "@/interfaces/services/webApi";
+import type { AxiosResponse } from "axios";
 
 const guestCartTokenStorageKey = "sewar-guest-cart-token";
+
+export interface AddCartItemRequest {
+  product_slug: string;
+  qty?: number;
+  options?: { size?: string };
+}
+
+export interface UpdateCartItemRequest {
+  qty?: number;
+  options?: { size?: string };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -86,11 +98,7 @@ function getResponseCartToken(value: unknown): string | null {
   return null;
 }
 
-async function requestCart(token: string | null): Promise<Cart> {
-  const response = await getStorefrontApiClient().get<unknown>("cart", {
-    headers: token ? { "X-Cart-Token": token } : undefined,
-  });
-
+function getCartFromResponse(response: AxiosResponse<unknown>): Cart {
   if (!isCartResponse(response.data)) {
     throw new StorefrontApiError({
       message: "Storefront API returned an invalid cart response.",
@@ -99,9 +107,7 @@ async function requestCart(token: string | null): Promise<Cart> {
     });
   }
 
-  const responseToken = getResponseCartToken(
-    response.headers["x-cart-token"],
-  );
+  const responseToken = getResponseCartToken(response.headers["x-cart-token"]);
   const cartToken = responseToken ?? response.data.cart.token;
 
   if (cartToken !== null) {
@@ -109,6 +115,14 @@ async function requestCart(token: string | null): Promise<Cart> {
   }
 
   return response.data.cart;
+}
+
+async function requestCart(token: string | null): Promise<Cart> {
+  const response = await getStorefrontApiClient().get<unknown>("cart", {
+    headers: token ? { "X-Cart-Token": token } : undefined,
+  });
+
+  return getCartFromResponse(response);
 }
 
 export async function getCart(): Promise<Cart> {
@@ -129,6 +143,62 @@ export async function getCart(): Promise<Cart> {
 
     throw error;
   }
+}
+
+async function mutateCart(
+  send: (token: string | null) => Promise<AxiosResponse<unknown>>,
+  retryMissingGuestCart = false,
+): Promise<Cart> {
+  const token = getStoredGuestCartToken();
+
+  try {
+    return getCartFromResponse(await send(token));
+  } catch (error) {
+    const missingGuestCart =
+      token !== null &&
+      error instanceof StorefrontApiError &&
+      error.status === 404 &&
+      error.code === "cart_not_found";
+
+    if (!missingGuestCart) throw error;
+
+    clearGuestCartToken(token);
+    if (!retryMissingGuestCart) throw error;
+
+    return getCartFromResponse(await send(null));
+  }
+}
+
+export function addCartItem(item: AddCartItemRequest): Promise<Cart> {
+  return mutateCart(
+    (token) =>
+      getStorefrontApiClient().post<unknown>("cart/items", item, {
+        headers: token ? { "X-Cart-Token": token } : undefined,
+      }),
+    true,
+  );
+}
+
+export function updateCartItem(
+  lineId: number,
+  changes: UpdateCartItemRequest,
+): Promise<Cart> {
+  return mutateCart((token) =>
+    getStorefrontApiClient().patch<unknown>(
+      `cart/items/${encodeURIComponent(lineId)}`,
+      changes,
+      { headers: token ? { "X-Cart-Token": token } : undefined },
+    ),
+  );
+}
+
+export function removeCartItem(lineId: number): Promise<Cart> {
+  return mutateCart((token) =>
+    getStorefrontApiClient().delete<unknown>(
+      `cart/items/${encodeURIComponent(lineId)}`,
+      { headers: token ? { "X-Cart-Token": token } : undefined },
+    ),
+  );
 }
 
 export const guestCartTokenStorage = {

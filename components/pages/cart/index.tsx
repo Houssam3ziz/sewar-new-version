@@ -1,6 +1,5 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import NavGuide from "@/components/NavGuide";
 import ProductsLabel from "../products/ProductsLabel";
 import { INavGuide } from "@/interfaces/navGuideInterface";
@@ -12,16 +11,19 @@ import CartUnit from "./CartUnit";
 import OrderSummary from "./OrderSummary";
 import { sideCartInterface } from "@/interfaces/sideCartInterface";
 import { useCartStore } from "@/config/zustand/store";
+import useCartActions from "@/hooks/useCartActions";
+import { refreshCartState } from "@/hooks/cartState";
+import useHydrated from "@/hooks/useHydrated";
 
 export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
-  const items = useCartStore((state) => state.items);
-  const hasHydrated = useSyncExternalStore(
-    (onStoreChange) => useCartStore.persist.onFinishHydration(onStoreChange),
-    () => useCartStore.persist.hasHydrated(),
-    () => false,
-  );
+  const isMounted = useHydrated();
+  const cart = useCartStore((state) => state.cart);
+  const cartStatus = useCartStore((state) => state.cartStatus);
+  const cartError = useCartStore((state) => state.cartError);
+  const mutationPending = useCartStore((state) => state.mutationPending);
+  const { updateLine, removeLine, error: mutationError } = useCartActions();
 
-  if (!hasHydrated) {
+  if (!isMounted) {
     return (
       <div
         aria-busy="true"
@@ -30,7 +32,54 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
     );
   }
 
-  const isEmpty = items.length === 0;
+  if (!cart) {
+    if (cartStatus === "error") {
+      return (
+        <div className={isDrawer ? "flex h-dvh flex-col bg-white" : ""}>
+          {isDrawer && (
+            <header className="flex h-[79px] shrink-0 items-center justify-between border-b border-border px-5">
+              <button
+                type="button"
+                aria-label="إغلاق السلة"
+                onClick={() => setOpen?.(false)}
+                className="flex size-[38px] items-center justify-center rounded-full bg-bg">
+                <Image
+                  alt=""
+                  aria-hidden="true"
+                  src="/icons/close.svg"
+                  width={11}
+                  height={11}
+                />
+              </button>
+              <h2 className="text-xl font-black text-textprimary">السلة</h2>
+            </header>
+          )}
+          <section
+            className={`flex flex-col items-center justify-center gap-4 px-6 text-center ${
+              isDrawer ? "min-h-0 flex-1" : "min-h-[440px]"
+            }`}
+            role="alert">
+            <p className="text-sm text-red-600">{cartError}</p>
+            <button
+              type="button"
+              onClick={() => void refreshCartState()}
+              className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white">
+              إعادة المحاولة
+            </button>
+          </section>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        aria-busy="true"
+        className={isDrawer ? "h-dvh" : "min-h-[440px]"}
+      />
+    );
+  }
+
+  const isEmpty = cart.lines.length === 0;
 
   if (isDrawer && isEmpty) {
     return (
@@ -52,6 +101,17 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
           <h2 className="text-xl font-black text-textprimary">السلة</h2>
         </header>
         <EmptyCart isDrawer onNavigate={() => setOpen?.(false)} />
+        {cartError && (
+          <div className="px-5 pb-3 text-center text-xs text-red-600" role="alert">
+            <p>{cartError}</p>
+            <button
+              type="button"
+              onClick={() => void refreshCartState()}
+              className="mt-1 font-bold underline">
+              إعادة المحاولة
+            </button>
+          </div>
+        )}
         <ul className="grid h-[79px] shrink-0 grid-cols-3 items-center border-t border-border bg-bg px-3 text-center">
           {drawerTrustItems.map((item) => (
             <li
@@ -81,7 +141,7 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
         {!isDrawer && <NavGuide {...route} />}
         <ProductsLabel
           label={isDrawer ? "السلة" : "سلة التسوق"}
-          count={items.length}>
+          count={cart.item_count}>
           {isDrawer ? (
             <div
               onClick={() => (setOpen ? setOpen(false) : {})}
@@ -111,6 +171,35 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
         className={`${
           isDrawer ? "px-0" : "my-6 px-4 sm:my-8 sm:px-8 lg:px-20"
         }`}>
+        {mutationError && (
+          <div
+            className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+            role="alert">
+            {mutationError}
+          </div>
+        )}
+        {cartError && (
+          <div
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+            role="alert">
+            <span>{cartError}</span>
+            <button
+              type="button"
+              onClick={() => void refreshCartState()}
+              className="font-bold underline">
+              إعادة المحاولة
+            </button>
+          </div>
+        )}
+        {cart.issues.length > 0 && (
+          <ul className="mb-4 space-y-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {cart.issues.map((issue, index) => (
+              <li key={`${issue.line_id ?? "cart"}-${issue.code}-${index}`}>
+                {issue.message_ar}
+              </li>
+            ))}
+          </ul>
+        )}
         {isEmpty ? (
           <EmptyCart />
         ) : (
@@ -123,13 +212,22 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
                   : "grid grid-cols-10 gap-8 mt-5"
               }`}>
               <div className="col-span-7">
-                <CartUnit isDrawer={isDrawer} />
+                <CartUnit
+                  lines={cart.lines}
+                  issues={cart.issues}
+                  isDrawer={isDrawer}
+                  mutationPending={mutationPending}
+                  onUpdateQuantity={(lineId, quantity) =>
+                    void updateLine(lineId, { qty: quantity })
+                  }
+                  onRemove={(lineId) => void removeLine(lineId)}
+                />
               </div>
               <div
                 className={`border border-b shadow rounded-2xl px-4 py-5 flex flex-col gap-4 col-span-3 ${
                   isDrawer ? "mt-10" : ""
                 }`}>
-                <OrderSummary setOpen={setOpen} isDrawer={isDrawer} />
+                <OrderSummary cart={cart} setOpen={setOpen} isDrawer={isDrawer} />
               </div>
             </div>
           </>

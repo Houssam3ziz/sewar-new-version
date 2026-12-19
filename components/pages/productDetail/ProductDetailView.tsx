@@ -26,6 +26,8 @@ import type {
 } from "@/interfaces/services/webApi";
 import type { StorefrontProduct } from "@/interfaces/services/storefront";
 import { covertToArabicNumber } from "@/utils/formatters";
+import useCartActions from "@/hooks/useCartActions";
+import useHydrated from "@/hooks/useHydrated";
 
 interface ProductDetailViewProps {
   product: ProductDetail;
@@ -294,15 +296,36 @@ export default function ProductDetailView({
   trustItems,
   informationSections,
 }: ProductDetailViewProps) {
+  const cartUiMounted = useHydrated();
   const [selectedSize, setSelectedSize] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [addedToCart, setAddedToCart] = useState(false);
+  const {
+    addItem,
+    mutationPending,
+    cartStatus,
+    cartError,
+    error: mutationError,
+  } = useCartActions();
   const canPurchase = ["available", "made_to_order", "backorder"].includes(
     product.availability,
   );
   const hasSizeOptions =
     product.type === "made_to_order" && (product.size_options?.length ?? 0) > 0;
-  const canSelectQuantity = product.max_qty > 1;
+  const canSelectQuantity =
+    product.type === "made_to_order" && product.max_qty > 1;
   const sizeIsRequired = hasSizeOptions && !selectedSize;
+
+  const handleAddToCart = async () => {
+    setAddedToCart(false);
+    setAddedToCart(
+      await addItem({
+        product_slug: product.slug,
+        qty: quantity,
+        ...(selectedSize ? { options: { size: selectedSize } } : {}),
+      }),
+    );
+  };
 
   return (
     <main className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-6 sm:px-8 lg:px-20 lg:pt-10">
@@ -415,6 +438,7 @@ export default function ProductDetailView({
               <select
                 value={selectedSize}
                 onChange={(event) => setSelectedSize(event.target.value)}
+                disabled={mutationPending}
                 className="h-12 rounded-xl border border-border bg-white px-4 text-sm font-normal outline-none transition focus:border-primary"
                 required>
                 <option value="">اختاري المقاس</option>
@@ -435,7 +459,7 @@ export default function ProductDetailView({
                 <button
                   type="button"
                   aria-label="تقليل الكمية"
-                  disabled={quantity <= 1}
+                  disabled={quantity <= 1 || mutationPending}
                   onClick={() => setQuantity((current) => Math.max(1, current - 1))}
                   className="flex h-full w-11 items-center justify-center text-textprimary disabled:cursor-not-allowed disabled:opacity-40">
                   <Minus aria-hidden="true" size={16} />
@@ -446,7 +470,7 @@ export default function ProductDetailView({
                 <button
                   type="button"
                   aria-label="زيادة الكمية"
-                  disabled={quantity >= product.max_qty}
+                  disabled={quantity >= product.max_qty || mutationPending}
                   onClick={() =>
                     setQuantity((current) =>
                       Math.min(product.max_qty, current + 1),
@@ -459,11 +483,29 @@ export default function ProductDetailView({
             )}
             <button
               type="button"
-              disabled={!canPurchase || !product.price_breakdown || sizeIsRequired}
+              disabled={
+                !canPurchase ||
+                !product.price_breakdown ||
+                sizeIsRequired ||
+                !cartUiMounted ||
+                mutationPending ||
+                cartStatus !== "ready"
+              }
+              onClick={() => void handleAddToCart()}
               className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary">
-              أضيفي للسلة
+              {mutationPending ? "جارٍ الإضافة..." : "أضيفي للسلة"}
             </button>
           </div>
+          {cartUiMounted && (mutationError || cartError) && (
+            <p className="text-sm text-red-600" role="alert">
+              {mutationError || cartError}
+            </p>
+          )}
+          {addedToCart && (
+            <p className="text-sm text-success" role="status">
+              تمت إضافة المنتج إلى السلة.
+            </p>
+          )}
 
           {trustItems.length > 0 && (
             <ul className="grid grid-cols-1 gap-3 border-y border-border py-5 sm:grid-cols-3">

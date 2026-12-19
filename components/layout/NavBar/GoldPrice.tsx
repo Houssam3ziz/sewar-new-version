@@ -1,12 +1,11 @@
 import { covertToArabicNumber } from "@/utils/formatters";
 import GoldTagRefresh from "./GoldTagRefresh";
-import { getGoldPrice, type GoldPriceItem } from "@/services/goldPrice";
+import { getGoldPrice, type GoldPrices } from "@/services/goldPrice";
 
 // 1. Data-fetching helper handles network & HTTP errors safely
-async function getGoldPrices(): Promise<GoldPriceItem[] | null> {
+async function getGoldPrices(): Promise<GoldPrices | null> {
   try {
-    const goldPrices = await getGoldPrice();
-    return goldPrices.karats;
+    return await getGoldPrice();
   } catch (error) {
     console.error("Failed to fetch gold prices for navbar:", error);
     return null;
@@ -15,10 +14,10 @@ async function getGoldPrices(): Promise<GoldPriceItem[] | null> {
 
 // 2. Server Component focuses purely on rendering valid JSX
 export default async function GoldPrice() {
-  const goldList = await getGoldPrices();
+  const goldPrices = await getGoldPrices();
 
   // Graceful fallback UI when API fails (or return null to hide completely)
-  if (!goldList) {
+  if (!goldPrices) {
     return (
       <div className="flex justify-between items-center px-23 py-4 text-sm text-secondary">
         <p>تعذر تحميل أسعار الذهب حالياً</p>
@@ -26,6 +25,8 @@ export default async function GoldPrice() {
       </div>
     );
   }
+
+  const goldList = goldPrices.karats;
 
   return (
     <div className="flex justify-between items-center px-23 py-4">
@@ -49,7 +50,7 @@ export default async function GoldPrice() {
           ))}
         </div>
       </div>
-      <GoldTagRefresh />
+      <GoldTagRefresh initialTime={goldPrices.updated_at} />
     </div>
   );
 }

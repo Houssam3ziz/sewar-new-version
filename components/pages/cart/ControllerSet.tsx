@@ -4,37 +4,50 @@ import Image from "next/image";
 import React from "react";
 
 export default function ControllerSet({
-  handleRemove,
-  setCount,
-  count,
+  quantity,
+  canChangeQuantity,
+  disabled,
+  onIncrease,
+  onDecrease,
+  onRemove,
 }: IControllerSet) {
-  const handleIncrease = () => {
-    setCount((prev) => prev + 1);
-  };
-  const handleDecrease = () => {
-    setCount((prev) => Math.max(prev - 1, 1));
-  };
-
   return (
-    <div className="flex gap-5">
-      <div className="flex justify-evenly items-center gap-4 rounded-xl bg-bg p-2">
-        <div
-          onClick={handleIncrease}
-          className="p-3 bg-white flex cursor-pointer rounded-lg aspect-square items-center justify-center">
-          <Image alt="remove" src="/icons/inc.svg" width={8} height={8} />
+    <div className="flex items-center gap-3">
+      {canChangeQuantity ? (
+        <div className="flex items-center justify-evenly gap-2 rounded-xl bg-bg p-2">
+          <button
+            type="button"
+            aria-label="زيادة الكمية"
+            disabled={disabled}
+            onClick={onIncrease}
+            className="flex aspect-square cursor-pointer items-center justify-center rounded-lg bg-white p-3 disabled:cursor-not-allowed disabled:opacity-50">
+            <Image alt="" aria-hidden="true" src="/icons/inc.svg" width={8} height={8} />
+          </button>
+          <span aria-live="polite" className="min-w-5 text-center">
+            {covertToArabicNumber(quantity)}
+          </span>
+          <button
+            type="button"
+            aria-label="تقليل الكمية"
+            disabled={disabled || quantity <= 1}
+            onClick={onDecrease}
+            className="flex aspect-square cursor-pointer items-center justify-center rounded-lg bg-white p-3 disabled:cursor-not-allowed disabled:opacity-50">
+            <Image alt="" aria-hidden="true" src="/icons/dec.svg" width={8} height={8} />
+          </button>
         </div>
-        <div className="">{covertToArabicNumber(count)}</div>
-        <div
-          onClick={handleDecrease}
-          className="p-3 bg-white flex cursor-pointer rounded-lg aspect-square items-center justify-center">
-          <Image alt="remove" src="/icons/dec.svg" width={8} height={8} />
-        </div>
-      </div>
-      <div
-        onClick={() => handleRemove()}
-        className="bg-bg rounded-xl flex items-center justify-center cursor-pointer py-2 px-4">
-        <Image alt="remove" src="/icons/trash.svg" width={20} height={17} />
-      </div>
+      ) : (
+        <span className="rounded-xl bg-bg px-4 py-3 text-sm font-bold">
+          الكمية: {covertToArabicNumber(1)}
+        </span>
+      )}
+      <button
+        type="button"
+        aria-label="إزالة المنتج من السلة"
+        disabled={disabled}
+        onClick={onRemove}
+        className="flex cursor-pointer items-center justify-center rounded-xl bg-bg px-4 py-3 disabled:cursor-not-allowed disabled:opacity-50">
+        <Image alt="" aria-hidden="true" src="/icons/trash.svg" width={20} height={17} />
+      </button>
     </div>
   );
 }

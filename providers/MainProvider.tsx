@@ -2,6 +2,7 @@
 
 import React from "react";
 import TanStackProvider from "./TanStackProvider";
+import CartStateSync from "@/components/cart/CartStateSync";
 
 export default function MainProvider({
   children,
@@ -10,7 +11,10 @@ export default function MainProvider({
 }) {
   return (
     <>
-      <TanStackProvider>{children}</TanStackProvider>
+      <TanStackProvider>
+        <CartStateSync />
+        {children}
+      </TanStackProvider>
     </>
   );
 }

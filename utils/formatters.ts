@@ -7,11 +7,15 @@ export const covertToArabicNumber = (numb: string | number): string => {
 };
 
 export const formatArabicTime = (isoString: string | null): string => {
-  const date = new Date(isoString!);
+  if (isoString === null) return "—";
+
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "—";
 
   return new Intl.DateTimeFormat("ar-EG", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Africa/Cairo",
   }).format(date);
 };

@@ -1,121 +1,113 @@
-import ButtonComp from "@/components/button";
-import { TextField } from "@/components/TextField";
 import { sideCartInterface } from "@/interfaces/sideCartInterface";
+import type { Cart } from "@/interfaces/services/webApi";
+import { covertToArabicNumber } from "@/utils/formatters";
 import Image from "next/image";
+import Link from "next/link";
+
+interface OrderSummaryProps extends sideCartInterface {
+  cart: Cart;
+}
+
+function MoneyRow({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <p className="text-[13px] font-medium text-secondary">{label}</p>
+      <p className="text-sm font-bold text-textprimary">
+        {covertToArabicNumber(value)}{" "}
+        <span className="text-[10.5px] font-medium text-secondary">ج.م</span>
+      </p>
+    </div>
+  );
+}
 
 export default function OrderSummary({
+  cart,
   isDrawer = false,
   setOpen,
-}: sideCartInterface) {
+}: OrderSummaryProps) {
   return (
     <div className="flex flex-col gap-4">
       {!isDrawer && (
-        <h3 className="font-black text-lg text-textprimary mb-2">ملخص الطلب</h3>
+        <h3 className="mb-2 text-lg font-black text-textprimary">ملخص الطلب</h3>
       )}
       <div className="flex flex-col gap-3 border-b border-border pb-5">
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col">
-            <p className="text-[13px] font-medium text-secondary">قيمة الذهب</p>
-            <p className="text-[10.5px] text-[#D0CCC7]">
-              ٦٤٫١ جرام بسعر النهاردة
+        <MoneyRow label="قيمة الذهب" value={cart.totals.gold_subtotal} />
+        <MoneyRow label="المصنعية" value={cart.totals.making_subtotal} />
+        {cart.totals.stones_subtotal > 0 && (
+          <MoneyRow label="قيمة الأحجار" value={cart.totals.stones_subtotal} />
+        )}
+        {cart.totals.discount_total > 0 && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[13px] font-medium text-secondary">الخصم</p>
+            <p className="text-sm font-bold text-success">
+              −{covertToArabicNumber(cart.totals.discount_total)}{" "}
+              <span className="text-[10.5px] font-medium text-secondary">ج.م</span>
             </p>
           </div>
-          <p className="text-sm font-bold text-textprimary">
-            ٤٢٢٬٣٨٢{" "}
-            <span className="text-[10.5px] font-medium text-secondary">
-              ج.م
-            </span>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[13px] font-medium text-secondary">الشحن</p>
+          <p className="text-sm font-bold text-secondary">
+            {cart.totals.shipping_fee === null
+              ? "يتحدد لاحقاً"
+              : `${covertToArabicNumber(cart.totals.shipping_fee)} ج.م`}
           </p>
         </div>
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col">
-            <p className="text-[13px] font-medium text-secondary">المصنعية</p>
-          </div>
-          <p className="text-sm font-bold text-textprimary">
-            ٤٢٢٬٣٨٢{" "}
-            <span className="text-[10.5px] font-medium text-secondary">
-              ج.م
-            </span>
-          </p>
-        </div>
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col">
-            <p className="text-[13px] font-medium text-secondary">
-              خصم المصنعية ١٥٪
-            </p>
-          </div>
-          <p className="text-sm font-bold text-[#3F8F5F]">
-            ٦٬٣٣٩−{" "}
-            <span className="text-[10.5px] font-medium text-secondary">
-              ج.م
-            </span>
-          </p>
-        </div>
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col">
-            <p className="text-[13px] font-medium text-secondary">الشحن</p>
-          </div>
-          <p className="text-sm font-bold text-[#3F8F5F]">مجاني</p>
-        </div>
+        <p className="text-xs text-secondary">
+          الوزن الإجمالي: {covertToArabicNumber(cart.totals.gross_grams)} جرام
+        </p>
       </div>
       <div className="flex flex-col gap-3">
-        <div className="flex justify-between items-center">
+        <div className="flex items-center justify-between gap-3">
           <h3 className="text-[15px] font-bold text-textprimary">الإجمالي</h3>
-          <p className="text-[26px] font-black">
-            ٤٥٨٬٣٠١{" "}
-            <span className="text-secondary text-sm font-medium">ج.م</span>
+          <p className="text-2xl font-black">
+            {covertToArabicNumber(cart.totals.total)}{" "}
+            <span className="text-sm font-medium text-secondary">ج.م</span>
           </p>
         </div>
-        <div className="bg-bg rounded-lg flex gap-3 py-3 px-3.5">
+        <div className="flex gap-3 rounded-lg bg-bg px-3.5 py-3">
           <Image
-            alt="info"
+            alt=""
+            aria-hidden="true"
             src="/icons/info-circle.svg"
             width={17}
             height={17}
             className="self-start"
           />
-          <p className="text-xs text-secondary ">
-            الخصم بيتحسب على المصنعية بس — قيمة الذهب بسعر السوق ومفيش عليها
-            خصم.
+          <p className="text-xs text-secondary">
+            الإجمالي والأسعار من الخادم، والشحن يتحدد في الخطوة التالية.
           </p>
         </div>
-        <form className="flex gap-3">
-          <TextField
-            onChange={() => {}}
-            className=""
-            required
-            parent_classname="bg-bg rounded-xl grow"
-            placeholder="كود الخصم"
-          />
-          <ButtonComp
-            text="تطبيق"
-            className="text-white bg-textprimary rounded-xl font-bold text-sm py-3 px-5"
-          />
-        </form>
-        <ButtonComp
-          text="إتمام الشراء"
-          className="bg-primary rounded-2xl text-white font-bold text-[15px] py-4.25"
-        />
+        <button
+          type="button"
+          disabled
+          className="cursor-not-allowed rounded-2xl bg-primary py-4 text-[15px] font-bold text-white opacity-60"
+          aria-disabled="true">
+          إتمام الشراء
+        </button>
         {isDrawer && (
-          <ButtonComp
-            text="عرض السلة"
-            link="/cart"
-            onClick={() => setOpen!(false)}
-            className="bg-bg text-textprimary w-full font-bold py-4.25 rounded-2xl"
-          />
+          <Link
+            href="/cart"
+            onClick={() => setOpen?.(false)}
+            className="w-full rounded-2xl bg-bg py-4 text-center font-bold text-textprimary">
+            عرض السلة
+          </Link>
         )}
         {!isDrawer && (
           <div className="flex justify-evenly">
-            {trustContent.map((cont) => (
-              <div className="flex flex-col gap-1 items-center" key={cont.id}>
+            {trustContent.map((item) => (
+              <div
+                className="flex flex-col items-center gap-1"
+                key={item.id}>
                 <Image
-                  alt={cont.title}
-                  src={cont.icon}
+                  alt=""
+                  aria-hidden="true"
+                  src={item.icon}
                   width={18}
                   height={18}
                 />
-                <p className="text-secondary text-[10.5px] font-medium">
-                  {cont.title}
+                <p className="text-[10.5px] font-medium text-secondary">
+                  {item.title}
                 </p>
               </div>
             ))}
@@ -127,22 +119,7 @@ export default function OrderSummary({
 }
 
 const trustContent = [
-  {
-    id: "official-stamp",
-    title: "دمغة رسمية",
-    icon: "/icons/verify-gray.svg",
-    description: "جميع القطع مدموغة وموثوقة رسمياً",
-  },
-  {
-    id: "insured-shipping",
-    title: "شحن مؤمن",
-    icon: "/icons/truck-tick-gray.svg",
-    description: "شحن آمن ومؤمن عليه بالكامل حتى الاستلام",
-  },
-  {
-    id: "easy-returns",
-    title: "استبدال ١٤ يوم",
-    icon: "/icons/refresh.svg",
-    description: "إمكانية الاستبدال خلال ١٤ يوماً من تاريخ الشراء",
-  },
+  { id: "official-stamp", title: "دمغة رسمية", icon: "/icons/verify-gray.svg" },
+  { id: "insured-shipping", title: "شحن مؤمن", icon: "/icons/truck-tick-gray.svg" },
+  { id: "easy-returns", title: "استبدال ١٤ يوم", icon: "/icons/refresh.svg" },
 ];

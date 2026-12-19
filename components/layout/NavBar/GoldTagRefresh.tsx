@@ -6,12 +6,12 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 
 interface RefreshProps {
-  initialTime?: string;
+  initialTime?: string | null;
 }
 export default function GoldTagRefresh({ initialTime }: RefreshProps) {
   const [isPending, startTransition] = useTransition();
   const [lastUpdated, setLastUpdated] = useState<string | null>(
-    initialTime || new Date().toISOString(),
+    initialTime ?? null,
   );
 
   const handleRefresh = () => {

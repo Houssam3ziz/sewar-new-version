@@ -14,7 +14,7 @@ export interface GoldPrices {
   is_stale: boolean;
 }
 
-export const getGoldPrice = async () => {
+export const getGoldPrice = async (): Promise<GoldPrices> => {
   const res = await axios.get<{ gold_prices: GoldPrices }>("/gold-prices");
   return res.data.gold_prices;
 };

@@ -1,3 +1,5 @@
+import type { Cart } from "@/interfaces/services/webApi";
+
 export interface ICartItem {
   id: string;
   name: string;
@@ -12,13 +14,15 @@ export interface ICartItem {
 }
 
 export interface ICartState {
-  items: ICartItem[];
-  addItem: (item: ICartItem) => void;
-  removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
-  clearCart: () => void;
+  cart: Cart | null;
+  cartStatus: "idle" | "loading" | "ready" | "error";
+  cartError: string | null;
+  mutationPending: boolean;
+  setCart: (cart: Cart) => void;
+  setCartStatus: (status: ICartState["cartStatus"]) => void;
+  setCartError: (message: string | null) => void;
+  setMutationPending: (pending: boolean) => void;
 
-  // حالة المفضلة (Favorites)
   favorites: ICartItem[];
   addToFavorites: (item: ICartItem) => void;
   removeFromFavorites: (id: string) => void;

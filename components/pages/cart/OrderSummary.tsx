@@ -78,13 +78,21 @@ export default function OrderSummary({
             الإجمالي والأسعار من الخادم، والشحن يتحدد في الخطوة التالية.
           </p>
         </div>
-        <button
-          type="button"
-          disabled
-          className="cursor-not-allowed rounded-2xl bg-primary py-4 text-[15px] font-bold text-white opacity-60"
-          aria-disabled="true">
-          إتمام الشراء
-        </button>
+        {cart.can_checkout ? (
+          <Link
+            href="/checkout"
+            className="rounded-2xl bg-primary py-4 text-center text-[15px] font-bold text-white">
+            إتمام الشراء
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="cursor-not-allowed rounded-2xl bg-primary py-4 text-[15px] font-bold text-white opacity-60"
+            aria-disabled="true">
+            إتمام الشراء
+          </button>
+        )}
         {isDrawer && (
           <Link
             href="/cart"

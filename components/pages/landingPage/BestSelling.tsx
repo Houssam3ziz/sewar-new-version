@@ -40,7 +40,6 @@ export default function BestSelling({
       }),
   });
 
-  console.log(products);
   return (
     <div className="px-20">
       <SectionHeading
@@ -86,6 +85,11 @@ export default function BestSelling({
               <StorefrontProductCard
                 key={product.id}
                 product={product}
+                productHref={
+                  product.slug
+                    ? `/products/${encodeURIComponent(product.slug)}`
+                    : null
+                }
                 badge="best_seller"
                 showActions
                 wishlistEnabled={wishlistEnabled}

@@ -24,10 +24,18 @@ export default function StorefrontProductCard({
 }: StorefrontProductCardProps) {
   const visibleBadge =
     badge === undefined
-      ? product.badges.includes("new")
-        ? "new"
-        : null
+      ? product.badges.includes("best_seller")
+        ? "best_seller"
+        : product.badges.includes("new")
+          ? "new"
+          : null
       : badge;
+  const resolvedProductHref =
+    productHref === undefined
+      ? product.slug
+        ? `/products/${encodeURIComponent(product.slug)}`
+        : null
+      : productHref;
 
   const availabilityLabel = {
     available: "متاح",
@@ -37,28 +45,40 @@ export default function StorefrontProductCard({
     sold_out: "نفد من المخزون",
   }[product.availability];
 
-  const image = (
-    <div className="relative aspect-[302/288] w-full bg-bg">
-        {product.image ? (
-          <Image
-            src={product.image.url}
-            alt={product.image.alt}
-            fill
-            unoptimized
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover"
-          />
+  const imageContent = product.image ? (
+    <Image
+      src={product.image.url}
+      alt={product.image.alt}
+      fill
+      unoptimized
+      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+      className="object-cover"
+    />
+  ) : (
+    <div
+      className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-xs text-secondary"
+      role="img"
+      aria-label={`صورة ${product.name} غير متاحة`}>
+      <ImageOff aria-hidden="true" size={28} strokeWidth={1.5} />
+      <span>صورة المنتج غير متاحة</span>
+    </div>
+  );
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white">
+      <div className="relative aspect-[302/288] w-full bg-bg">
+        {resolvedProductHref ? (
+          <Link
+            href={resolvedProductHref}
+            aria-label={`عرض ${product.name}`}
+            className="absolute inset-0">
+            {imageContent}
+          </Link>
         ) : (
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-xs text-secondary"
-            role="img"
-            aria-label={`صورة ${product.name} غير متاحة`}>
-            <ImageOff aria-hidden="true" size={28} strokeWidth={1.5} />
-            <span>صورة المنتج غير متاحة</span>
-          </div>
+          imageContent
         )}
         {visibleBadge && (
-          <span className="absolute start-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
+          <span className="pointer-events-none absolute start-3 top-3 z-10 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
             {visibleBadge === "best_seller" ? "الأكثر مبيعاً" : "جديد"}
           </span>
         )}
@@ -66,28 +86,17 @@ export default function StorefrontProductCard({
           <button
             type="button"
             aria-label="أضف إلى المفضلة"
-            className="absolute end-3 top-3 rounded-full bg-white p-2.5 shadow-sm">
+            className="absolute end-3 top-3 z-20 rounded-full bg-white p-2.5 shadow-sm">
             <Image alt="" src="/icons/fav.svg" width={18} height={18} />
           </button>
         )}
       </div>
-  );
-
-  return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white">
-      {productHref ? (
-        <Link href={productHref} aria-label={`عرض ${product.name}`}>
-          {image}
-        </Link>
-      ) : (
-        image
-      )}
       <div className="flex min-h-[164px] flex-1 flex-col p-[18px]">
-        {productHref ? (
-          <Link
-            href={productHref}
-            className="truncate text-sm font-bold text-textprimary">
-            {product.name}
+        {resolvedProductHref ? (
+          <Link href={resolvedProductHref} className="block min-w-0">
+            <h3 className="truncate text-sm font-bold text-textprimary">
+              {product.name}
+            </h3>
           </Link>
         ) : (
           <h3 className="truncate text-sm font-bold text-textprimary">
@@ -133,7 +142,10 @@ export default function StorefrontProductCard({
           {showActions && (
             <AddToCartButton
               slug={product.slug}
-              unavailable={["reserved", "sold_out"].includes(product.availability)}
+              productType={product.type}
+              unavailable={["reserved", "sold_out"].includes(
+                product.availability,
+              )}
             />
           )}
         </div>

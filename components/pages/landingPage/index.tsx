@@ -20,7 +20,7 @@ export default function LandingPage({ store }: { store: StoreConfig | null }) {
       <KaratShopping />
       {store?.features?.budget_calculator && <Budget />}
       <BestSelling wishlistEnabled={store?.features?.wishlist ?? false} />
-      <NewArrivals />
+      <NewArrivals wishlistEnabled={store?.features?.wishlist ?? false} />
       <Transparency />
       <DeductionAndLocation store={store} />
       {store?.features?.reviews && <Reviews />}

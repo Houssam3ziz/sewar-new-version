@@ -27,7 +27,7 @@ export default function CardComp(props: ICard) {
       {/* 2. MAIN CLICKABLE CARD AREA */}
 
       <div className="flex flex-col w-full h-full">
-        <Link href={`/products/${props.id}/`}>
+        <Link href={props.link}>
           {props.image && (
             <div className="w-full">
               <Image
@@ -63,7 +63,9 @@ export default function CardComp(props: ICard) {
         <div className="px-4.5 h-full py-4 flex flex-col justify-between bg-white">
           <div>
             <div>
-              <h3 className="font-bold text-lg">{props.name}</h3>
+              <h3 className="font-bold text-lg">
+                <Link href={props.link}>{props.name}</Link>
+              </h3>
               {props.karat && props.weight && (
                 <div className="flex gap-2 mb-5 mt-2 items-center">
                   <p className="font-medium text-sm text-secondary bg-bg px-3 py-1 rounded-full">

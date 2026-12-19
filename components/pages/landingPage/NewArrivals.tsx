@@ -18,7 +18,11 @@ function NewArrivalsSkeleton() {
   );
 }
 
-async function NewArrivalsProducts() {
+async function NewArrivalsProducts({
+  wishlistEnabled,
+}: {
+  wishlistEnabled: boolean;
+}) {
   let products: StorefrontProduct[];
   try {
     products = await getNewestStorefrontProducts();
@@ -48,14 +52,19 @@ async function NewArrivalsProducts() {
           productHref={
             product.slug ? `/products/${encodeURIComponent(product.slug)}` : null
           }
-          showAvailability
+          showActions
+          wishlistEnabled={wishlistEnabled}
         />
       ))}
     </div>
   );
 }
 
-export default function NewArrivals() {
+export default function NewArrivals({
+  wishlistEnabled,
+}: {
+  wishlistEnabled: boolean;
+}) {
   return (
     <section className="px-4 sm:px-8 lg:px-20">
       <SectionHeading
@@ -64,7 +73,7 @@ export default function NewArrivals() {
         btn={{ btntxt: "شوف الكل", link: "/products" }}
       />
       <Suspense fallback={<NewArrivalsSkeleton />}>
-        <NewArrivalsProducts />
+        <NewArrivalsProducts wishlistEnabled={wishlistEnabled} />
       </Suspense>
     </section>
   );

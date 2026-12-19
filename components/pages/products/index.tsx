@@ -8,8 +8,6 @@ import type { SetStateAction } from "react";
 import FilterTabs from "@/components/filterTabs";
 import ProductsFilter from "@/components/pages/products/ProductsFilter";
 import OrderingAndNumbering from "@/components/pages/products/OrderingAndNumbering";
-import CardComp from "@/components/card";
-import { ICard } from "@/interfaces/cardInterface";
 import { ArabicPagination } from "@/components/pagination";
 import ProductsLabel from "./ProductsLabel";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { getStorefrontCategories } from "@/services/storefront";
 import type { ProductSort } from "@/interfaces/services/webApi";
+import StorefrontProductCard from "@/components/pages/landingPage/StorefrontProductCard";
 
 const defaultWeight = [1, 20];
 const defaultPrice = [500, 100000];
@@ -320,37 +319,19 @@ export default function Products({
             </p>
           ) : isSuccessProducts ? (
             <div className="mediumGrid gap-5">
-              {products.products.map((product) => {
-                const card: ICard = {
-                  id: product.id,
-                  description: "",
-                  discount_percentage: String(product.making_discount_pct),
-                  discount_price: "",
-                  is_best_seller: product.badges.includes("best_seller"),
-                  is_featured: product.badges.includes("new"),
-                  image: product.image?.url ?? "",
-                  is_limited_stock: false,
-                  is_on_offer: product.offer ? "true" : "false",
-                  karat: product.karat,
-                  name: product.name,
-                  weight: product.gross_grams,
-                  price:
-                    product.price === null ? undefined : String(product.price),
-                  link: product.slug
-                    ? `/products/${product.slug}`
-                    : `/products/${product.id}`,
-                };
-
-                return (
-                  <div key={product.id}>
-                    <CardComp
-                      {...card}
-                      favIcon={wishlistEnabled}
-                      cartIcon
-                    />
-                  </div>
-                );
-              })}
+              {products.products.map((product) => (
+                <StorefrontProductCard
+                  key={product.id}
+                  product={product}
+                  productHref={
+                    product.slug
+                      ? `/products/${encodeURIComponent(product.slug)}`
+                      : null
+                  }
+                  showActions
+                  wishlistEnabled={wishlistEnabled}
+                />
+              ))}
             </div>
           ) : (
             <p className="w-full text-red-500 italic text-center" role="alert">

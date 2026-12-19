@@ -4,9 +4,9 @@ import { useCartStore } from "@/config/zustand/store";
 import { getCart } from "@/services/cart";
 import { getCartErrorMessage } from "@/utils/cartErrors";
 
-let cartRefreshRequest: Promise<void> | null = null;
+let cartRefreshRequest: Promise<boolean> | null = null;
 
-export function refreshCartState(): Promise<void> {
+export function refreshCartState(): Promise<boolean> {
   if (cartRefreshRequest) return cartRefreshRequest;
 
   const store = useCartStore.getState();
@@ -14,13 +14,15 @@ export function refreshCartState(): Promise<void> {
   store.setCartError(null);
 
   cartRefreshRequest = getCart()
-    .then((cart) => {
-      useCartStore.getState().setCart(cart);
+    .then((response) => {
+      useCartStore.getState().setCart(response);
+      return true;
     })
     .catch((error: unknown) => {
       const currentStore = useCartStore.getState();
       currentStore.setCartStatus("error");
       currentStore.setCartError(getCartErrorMessage(error));
+      return false;
     })
     .finally(() => {
       cartRefreshRequest = null;

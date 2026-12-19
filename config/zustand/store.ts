@@ -3,6 +3,7 @@
 import { ICartState } from "@/interfaces/storeInterface";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { getLockSecondsRemaining } from "@/utils/cartPriceLock";
 
 export const useCartStore = create<ICartState>()(
   persist(
@@ -11,11 +12,52 @@ export const useCartStore = create<ICartState>()(
       cartStatus: "loading",
       cartError: null,
       mutationPending: false,
-      setCart: (cart) =>
-        set({ cart, cartStatus: "ready", cartError: null }),
+      cartServerOffsetMs: null,
+      lockSecondsRemaining: null,
+      lockRefreshStatus: "idle",
+      lockRefreshError: null,
+      repricedNotice: null,
+      setCart: (response) =>
+        set((state) => {
+          const { cart, server_time: serverTime } = response;
+          const serverTimestamp = Date.parse(serverTime);
+          const cartServerOffsetMs = Number.isFinite(serverTimestamp)
+            ? serverTimestamp - Date.now()
+            : null;
+          const repricedNotice =
+            cart.lock?.status === "renewed" && cart.repriced
+              ? {
+                  ...cart.repriced,
+                  lineNames: Object.fromEntries(
+                    cart.lines.map((line) => [line.id, line.product.name]),
+                  ),
+                }
+              : state.repricedNotice;
+
+          return {
+            cart,
+            cartStatus: "ready",
+            cartError: null,
+            cartServerOffsetMs,
+            lockSecondsRemaining: cart.lock
+              ? getLockSecondsRemaining(
+                  cart.lock.expires_at,
+                  cartServerOffsetMs,
+                )
+              : null,
+            lockRefreshStatus: "idle",
+            lockRefreshError: null,
+            repricedNotice,
+          };
+        }),
       setCartStatus: (cartStatus) => set({ cartStatus }),
       setCartError: (cartError) => set({ cartError }),
       setMutationPending: (mutationPending) => set({ mutationPending }),
+      setLockSecondsRemaining: (lockSecondsRemaining) =>
+        set({ lockSecondsRemaining }),
+      setLockRefreshStatus: (lockRefreshStatus) => set({ lockRefreshStatus }),
+      setLockRefreshError: (lockRefreshError) => set({ lockRefreshError }),
+      acknowledgeRepricedNotice: () => set({ repricedNotice: null }),
       favorites: [],
 
       addToFavorites: (newItem) =>

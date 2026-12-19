@@ -21,7 +21,12 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
   const cartStatus = useCartStore((state) => state.cartStatus);
   const cartError = useCartStore((state) => state.cartError);
   const mutationPending = useCartStore((state) => state.mutationPending);
-  const { updateLine, removeLine, error: mutationError } = useCartActions();
+  const {
+    updateLine,
+    removeLine,
+    renewLock,
+    error: mutationError,
+  } = useCartActions();
 
   if (!isMounted) {
     return (
@@ -100,6 +105,16 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
           </button>
           <h2 className="text-xl font-black text-textprimary">السلة</h2>
         </header>
+        <GoldLabelPrice
+          isDrawer
+          onRenew={() => void renewLock()}
+          mutationPending={mutationPending}
+        />
+        {mutationError && (
+          <p className="px-5 text-sm text-red-700" role="alert">
+            {mutationError}
+          </p>
+        )}
         <EmptyCart isDrawer onNavigate={() => setOpen?.(false)} />
         {cartError && (
           <div className="px-5 pb-3 text-center text-xs text-red-600" role="alert">
@@ -201,10 +216,21 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
           </ul>
         )}
         {isEmpty ? (
-          <EmptyCart />
+          <>
+            <GoldLabelPrice
+              isDrawer={isDrawer}
+              onRenew={() => void renewLock()}
+              mutationPending={mutationPending}
+            />
+            <EmptyCart />
+          </>
         ) : (
           <>
-            <GoldLabelPrice isDrawer={isDrawer} />
+            <GoldLabelPrice
+              isDrawer={isDrawer}
+              onRenew={() => void renewLock()}
+              mutationPending={mutationPending}
+            />
             <div
               className={`${
                 isDrawer

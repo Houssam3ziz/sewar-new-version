@@ -5,6 +5,7 @@ import { useCartStore } from "@/config/zustand/store";
 import {
   addCartItem,
   removeCartItem,
+  renewCartLock,
   updateCartItem,
   type AddCartItemRequest,
   type UpdateCartItemRequest,
@@ -70,6 +71,10 @@ export default function useCartActions() {
     (lineId: number) => perform(() => removeCartItem(lineId)),
     [perform],
   );
+  const renewLock = useCallback(
+    () => perform(() => renewCartLock()),
+    [perform],
+  );
 
   const cartStatus = useCartStore((state) => state.cartStatus);
   const cartError = useCartStore((state) => state.cartError);
@@ -78,6 +83,7 @@ export default function useCartActions() {
     addItem,
     updateLine,
     removeLine,
+    renewLock,
     mutationPending,
     cartStatus,
     cartError,

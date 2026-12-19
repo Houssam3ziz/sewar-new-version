@@ -1,4 +1,8 @@
-import type { Cart } from "@/interfaces/services/webApi";
+import type { Cart, CartResponse } from "@/interfaces/services/webApi";
+
+export type CartRepricedNotice = NonNullable<Cart["repriced"]> & {
+  lineNames: Record<number, string>;
+};
 
 export interface ICartItem {
   id: string;
@@ -18,10 +22,21 @@ export interface ICartState {
   cartStatus: "idle" | "loading" | "ready" | "error";
   cartError: string | null;
   mutationPending: boolean;
-  setCart: (cart: Cart) => void;
+  cartServerOffsetMs: number | null;
+  lockSecondsRemaining: number | null;
+  lockRefreshStatus: "idle" | "refreshing" | "error";
+  lockRefreshError: string | null;
+  repricedNotice: CartRepricedNotice | null;
+  setCart: (response: CartResponse) => void;
   setCartStatus: (status: ICartState["cartStatus"]) => void;
   setCartError: (message: string | null) => void;
   setMutationPending: (pending: boolean) => void;
+  setLockSecondsRemaining: (seconds: number | null) => void;
+  setLockRefreshStatus: (
+    status: ICartState["lockRefreshStatus"],
+  ) => void;
+  setLockRefreshError: (message: string | null) => void;
+  acknowledgeRepricedNotice: () => void;
 
   favorites: ICartItem[];
   addToFavorites: (item: ICartItem) => void;

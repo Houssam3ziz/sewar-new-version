@@ -308,6 +308,10 @@ export interface Cart {
   can_checkout: boolean;
 }
 
+export interface CartResponse extends Envelope {
+  cart: Cart;
+}
+
 export interface StoreResponse extends Envelope {
   store: StoreConfig;
 }

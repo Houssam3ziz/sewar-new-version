@@ -228,6 +228,13 @@ export interface ProductDetail {
   seo: { title: string; description: string };
 }
 
+export interface StorefrontPage {
+  slug: string;
+  title: string;
+  body_html: string;
+  updated_at: ISODateTime;
+}
+
 export interface CartLine {
   id: number;
   qty: number;

@@ -5,7 +5,7 @@ import {
   StorefrontApiError,
 } from "@/config/storefrontApiClient";
 import { getStorefrontProducts } from "@/services/products";
-import type { ProductDetail } from "@/interfaces/services/webApi";
+import type { ProductDetail, StorefrontPage } from "@/interfaces/services/webApi";
 import type {
   StorefrontCategoriesResponse,
   StorefrontHomeResponse,
@@ -67,6 +67,26 @@ export async function getStorefrontProductDetail(
   }>(`products/${encodeURIComponent(slug)}`);
 
   return response.data.product;
+}
+
+export async function getStorefrontPage(
+  slug: string,
+): Promise<StorefrontPage | null> {
+  try {
+    const response = await getStorefrontApiClient().get<{
+      page: StorefrontPage;
+      server_time: string;
+    }>(`pages/${encodeURIComponent(slug)}`);
+
+    return response.data.page;
+  } catch (error) {
+    if (error instanceof StorefrontApiError && error.status === 404) {
+      console.warn(`Storefront page "${slug}" was not found.`);
+      return null;
+    }
+
+    throw error;
+  }
 }
 
 function isStorefrontKaratCard(value: unknown): value is StorefrontKaratCard {

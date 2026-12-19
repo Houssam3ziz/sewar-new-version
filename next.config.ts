@@ -4,7 +4,20 @@ const nextConfig: NextConfig = {
   /* config options here */
   images: {
     qualities: [75, 100],
-    remotePatterns: [new URL("https://sewaradmin.cloud/media/**")],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "sewaradmin.cloud",
+        port: "",
+        pathname: "/media/**",
+      },
+      {
+        protocol: "https",
+        hostname: "erb.sewaradmin.cloud",
+        port: "",
+        pathname: "/storage/**",
+      },
+    ],
   },
 };
 

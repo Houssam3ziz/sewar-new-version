@@ -1,37 +1,80 @@
-import ButtonComp from "@/components/button";
 import Image from "next/image";
-import React from "react";
+import Link from "next/link";
 
 export default function EmptyCart({
   isDrawer = false,
+  onNavigate,
 }: {
   isDrawer?: boolean;
+  onNavigate?: () => void;
 }) {
   return (
-    <div className="flex justify-center gap-5 items-center w-full py-16 border border-border rounded-2xl flex-col">
-      <Image src="/icons/inner.svg" alt="cart" width={84} height={84} />
-      <h1 className="font-black text-2xl">سلتك لسه فاضية</h1>
-      <p className="text-sm text-center text-secondary">
-        اختار من تشكيلتنا واضفها للسلة — الأسعار بتتحسب لحظياً بسعر الذهب
-        النهاردة،
-        <br /> والمصنعية بتبان لوحدها في كل قطعة.
-      </p>
-      <div className="flex gap-3 items-center">
-        <ButtonComp
-          text="ابدأ التسوق"
-          link="/asd"
-          redirect
-          icon="/icons/shopping-cart.svg"
-          className="text-white text-[15px] font-bold cursor-pointer bg-primary w-max rounded-2xl px-7.5 py-4"
-        />
-        <ButtonComp
-          text="تسوّق بالعيار"
-          link="/asd"
-          redirect
-          icon="/icons/ranking-dark.svg"
-          className="text-textprimary text-[15px] bg-bg backdrop-blur-[2px] font-bold cursor-pointer w-max rounded-2xl px-7.5 py-4"
+    <section
+      aria-labelledby={isDrawer ? "empty-drawer-cart-title" : "empty-cart-title"}
+      className={
+        isDrawer
+          ? "flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center"
+          : "flex min-h-[440px] w-full flex-col items-center justify-center gap-0 rounded-3xl border border-border bg-white px-5 py-10 text-center sm:px-8"
+      }>
+      <div className="mb-7 flex size-[118px] items-center justify-center rounded-full bg-[#FBF7E9]">
+        <Image
+          src="/icons/inner.svg"
+          alt=""
+          aria-hidden="true"
+          width={84}
+          height={84}
         />
       </div>
-    </div>
+      <h2
+        id={isDrawer ? "empty-drawer-cart-title" : "empty-cart-title"}
+        className={`font-black text-textprimary ${
+          isDrawer ? "text-xl" : "text-2xl"
+        }`}>
+        {isDrawer ? "السلة فاضية" : "سلتك لسه فاضية"}
+      </h2>
+      <p
+        className={`mt-3 text-sm leading-6 text-secondary ${
+          isDrawer ? "max-w-[280px]" : "max-w-[460px]"
+        }`}>
+        {isDrawer
+          ? "ضيف أول قطعة وهتلاقي هنا سعر الذهب والمصنعية مفصولين قبل ما تكمّل."
+          : "اختار من تشكيلتنا واضفها للسلة — الأسعار بتتحسب لحظياً بسعر الذهب النهاردة، والمصنعية بتبان لوحدها في كل قطعة."}
+      </p>
+      <div
+        className={`mt-7 flex items-center justify-center gap-3 ${
+          isDrawer ? "w-full" : "flex-col sm:flex-row"
+        }`}>
+        {!isDrawer && (
+          <Link
+            href="/products"
+            onClick={onNavigate}
+            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-bg px-4 text-[15px] font-bold text-textprimary transition hover:bg-border sm:w-[164px]">
+            <span className="whitespace-nowrap">تسوّق بالعيار</span>
+            <Image
+              src="/icons/ranking-dark.svg"
+              alt=""
+              aria-hidden="true"
+              width={18}
+              height={18}
+            />
+          </Link>
+        )}
+        <Link
+          href="/products"
+          onClick={onNavigate}
+          className={`flex h-[50px] items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[15px] font-bold text-white transition hover:bg-theme ${
+            isDrawer ? "w-full max-w-[174px]" : "w-full sm:w-[157px]"
+          }`}>
+          <span className="whitespace-nowrap">تسوق الآن</span>
+          <Image
+            src="/icons/shopping-cart.svg"
+            alt=""
+            aria-hidden="true"
+            width={18}
+            height={18}
+          />
+        </Link>
+      </div>
+    </section>
   );
 }

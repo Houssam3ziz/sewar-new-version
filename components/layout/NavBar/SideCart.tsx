@@ -15,7 +15,7 @@ export default function SideCart() {
       <DrawerComp
         open={open}
         setOpen={setOpen}
-        className="rounded-none! w-max"
+        className="rounded-none! w-[min(100vw,420px)]!"
         trigger={
           <div
             onClick={() => setOpen(true)}

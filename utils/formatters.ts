@@ -1,9 +1,21 @@
-export const covertToArabicNumber = (numb: string | number) => {
-  const englishNumbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-  const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+export const covertToArabicNumber = (numb: string | number): string => {
+  const num = typeof numb === "number" ? numb : Number(numb);
 
-  return JSON.stringify(numb).replace(
-    /[0-9]/g,
-    (digit) => arabicNumbers[englishNumbers.indexOf(digit)],
-  );
+  if (isNaN(num)) return String(numb);
+
+  return new Intl.NumberFormat("ar-EG").format(num);
+};
+
+export const formatArabicTime = (isoString: string | null): string => {
+  if (isoString === null) return "—";
+
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("ar-EG", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Africa/Cairo",
+  }).format(date);
 };

@@ -1,0 +1,92 @@
+import type { Envelope, Money } from "@/interfaces/services/webApi";
+
+export interface Governorate {
+  code: string;
+  name: string;
+  served: boolean;
+  cities: { code: string; name: string }[];
+}
+
+export interface ShippingMethod {
+  code: string;
+  type: "door" | "pickup";
+  name: string;
+  eta_text: string;
+  insured: boolean;
+  insurance_text: string | null;
+  fee: Money;
+  available: boolean;
+  unavailable_reason?: string;
+  pickup_location: {
+    name: string;
+    address: string;
+    hours: string | null;
+  } | null;
+}
+
+export interface PaymentChannel {
+  code: "instaPay" | "vodafoneCash" | "bank";
+  name: string;
+  account: {
+    handle?: string;
+    wallet_number?: string;
+    bank_name?: string;
+    account_name?: string;
+    iban?: string;
+  };
+}
+
+export interface PaymentMethod {
+  code: "cod" | "transfer" | "pickup" | "gateway";
+  name: string;
+  available: boolean;
+  allowed_shipping_types: ("door" | "pickup")[];
+  description?: string;
+  unavailable_reason?: string;
+  payment_window_hours?: number;
+  channels?: PaymentChannel[];
+  brands?: string[];
+}
+
+export interface ShippingLocationsResponse extends Envelope {
+  governorates: Governorate[];
+}
+
+export interface ShippingMethodsResponse extends Envelope {
+  shipping_methods: ShippingMethod[];
+}
+
+export interface PaymentMethodsResponse extends Envelope {
+  payment_methods: PaymentMethod[];
+}
+
+export interface CheckoutQuoteRequest {
+  shipping: {
+    method_code: string;
+    governorate_code?: string;
+  };
+  use_credit?: boolean;
+}
+
+export interface CheckoutQuote {
+  gold_subtotal: Money;
+  making_subtotal: Money;
+  stones_subtotal: Money;
+  discount_total: Money;
+  shipping_fee: Money;
+  total: Money;
+  lock: {
+    expires_at: string;
+    remaining_seconds: number;
+  } | null;
+  credit_applied: Money;
+  amount_due: Money;
+  credit: {
+    available: Money;
+    applied: Money;
+  };
+}
+
+export interface CheckoutQuoteResponse extends Envelope {
+  quote: CheckoutQuote;
+}

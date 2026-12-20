@@ -1,52 +1,61 @@
-import Image from "next/image";
+import { covertToArabicNumber } from "@/utils/formatters";
+import GoldTagRefresh from "./GoldTagRefresh";
+import { getGoldPrice, type GoldPrices } from "@/services/goldPrice";
 
-export default function GoldPrice() {
+// 1. Data-fetching helper handles network & HTTP errors safely
+async function getGoldPrices(): Promise<GoldPrices | null> {
+  try {
+    return await getGoldPrice();
+  } catch (error) {
+    console.error("Failed to fetch gold prices for navbar:", error);
+    return null;
+  }
+}
+
+// 2. Server Component focuses purely on rendering valid JSX
+export default async function GoldPrice() {
+  const goldPrices = await getGoldPrices();
+
+  // Graceful fallback UI when API fails (or return null to hide completely)
+  if (!goldPrices) {
+    return (
+      <div className="flex min-w-0 items-center justify-between gap-3 px-4 py-2 text-xs text-secondary sm:px-8 sm:py-3 lg:px-20 lg:text-sm">
+        <p className="min-w-0 truncate">تعذر تحميل أسعار الذهب حالياً</p>
+        <GoldTagRefresh />
+      </div>
+    );
+  }
+
+  const goldList = goldPrices.karats;
+
   return (
-    <div className="flex justify-between items-center px-23 py-4">
-      <div className="flex gap-10">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-[#3F8F5F]" />
-          <h3 className="text-theme font-bold text-[12.5px]">
-            أسعار الذهب اليوم
+    <div className="flex min-w-0 items-center justify-between gap-3 px-4 py-2 sm:px-8 lg:px-20">
+      <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden sm:gap-6 lg:gap-10">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="size-2 rounded-full bg-success" />
+          <h3 className="whitespace-nowrap text-[11px] font-bold text-theme sm:text-[12.5px]">
+            <span className="sm:hidden">اليوم</span>
+            <span className="hidden sm:inline">أسعار الذهب اليوم</span>
           </h3>
         </div>
-        <div className="flex gap-6">
-          {goldPices.map((price, index: number) => (
+        <div className="flex min-w-0 items-center gap-4 whitespace-nowrap sm:gap-6">
+          {goldList.map((gold, index) => (
             <div className="flex gap-2 items-center" key={index}>
-              <p className="text-sm font-medium text-secondary">
-                {price.label}
+              <p className="text-[10px] font-medium text-secondary sm:text-sm">
+                {gold.label}
               </p>
-              <p className="text font-bold">{price.price}</p>
+              <p className="text-xs font-bold sm:text-sm">
+                {gold.price_per_gram === null
+                  ? "—"
+                  : covertToArabicNumber(gold.price_per_gram)}
+              </p>
             </div>
           ))}
         </div>
       </div>
-      <div className="flex items-center">
-        <div className="w-7">
-          <Image
-            alt="refresh"
-            src="/icons/refresh.svg"
-            width={17}
-            height={17}
-          />
-        </div>
-        <p className="text-sm font-medium text-secondary">آخر تحديث ١٠:٢٣ ص</p>
+      <div className="hidden shrink-0 sm:block">
+        <GoldTagRefresh initialTime={goldPrices.updated_at} />
       </div>
     </div>
   );
 }
-
-const goldPices = [
-  {
-    label: "عيار ٢٤",
-    price: "٧٬٥٨٩",
-  },
-  {
-    label: "عيار ٢١",
-    price: "٦٬٦٣٧",
-  },
-  {
-    label: "عيار ١٨",
-    price: "٥٬٦٨٤",
-  },
-];

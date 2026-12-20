@@ -1,8 +1,8 @@
 export interface IkaratCountCard {
   link: string;
-  karat: string;
-  count: string;
-  price: string;
-  desc: string;
-  indemand?: boolean;
+  karat: 18 | 21 | 24;
+  count: number;
+  price: number | null;
+  tagline: string;
+  highlight: string | null;
 }

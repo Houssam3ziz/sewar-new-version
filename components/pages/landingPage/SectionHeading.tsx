@@ -4,13 +4,13 @@ import Link from "next/link";
 
 export default function SectionHeading(props: Iheading) {
   return (
-    <div className="flex justify-between items-center pt-18 pb-7">
-      <div className="">
-        <h3 className="text-[34px] font-black">{props.title}</h3>
-        <p className="text-secondary text-[15px]">{props.dsec}</p>
+    <div className="flex items-center justify-between gap-2 pb-5 pt-12 sm:pb-7 sm:pt-18">
+      <div className="min-w-0">
+        <h3 className="text-xl font-black sm:text-[34px]">{props.title}</h3>
+        <p className="text-xs text-secondary sm:text-[15px]">{props.dsec}</p>
       </div>
       {props.btn?.link && (
-        <div className="bg-bg px-5 py-3 font-bold text-theme rounded-full">
+        <div className="shrink-0 rounded-full bg-bg px-3 py-2 text-xs font-bold text-theme sm:px-5 sm:py-3 sm:text-sm">
           <Link
             className="flex items-center gap-2"
             href={props.btn?.link}

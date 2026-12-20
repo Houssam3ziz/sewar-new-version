@@ -1,12 +1,11 @@
 import { karats } from "@/constants/karats";
-import { ICheckCategory } from "@/interfaces/FilteInterface";
 
-export default function KaratFilter(props: ICheckCategory) {
-  const setKarat = (val: string) => {
-    props.setFilter((prev) => ({
-      ...prev,
-      karat: prev.karat === val ? "" : val,
-    }));
+export default function KaratFilter(props: {
+  filter: string;
+  setFilter: (value: string) => void;
+}) {
+  const KaratSet = (val: string) => {
+    props.setFilter(val);
   };
   return (
     <div className="flex flex-col gap-3 border-b-2 border-b-border pb-3">
@@ -14,9 +13,9 @@ export default function KaratFilter(props: ICheckCategory) {
       <div className="flex justify-evenly gap-2">
         {karats.map((karat, index: number) => (
           <div
-            onClick={() => setKarat(karat.value)}
+            onClick={() => KaratSet(karat.value)}
             key={index}
-            className={`text-sm cursor-pointer font-bold px-5 py-3 w-full text-center rounded-2xl ${karat.value === props.filter.karat ? "bg-primary text-white" : "bg-bg text-textprimary"}`}>
+            className={`text-sm cursor-pointer font-bold px-5 py-3 w-full text-center rounded-2xl ${karat.value === props.filter ? "bg-primary text-white" : "bg-bg text-textprimary"}`}>
             {karat.label}
           </div>
         ))}

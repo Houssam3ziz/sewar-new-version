@@ -9,17 +9,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ISorting } from "@/interfaces/FilteInterface";
+import { covertToArabicNumber } from "@/utils/formatters";
 
-export default function OrderingAndNumbering({ sortBy, setSortBy }: ISorting) {
+export default function OrderingAndNumbering({
+  sortBy,
+  setSortBy,
+  count,
+}: ISorting & { count: number }) {
   return (
     <div className="flex justify-between bg-bg rounded-2xl items-center px-4.5 py-3">
-      <h5 className="text-sm">بيظهر من ٢٤٨ قطعة</h5>
+      <h5 className="hidden text-sm lg:block">
+        بيظهر من {covertToArabicNumber(count)} قطعة
+      </h5>
       <div className="bg-white rounded-full px-3">
         <Select
           value={sortBy}
           onValueChange={(val) => setSortBy(val as string)}
           items={sortConstant}>
-          <SelectTrigger className="w-full border-0! rounded-2xl shadow-none min-w-36">
+          <SelectTrigger className="w-full min-w-24 rounded-2xl border-0! shadow-none sm:min-w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

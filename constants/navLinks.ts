@@ -3,20 +3,20 @@ export const navlinks: { name: string; link: string }[] = [
     name: "الرئيسية",
     link: "/",
   },
-  {
-    name: "التصنيفات",
-    link: "/uyg",
-  },
+  // {
+  //   name: "التصنيفات",
+  //   link: "/",
+  // },
   {
     name: "العروض",
-    link: "/uy",
+    link: "/products",
   },
   {
     name: "تتبع الطلب",
-    link: "/ut",
+    link: "/track",
   },
-  {
-    name: "تواصل معنا",
-    link: "/trry",
-  },
+  // {
+  //   name: "تواصل معنا",
+  //   link: "/",
+  // },
 ];

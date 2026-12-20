@@ -1,36 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export default function ActionsComp() {
+export default function ActionsComp({
+  wishlistEnabled,
+}: {
+  wishlistEnabled: boolean;
+}) {
   return (
-    <div className="flex gap-3">
-      {actions.map((action, index: number) => (
+    <div className="hidden gap-3 xl:order-4 xl:flex">
+      {wishlistEnabled && (
         <Link
-          href={action.link}
-          passHref
+          href="/"
           className="rounded-2xl bg-bg p-2 self-center flex justify-center w-12 h-12"
-          key={index}>
-          <Image alt={action.name} src={action.icon} width={22} height={22} />
+          aria-label="المفضلة">
+          <Image alt="" src="/icons/fav.svg" width={22} height={22} />
         </Link>
-      ))}
+      )}
+      <Link
+        href="/"
+        className="rounded-2xl bg-bg p-2 self-center flex justify-center w-12 h-12">
+        <Image alt="" src="/icons/user.svg" width={22} height={22} />
+      </Link>
     </div>
   );
 }
-
-const actions = [
-  {
-    name: "",
-    link: "",
-    icon: "/icons/dark-cart.svg",
-  },
-  {
-    name: "user",
-    link: "",
-    icon: "/icons/fav.svg",
-  },
-  {
-    name: "",
-    link: "",
-    icon: "/icons/user.svg",
-  },
-];

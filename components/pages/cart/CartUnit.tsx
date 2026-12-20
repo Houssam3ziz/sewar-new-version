@@ -1,102 +1,131 @@
-import { useState } from "react";
-import ControllerSet from "./ControllerSet";
-import { covertToArabicNumber } from "@/utils/formatters";
 import Image from "next/image";
+import { ImageOff } from "lucide-react";
+import { useState } from "react";
+import type { CartLine } from "@/interfaces/services/webApi";
+import { covertToArabicNumber } from "@/utils/formatters";
+import ControllerSet from "./ControllerSet";
 
-export default function CartUnit() {
-  const [count, setCount] = useState(0);
+interface CartUnitProps {
+  lines: CartLine[];
+  issues: { line_id: number | null; message_ar: string }[];
+  isDrawer?: boolean;
+  mutationPending: boolean;
+  onUpdateQuantity: (lineId: number, quantity: number) => void;
+  onRemove: (lineId: number) => void;
+}
+
+function CartProductImage({ line }: { line: CartLine }) {
+  const [failed, setFailed] = useState(false);
+
   return (
-    <div className="border shadow border-b rounded-2xl py-5 px-4 flex flex-col gap-4">
-      {data.map((set, index: number) => (
+    <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg sm:size-24">
+      {line.product.image && !failed ? (
+        <Image
+          alt={line.product.name}
+          src={line.product.image}
+          fill
+          unoptimized
+          sizes="96px"
+          className="object-contain p-2"
+          onError={() => setFailed(true)}
+        />
+      ) : (
         <div
-          key={index}
-          className="flex not-last:pb-4 not-last:border-b justify-between">
-          <div className="flex gap-3 items-center">
-            <div className="w-24 h-24 rounded-xl bg-bg flex justify-center items-center ">
-              <Image
-                alt=""
-                src="/placeholders/bangles.svg"
-                width={80}
-                height={80}
-              />
-            </div>
-            <div className="flex gap-2 flex-col">
-              <h3 className="font-bold text-sm text-textprimary">{set.name}</h3>
-              <div className="flex gap-1 items-center">
-                <p className="bg-bg text-xs py-1 px-2 rounded-full text-secondary">
-                  عيار {covertToArabicNumber(set.karat)}
-                </p>
-                <p className="bg-bg text-xs py-1 px-2 rounded-full text-secondary">
-                  {covertToArabicNumber(set.weight)} جرام
-                </p>
-                {set.discountTag && (
-                  <p className="bg-[#DCA60D29] text-theme font-bold text-xs rounded-full px-3 py-1">
-                    {set.discountTag}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="flex gap-5 items-center">
-            <div className="flex flex-col items-end">
-              <h5 className="font-black text-lg">
-                {covertToArabicNumber(set.price)}{" "}
-                <span className="font-medium text-xs text-secondary">ج.م</span>
-              </h5>
-              <p className="text-secondary text-xs">
-                ذهب{" "}
-                {covertToArabicNumber(set.goldPrice) +
-                  covertToArabicNumber(set.makingFee)}{" "}
-                مصناعية
-              </p>
-            </div>
-            <ControllerSet
-              count={count}
-              setCount={setCount}
-              handleRemove={() => {}}
-            />
-          </div>
+          className="flex flex-col items-center gap-1 text-secondary"
+          role="img"
+          aria-label={`صورة ${line.product.name} غير متاحة`}>
+          <ImageOff aria-hidden="true" size={24} strokeWidth={1.5} />
+          <span className="text-[10px]">الصورة غير متاحة</span>
         </div>
-      ))}
+      )}
     </div>
   );
 }
 
-const data = [
-  {
-    id: "1",
-    name: "غويشة كليوباترا",
-    image: "/images/cleopatra-bangle.png",
-    karat: 21,
-    weight: 18.6,
-    price: 134620,
-    goldPrice: 123448,
-    makingFee: 11172,
-    quantity: 1,
-    discountTag: "خصم ١٥% على المصنعية",
-  },
-  {
-    id: "2",
-    name: "خاتم سوليتير كلاسيك",
-    image: "/images/solitaire-ring.png",
-    karat: 18,
-    weight: 3.2,
-    price: 24850,
-    goldPrice: 18189,
-    makingFee: 6661,
-    quantity: 1,
-    discountTag: null,
-  },
-  {
-    id: "3",
-    name: "طقم زفاف كامل",
-    image: "/images/wedding-set.png",
-    karat: 21,
-    weight: 42.3,
-    price: 305170,
-    goldPrice: 280745,
-    makingFee: 24425,
-    quantity: 1,
-    discountTag: "خصم ١٥% على المصنعية",
-  },
-];
+export default function CartUnit({
+  lines,
+  issues,
+  isDrawer = false,
+  mutationPending,
+  onUpdateQuantity,
+  onRemove,
+}: CartUnitProps) {
+  return (
+    <div
+      className={`flex flex-col gap-3 overflow-visible sm:gap-4 sm:overflow-auto ${
+        isDrawer
+          ? "border border-b px-4 py-5 shadow"
+          : "sm:rounded-2xl sm:border sm:border-b sm:px-4 sm:py-5 sm:shadow"
+      }`}>
+      {lines.map((line) => {
+        const lineIssue = issues.find((issue) => issue.line_id === line.id);
+        const isMadeToOrder = line.product.type === "made_to_order";
+
+        return (
+          <article
+            key={line.id}
+            className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 border-b pb-3 last:border-b-0 last:pb-0 sm:flex sm:justify-between sm:gap-10 sm:pb-4 ${
+              isDrawer
+                ? ""
+                : "rounded-2xl border border-border p-3 sm:rounded-none sm:border-0 sm:border-b sm:p-0"
+            }`}>
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <CartProductImage line={line} />
+              <div className="flex min-w-0 flex-col gap-2">
+                <h3 className="truncate text-sm font-bold text-textprimary">
+                  {line.product.name}
+                </h3>
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="rounded-full bg-bg px-2 py-1 text-xs text-secondary">
+                    عيار {covertToArabicNumber(line.karat)}
+                  </span>
+                  <span className="rounded-full bg-bg px-2 py-1 text-xs text-secondary">
+                    {covertToArabicNumber(line.gross_grams)} جرام
+                  </span>
+                  {line.making_discount_pct > 0 && (
+                    <span className="rounded-full bg-[#DCA60D29] px-2 py-1 text-xs font-bold text-theme">
+                      خصم {covertToArabicNumber(line.making_discount_pct)}٪ على المصنعية
+                    </span>
+                  )}
+                  {line.options?.size && (
+                    <span className="rounded-full bg-bg px-2 py-1 text-xs text-secondary">
+                      المقاس {line.options.size}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-secondary">
+                  الذهب {covertToArabicNumber(line.gold_amount)} + المصنعية{" "}
+                  {covertToArabicNumber(line.making_amount)} ج.م
+                  {line.stones_amount > 0 &&
+                    ` + الأحجار ${covertToArabicNumber(line.stones_amount)} ج.م`}
+                </p>
+                {(!line.purchasable || lineIssue) && (
+                  <p className="text-xs font-bold text-red-600" role="status">
+                    {lineIssue?.message_ar || "هذا المنتج غير متاح للشراء حالياً."}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-col items-end gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-4">
+              <div className="flex flex-col items-end">
+                <p className="text-lg font-black text-textprimary">
+                  {covertToArabicNumber(line.line_total)}{" "}
+                  <span className="text-xs font-medium text-secondary">ج.م</span>
+                </p>
+                <p className="text-xs text-secondary">إجمالي المنتج</p>
+              </div>
+              <ControllerSet
+                quantity={isMadeToOrder ? line.qty : 1}
+                canChangeQuantity={isMadeToOrder}
+                disabled={mutationPending}
+                onIncrease={() => onUpdateQuantity(line.id, line.qty + 1)}
+                onDecrease={() => onUpdateQuantity(line.id, line.qty - 1)}
+                onRemove={() => onRemove(line.id)}
+              />
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}

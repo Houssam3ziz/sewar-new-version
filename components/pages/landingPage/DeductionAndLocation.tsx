@@ -44,28 +44,28 @@ export default function DeductionAndLocation({
   }
 
   return (
-    <div className="px-20 mt-10 flex flex-col">
-      <div className="bg-bg p-7 flex rounded-3xl justify-between items-center">
+    <div className="mt-10 flex flex-col gap-8 px-5 sm:px-8 lg:px-20">
+      <div className="flex flex-col items-start justify-between gap-5 rounded-3xl bg-bg p-5 sm:flex-row sm:items-center sm:p-7">
         <div className="">
           <div className="self-start w-max bg-primary font-bold text-[11.5px] px-3 text-white py-1.5 rounded-full">
             لفترة محدودة
           </div>
-          <h2 className="font-black text-[36px]">خصم ٥٠٪ على المصنعية</h2>
+          <h2 className="text-2xl font-black sm:text-[36px]">خصم ٥٠٪ على المصنعية</h2>
           <p className="text-sm text-secondary">
             على كل الخواتم والدبل عيار ٢١ — سعر الذهب زي ما هو، الخصم على أجر
             الصنعة بس
           </p>
         </div>
         <ButtonComp
-          className="bg-primary font-bold text-white text-sm px-5 py-3 rounded-xl"
+          className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white sm:w-auto"
           link=""
           text="تسوّق العرض"
           type="button"
         />
       </div>
-      <div className="mt-10 grid grid-cols-11 border border-border overflow-hidden rounded-2xl">
-        <div className="col-span-6 py-11 ps-12 flex flex-col gap-2 justify-center">
-          <h2 className="font-black text-[30px]">
+      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border lg:grid-cols-11">
+        <div className="flex flex-col justify-center gap-2 p-5 sm:p-8 lg:col-span-6 lg:py-11 lg:ps-12">
+          <h2 className="text-2xl font-black sm:text-[30px]">
             {showroom?.name || "زور معرضنا"}
           </h2>
           {contactDetails.map((info) => (
@@ -90,7 +90,7 @@ export default function DeductionAndLocation({
             </div>
           ))}
         </div>
-        <div className="col-span-5 flex justify-center items-center h-full">
+        <div className="flex min-h-[220px] items-center justify-center lg:col-span-5 lg:h-full">
           <Location geo={showroom?.geo ?? null} address={address ?? null} />
         </div>
       </div>

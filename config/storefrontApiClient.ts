@@ -10,6 +10,7 @@ const apiPrefix = "/api/v1/ecommerce";
 export class StorefrontApiError extends Error {
   readonly status: number | null;
   readonly code: string | null;
+  readonly retryAfterSeconds: number | null;
   readonly fieldErrors: Record<string, string[]>;
   readonly responseBody: unknown;
 
@@ -17,12 +18,14 @@ export class StorefrontApiError extends Error {
     message,
     status = null,
     code = null,
+    retryAfterSeconds = null,
     fieldErrors = {},
     responseBody,
   }: {
     message: string;
     status?: number | null;
     code?: string | null;
+    retryAfterSeconds?: number | null;
     fieldErrors?: Record<string, string[]>;
     responseBody?: unknown;
   }) {
@@ -30,6 +33,7 @@ export class StorefrontApiError extends Error {
     this.name = "StorefrontApiError";
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
     this.fieldErrors = fieldErrors;
     this.responseBody = responseBody;
   }
@@ -115,6 +119,18 @@ export function toStorefrontApiError(error: unknown): StorefrontApiError {
         : typeof businessError?.error === "string"
           ? businessError.error
           : null;
+    const retryAfterHeader = axiosError.response?.headers?.["retry-after"];
+    const retryAfterHeaderValue = Array.isArray(retryAfterHeader)
+      ? retryAfterHeader[0]
+      : retryAfterHeader;
+    const retryAfterFromHeader =
+      typeof retryAfterHeaderValue === "string"
+        ? Number(retryAfterHeaderValue)
+        : NaN;
+    const retryAfterFromBody =
+      typeof businessError?.retry_after === "number"
+        ? businessError.retry_after
+        : NaN;
     const message =
       (typeof businessError?.message_ar === "string" &&
         businessError.message_ar) ||
@@ -128,6 +144,11 @@ export function toStorefrontApiError(error: unknown): StorefrontApiError {
       message,
       status: axiosError.response?.status ?? null,
       code,
+      retryAfterSeconds: Number.isFinite(retryAfterFromHeader)
+        ? Math.max(0, Math.ceil(retryAfterFromHeader))
+        : Number.isFinite(retryAfterFromBody)
+          ? Math.max(0, Math.ceil(retryAfterFromBody))
+          : null,
       fieldErrors: getFieldErrors(payload?.errors),
       responseBody: body,
     });

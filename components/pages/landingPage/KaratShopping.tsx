@@ -15,7 +15,7 @@ export default async function KaratShopping() {
   }
 
   return (
-    <div className="px-20">
+    <div className="px-5 sm:px-8 lg:px-20">
       <SectionHeading
         title="تسوّق بالعيار"
         dsec="كل عيار وليه استخدامه — اختار اللي يناسبك وشوف القطع المتاحة"
@@ -25,7 +25,7 @@ export default async function KaratShopping() {
           بيانات العيارات غير متاحة حالياً.
         </div>
       ) : (
-        <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid w-full grid-cols-1 gap-3 sm:gap-5 md:grid-cols-3">
           {[...karats]
             .sort(
               (first, second) =>

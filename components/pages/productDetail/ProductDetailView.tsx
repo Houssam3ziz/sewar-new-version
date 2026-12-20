@@ -91,8 +91,8 @@ function ProductGallery({ product }: { product: ProductDetail }) {
     );
 
   return (
-    <section className="w-full" aria-label="صور المنتج">
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-bg">
+    <section className="w-full px-5 sm:px-0" aria-label="صور المنتج">
+      <div className="relative -mx-5 aspect-square overflow-hidden rounded-none bg-bg sm:mx-0 sm:rounded-2xl">
         {selectedImage && imageIsAvailable(selectedImage.url) ? (
           <Image
             src={selectedImage.url}
@@ -315,6 +315,13 @@ export default function ProductDetailView({
   const canSelectQuantity =
     product.type === "made_to_order" && product.max_qty > 1;
   const sizeIsRequired = hasSizeOptions && !selectedSize;
+  const addToCartDisabled =
+    !canPurchase ||
+    !product.price_breakdown ||
+    sizeIsRequired ||
+    !cartUiMounted ||
+    mutationPending ||
+    cartStatus !== "ready";
 
   const handleAddToCart = async () => {
     setAddedToCart(false);
@@ -328,10 +335,10 @@ export default function ProductDetailView({
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-6 sm:px-8 lg:px-20 lg:pt-10">
+    <main className="mx-auto w-full max-w-[1440px] px-0 pb-28 pt-0 sm:px-8 sm:pb-16 sm:pt-6 lg:px-20 lg:pt-10">
       <nav
         aria-label="مسار التنقل"
-        className="mb-6 flex flex-wrap items-center gap-2 text-xs text-secondary sm:text-sm">
+        className="mb-6 hidden flex-wrap items-center gap-2 px-5 text-xs text-secondary sm:flex sm:px-0 sm:text-sm">
         <Link href="/" className="transition hover:text-primary">
           الرئيسية
         </Link>
@@ -351,10 +358,10 @@ export default function ProductDetailView({
         </span>
       </nav>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
         <ProductGallery product={product} />
 
-        <section className="flex min-w-0 flex-col gap-5">
+        <section className="flex min-w-0 flex-col gap-5 px-5 sm:px-0">
           <div className="flex flex-wrap items-center gap-2">
             {product.sku && (
               <span className="text-xs text-secondary">
@@ -483,16 +490,9 @@ export default function ProductDetailView({
             )}
             <button
               type="button"
-              disabled={
-                !canPurchase ||
-                !product.price_breakdown ||
-                sizeIsRequired ||
-                !cartUiMounted ||
-                mutationPending ||
-                cartStatus !== "ready"
-              }
+              disabled={addToCartDisabled}
               onClick={() => void handleAddToCart()}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary">
+              className="hidden h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary sm:flex">
               {mutationPending ? "جارٍ الإضافة..." : "أضيفي للسلة"}
             </button>
           </div>
@@ -508,15 +508,15 @@ export default function ProductDetailView({
           )}
 
           {trustItems.length > 0 && (
-            <ul className="grid grid-cols-1 gap-3 border-y border-border py-5 sm:grid-cols-3">
+            <ul className="grid grid-cols-3 gap-2 border-y border-border py-5 sm:gap-3">
               {trustItems.map((item) => {
                 const Icon = trustIcons[item.icon];
 
                 return (
                   <li
                     key={`${item.icon}-${item.title}`}
-                    className="flex items-center gap-3 text-textprimary">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bg text-theme">
+                    className="flex min-w-0 flex-col items-center gap-1 text-center text-textprimary sm:flex-row sm:gap-3 sm:text-start">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bg text-theme sm:size-10">
                       <Icon aria-hidden="true" size={19} strokeWidth={1.7} />
                     </span>
                     <span className="min-w-0">
@@ -593,7 +593,7 @@ export default function ProductDetailView({
       </div>
 
       {product.similar.length > 0 && (
-        <section className="mt-16 sm:mt-20">
+        <section className="mt-12 px-5 sm:mt-20 sm:px-0">
           <div className="mb-7 flex items-end justify-between">
             <div>
               <h2 className="text-2xl font-black text-textprimary sm:text-[30px]">
@@ -619,6 +619,28 @@ export default function ProductDetailView({
           </div>
         </section>
       )}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border bg-white px-5 py-3 shadow-[0_-8px_24px_rgba(42,33,26,0.08)] sm:hidden">
+        <div className="shrink-0">
+          <p className="text-lg font-black text-textprimary">
+            {product.price_breakdown
+              ? formatNumber(product.price_breakdown.total)
+              : "—"}
+            <span className="ms-1 text-[10px] font-medium text-secondary">
+              ج.م
+            </span>
+          </p>
+          <p className="text-[10px] text-secondary">
+            عيار {formatNumber(product.karat)}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={addToCartDisabled}
+          onClick={() => void handleAddToCart()}
+          className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary">
+          {mutationPending ? "جارٍ الإضافة..." : "أضيفي للسلة"}
+        </button>
+      </div>
     </main>
   );
 }

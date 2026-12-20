@@ -18,7 +18,7 @@ function CartProductImage({ line }: { line: CartLine }) {
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg">
+    <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg sm:size-24">
       {line.product.image && !failed ? (
         <Image
           alt={line.product.name}
@@ -52,8 +52,10 @@ export default function CartUnit({
 }: CartUnitProps) {
   return (
     <div
-      className={`flex flex-col gap-4 overflow-auto border border-b px-4 py-5 shadow ${
-        isDrawer ? "" : "rounded-2xl"
+      className={`flex flex-col gap-3 overflow-visible sm:gap-4 sm:overflow-auto ${
+        isDrawer
+          ? "border border-b px-4 py-5 shadow"
+          : "sm:rounded-2xl sm:border sm:border-b sm:px-4 sm:py-5 sm:shadow"
       }`}>
       {lines.map((line) => {
         const lineIssue = issues.find((issue) => issue.line_id === line.id);
@@ -62,8 +64,12 @@ export default function CartUnit({
         return (
           <article
             key={line.id}
-            className="flex flex-col justify-between gap-4 border-b pb-4 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:gap-10">
-            <div className="flex min-w-0 items-center gap-3">
+            className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 border-b pb-3 last:border-b-0 last:pb-0 sm:flex sm:justify-between sm:gap-10 sm:pb-4 ${
+              isDrawer
+                ? ""
+                : "rounded-2xl border border-border p-3 sm:rounded-none sm:border-0 sm:border-b sm:p-0"
+            }`}>
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <CartProductImage line={line} />
               <div className="flex min-w-0 flex-col gap-2">
                 <h3 className="truncate text-sm font-bold text-textprimary">
@@ -100,7 +106,7 @@ export default function CartUnit({
                 )}
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
+            <div className="flex min-w-0 flex-col items-end gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-4">
               <div className="flex flex-col items-end">
                 <p className="text-lg font-black text-textprimary">
                   {covertToArabicNumber(line.line_total)}{" "}

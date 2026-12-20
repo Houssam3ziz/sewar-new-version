@@ -4,17 +4,17 @@ import Image from "next/image";
 
 export default function Reviews() {
   return (
-    <div className="px-20">
+    <div className="px-5 sm:px-8 lg:px-20">
       <SectionHeading
         title="عملاؤنا بيقولوا إيه"
         btn={{ link: "/", btntxt: "كل التقييمات" }}
         dsec="تقييمات حقيقية من عملاء استلموا طلباتهم"
       />
-      <section className="relative overflow-hidden bg-[#120f0d] mt-5 py-6 px-8 rounded-2xl text-white dir-rtl">
+      <section className="relative mt-5 overflow-hidden rounded-2xl bg-[#120f0d] px-4 py-5 text-white dir-rtl sm:px-8 sm:py-6">
         <div className="pointer-events-none absolute -bottom-32 -right-32 h-100 w-100 rounded-full bg-[#d4af37]/10 blur-2xl" />
-        <div className="grid place-items-center grid-cols-5 items-center w-full justify-between">
-          <div className="justify-self-start flex gap-5 items-center">
-            <h2 className="text-[44px] font-black">٤٫٩</h2>
+        <div className="grid w-full grid-cols-2 items-center gap-3 lg:grid-cols-5 lg:place-items-center lg:justify-between">
+          <div className="col-span-2 flex items-center gap-3 justify-self-start lg:col-span-1 lg:gap-5">
+            <h2 className="text-3xl font-black sm:text-[44px]">٤٫٩</h2>
             <div className="flex flex-col gap-1">
               <div className="flex gap-1">
                 {Array.from({ length: 5 }).map((_, index: number) => (
@@ -34,7 +34,7 @@ export default function Reviews() {
           {stats.map((stat, index: number) => (
             <div
               key={index}
-              className="border-e grow w-full flex flex-col justify-center items-center border-e-white/16 col-span-1">
+              className="col-span-1 flex w-full grow flex-col items-center justify-center border-e border-e-white/16 lg:col-span-1">
               <h3 className="font-bold text-[20px]">{stat.value}</h3>
               <p className="text-[12px] font-medium text-secondary">
                 {stat.label}
@@ -44,13 +44,13 @@ export default function Reviews() {
           <ButtonComp
             icon="/icons/edit.svg"
             text="اكتب تقييمك"
-            className="rounded-full justify-self-end col-span-1 bg-white text-black text-sm font-bold px-5 py-4 cursor-pointer"
+            className="col-span-2 w-full cursor-pointer justify-self-end rounded-full bg-white px-5 py-3 text-sm font-bold text-black lg:col-span-1 lg:w-auto lg:py-4"
             link="/"
             reverseIcon
           />
         </div>
       </section>
-      <section className="largeGrid mt-10 gap-8">
+      <section className="mt-6 grid grid-cols-1 gap-4 lg:mt-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-3">
         {reviewsCards.map((review, index: number) => (
           <div
             key={index}

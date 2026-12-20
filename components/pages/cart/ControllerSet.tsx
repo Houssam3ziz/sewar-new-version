@@ -20,7 +20,7 @@ export default function ControllerSet({
             aria-label="زيادة الكمية"
             disabled={disabled}
             onClick={onIncrease}
-            className="flex aspect-square cursor-pointer items-center justify-center rounded-lg bg-white p-3 disabled:cursor-not-allowed disabled:opacity-50">
+            className="flex aspect-square cursor-pointer items-center justify-center rounded-lg bg-white p-2 disabled:cursor-not-allowed disabled:opacity-50 sm:p-3">
             <Image alt="" aria-hidden="true" src="/icons/inc.svg" width={8} height={8} />
           </button>
           <span aria-live="polite" className="min-w-5 text-center">
@@ -31,7 +31,7 @@ export default function ControllerSet({
             aria-label="تقليل الكمية"
             disabled={disabled || quantity <= 1}
             onClick={onDecrease}
-            className="flex aspect-square cursor-pointer items-center justify-center rounded-lg bg-white p-3 disabled:cursor-not-allowed disabled:opacity-50">
+            className="flex aspect-square cursor-pointer items-center justify-center rounded-lg bg-white p-2 disabled:cursor-not-allowed disabled:opacity-50 sm:p-3">
             <Image alt="" aria-hidden="true" src="/icons/dec.svg" width={8} height={8} />
           </button>
         </div>
@@ -45,7 +45,7 @@ export default function ControllerSet({
         aria-label="إزالة المنتج من السلة"
         disabled={disabled}
         onClick={onRemove}
-        className="flex cursor-pointer items-center justify-center rounded-xl bg-bg px-4 py-3 disabled:cursor-not-allowed disabled:opacity-50">
+        className="flex cursor-pointer items-center justify-center rounded-xl bg-bg px-3 py-2 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:py-3">
         <Image alt="" aria-hidden="true" src="/icons/trash.svg" width={20} height={17} />
       </button>
     </div>

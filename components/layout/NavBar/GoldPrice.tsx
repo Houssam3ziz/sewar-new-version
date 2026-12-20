@@ -19,8 +19,8 @@ export default async function GoldPrice() {
   // Graceful fallback UI when API fails (or return null to hide completely)
   if (!goldPrices) {
     return (
-      <div className="flex justify-between items-center px-23 py-4 text-sm text-secondary">
-        <p>تعذر تحميل أسعار الذهب حالياً</p>
+      <div className="flex min-w-0 items-center justify-between gap-3 px-4 py-2 text-xs text-secondary sm:px-8 sm:py-3 lg:px-20 lg:text-sm">
+        <p className="min-w-0 truncate">تعذر تحميل أسعار الذهب حالياً</p>
         <GoldTagRefresh />
       </div>
     );
@@ -29,19 +29,22 @@ export default async function GoldPrice() {
   const goldList = goldPrices.karats;
 
   return (
-    <div className="flex justify-between items-center px-23 py-4">
-      <div className="flex gap-10">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-success" />
-          <h3 className="text-theme font-bold text-[12.5px]">
-            أسعار الذهب اليوم
+    <div className="flex min-w-0 items-center justify-between gap-3 px-4 py-2 sm:px-8 lg:px-20">
+      <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden sm:gap-6 lg:gap-10">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="size-2 rounded-full bg-success" />
+          <h3 className="whitespace-nowrap text-[11px] font-bold text-theme sm:text-[12.5px]">
+            <span className="sm:hidden">اليوم</span>
+            <span className="hidden sm:inline">أسعار الذهب اليوم</span>
           </h3>
         </div>
-        <div className="flex gap-6">
+        <div className="flex min-w-0 items-center gap-4 overflow-x-auto whitespace-nowrap sm:gap-6">
           {goldList.map((gold, index) => (
             <div className="flex gap-2 items-center" key={index}>
-              <p className="text-sm font-medium text-secondary">{gold.label}</p>
-              <p className="text font-bold">
+              <p className="text-[10px] font-medium text-secondary sm:text-sm">
+                {gold.label}
+              </p>
+              <p className="text-xs font-bold sm:text-sm">
                 {gold.price_per_gram === null
                   ? "—"
                   : covertToArabicNumber(gold.price_per_gram)}
@@ -50,7 +53,9 @@ export default async function GoldPrice() {
           ))}
         </div>
       </div>
-      <GoldTagRefresh initialTime={goldPrices.updated_at} />
+      <div className="hidden shrink-0 sm:block">
+        <GoldTagRefresh initialTime={goldPrices.updated_at} />
+      </div>
     </div>
   );
 }

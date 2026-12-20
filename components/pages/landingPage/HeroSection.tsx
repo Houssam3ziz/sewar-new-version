@@ -3,7 +3,7 @@ import PriceCards from "./PriceCards";
 
 export default function HeroSection() {
   return (
-    <section className="relative w-full h-[88vh] min-h-125 max-h-200 flex items-center justify-start transform-3d overflow-hidden">
+    <section className="relative flex h-[68vh] min-h-[430px] max-h-[680px] w-full items-end justify-start overflow-hidden transform-3d sm:h-[88vh] sm:min-h-125 sm:max-h-200 sm:items-center">
       <video
         autoPlay
         loop
@@ -15,29 +15,29 @@ export default function HeroSection() {
         <source src="/videos/hero-bg.mp4" type="video/mp4" />
         <source src="/videos/hero-bg.webm" type="video/webm" />
       </video>
-      <div className="px-20 flex flex-col relative gap-6">
-        <h2 className="text-[62px] font-black text-white leading-[1.15]">
+      <div className="relative flex w-full flex-col gap-4 px-5 pb-6 text-end sm:gap-6 sm:px-8 sm:pb-0 lg:px-20">
+        <h2 className="text-[32px] font-black leading-[1.2] text-white sm:text-[44px] lg:text-[62px]">
           أناقة الذهب بين يديك
         </h2>
-        <p className="text-secondary text-[18px]">
+        <p className="text-sm text-secondary sm:text-[18px]">
           تشكيلة فاخرة من الخواتم والغوايش والأطقم — مصنوعة بإتقان ومدموغة
           رسمياً،
-          <br /> بأسعار تتحدّث مع سعر الذهب لحظة بلحظة.
+          <br className="hidden sm:block" /> بأسعار تتحدّث مع سعر الذهب لحظة بلحظة.
         </p>
         <PriceCards />
-        <div className="flex gap-3 items-center">
+        <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
           <ButtonComp
             text="تسوّق الآن"
             link="/asd"
             redirect
             icon="/icons/shopping-cart.svg"
-            className="text-white text-[15px] font-bold cursor-pointer bg-primary w-max! rounded-2xl px-7.5 py-4"
+            className="w-full cursor-pointer rounded-2xl bg-primary px-6 py-3.5 text-[15px] font-bold text-white sm:w-max! sm:px-7.5 sm:py-4"
           />
           <ButtonComp
             text="زيارة المعرض"
             link="/asd"
             redirect
-            className="text-white text-[15px] bg-white/14 backdrop-blur-[2px] font-bold cursor-pointer w-max rounded-2xl px-7.5 py-4"
+            className="hidden w-max cursor-pointer rounded-2xl bg-white/14 px-7.5 py-4 text-[15px] font-bold text-white backdrop-blur-[2px] sm:flex"
           />
         </div>
       </div>

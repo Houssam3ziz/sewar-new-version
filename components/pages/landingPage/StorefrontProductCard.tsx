@@ -91,7 +91,7 @@ export default function StorefrontProductCard({
           </button>
         )}
       </div>
-      <div className="flex min-h-[164px] flex-1 flex-col p-[18px]">
+      <div className="flex min-h-[150px] flex-1 flex-col p-3 sm:min-h-[164px] sm:p-[18px]">
         {resolvedProductHref ? (
           <Link href={resolvedProductHref} className="block min-w-0">
             <h3 className="truncate text-sm font-bold text-textprimary">
@@ -103,7 +103,7 @@ export default function StorefrontProductCard({
             {product.name}
           </h3>
         )}
-        <div className="mt-3 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2 sm:mt-3">
           <span className="rounded-md bg-bg px-2.5 py-1 text-xs text-secondary">
             عيار {covertToArabicNumber(product.karat)}
           </span>
@@ -116,7 +116,7 @@ export default function StorefrontProductCard({
             {availabilityLabel}
           </span>
         )}
-        <div className="mt-auto flex items-end justify-between pt-5">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-4 sm:flex-nowrap sm:pt-5">
           <div>
             {product.price === null ? (
               <p className="text-sm font-bold text-secondary">

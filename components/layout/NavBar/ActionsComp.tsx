@@ -1,4 +1,3 @@
-import SideCart from "@/components/layout/NavBar/SideCart";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -8,8 +7,7 @@ export default function ActionsComp({
   wishlistEnabled: boolean;
 }) {
   return (
-    <div className="flex gap-3">
-      <SideCart />
+    <div className="hidden gap-3 xl:order-4 xl:flex">
       {wishlistEnabled && (
         <Link
           href="/"

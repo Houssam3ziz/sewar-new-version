@@ -6,31 +6,31 @@ import { covertToArabicNumber } from "@/utils/formatters";
 export default function KaratsCard(props: IkaratCountCard) {
   return (
     <Link className="w-full group" href={props.link} passHref>
-      <div className="flex relative hover:border-primary overflow-clip w-full flex-col rounded-3xl border-2 border-border">
-        <div className="bg-bg text-secondary text-[108px] font-black flex h-[190px] justify-center items-center">
+      <div className="relative flex w-full flex-row overflow-clip rounded-2xl border-2 border-border hover:border-primary md:flex-col md:rounded-3xl">
+        <div className="flex h-[92px] w-[88px] shrink-0 items-center justify-center bg-bg text-4xl font-black text-secondary sm:w-[100px] md:h-[190px] md:w-full md:text-[108px]">
           {covertToArabicNumber(props.karat)}
         </div>
         {props.indemand && (
-          <p className="self-start absolute top-5 right-3 w-max bg-primary font-bold text-[11.5px] px-3 text-white py-1.5 rounded-full">
+          <p className="absolute end-2 top-2 w-max rounded-full bg-primary px-2 py-1 text-[9px] font-bold text-white md:end-3 md:top-5 md:px-3 md:py-1.5 md:text-[11.5px]">
             الأكثر طلباً
           </p>
         )}
-        <div className="pr-6 py-4.5 flex h-[110px] justify-between pl-4 items-center">
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2 py-2 pe-2 ps-3 md:h-[110px] md:px-6 md:py-4.5">
           <div className="text-right">
-            <div className="bg-white  flex items-center  gap-3">
-              <h3 className="font-black text-[22px]">
+            <div className="flex items-center gap-2 bg-white md:gap-3">
+              <h3 className="text-base font-black md:text-[22px]">
                 عيار {covertToArabicNumber(props.karat)}
               </h3>
-              <p className="font-medium text-sm text-secondary bg-bg px-3 py-1 rounded-full">
+              <p className="rounded-full bg-bg px-2 py-1 text-[10px] font-medium text-secondary md:px-3 md:text-sm">
                 {covertToArabicNumber(props.count)} قطعة
               </p>
             </div>
-            <p className="text-secondary text-[11.5px] font-medium">
+            <p className="text-[10px] font-medium text-secondary md:text-[11.5px]">
               {props.price === null ? (
                 "السعر غير متاح حالياً"
               ) : (
                 <>
-                  <span className="text-theme text-[16px] font-bold pe-2">
+                  <span className="pe-2 text-[12px] font-bold text-theme md:text-[16px]">
                     {covertToArabicNumber(props.price)}
                   </span>
                   ج.م / جرام
@@ -38,10 +38,12 @@ export default function KaratsCard(props: IkaratCountCard) {
               )}
             </p>
             {props.desc && (
-              <p className="text-secondary text-[12px]">{props.desc}</p>
+              <p className="hidden text-[12px] text-secondary md:block">
+                {props.desc}
+              </p>
             )}
           </div>
-          <div className="flex p-3 items-center bg-bg group-hover:bg-primary rounded-md justify-center">
+          <div className="flex shrink-0 items-center justify-center rounded-md bg-bg p-2 group-hover:bg-primary md:p-3">
             <LeftArrow className="group-hover:stroke-white stroke-black" />
           </div>
         </div>

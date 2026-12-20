@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function NewArrivalsSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-6 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
       {Array.from({ length: 4 }, (_, index) => (
         <Skeleton
           key={index}
@@ -44,7 +44,7 @@ async function NewArrivalsProducts({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-6 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
       {products.slice(0, 4).map((product) => (
         <StorefrontProductCard
           key={product.id}

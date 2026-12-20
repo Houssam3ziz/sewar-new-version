@@ -41,7 +41,7 @@ export default function BestSelling({
   });
 
   return (
-    <div className="px-20">
+    <div className="px-5 sm:px-8 lg:px-20">
       <SectionHeading
         title="الأكثر مبيعاً"
         dsec="أكتر القطع طلباً من عملائنا خلال ٣٠ يوم"
@@ -69,7 +69,7 @@ export default function BestSelling({
         />
       )}
       {loadingProducts ? (
-        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index: number) => (
             <Skeleton key={index} className=" min-h-87 w-full" />
           ))}
@@ -80,7 +80,7 @@ export default function BestSelling({
             لا توجد منتجات الأكثر مبيعاً في هذا التصنيف حالياً.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {products.products.map((product) => (
               <StorefrontProductCard
                 key={product.id}

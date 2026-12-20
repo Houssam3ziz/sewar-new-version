@@ -18,7 +18,7 @@ export default function OrderingAndNumbering({
 }: ISorting & { count: number }) {
   return (
     <div className="flex justify-between bg-bg rounded-2xl items-center px-4.5 py-3">
-      <h5 className="text-sm">
+      <h5 className="hidden text-sm lg:block">
         بيظهر من {covertToArabicNumber(count)} قطعة
       </h5>
       <div className="bg-white rounded-full px-3">
@@ -26,7 +26,7 @@ export default function OrderingAndNumbering({
           value={sortBy}
           onValueChange={(val) => setSortBy(val as string)}
           items={sortConstant}>
-          <SelectTrigger className="w-full border-0! rounded-2xl shadow-none min-w-36">
+          <SelectTrigger className="w-full min-w-24 rounded-2xl border-0! shadow-none sm:min-w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

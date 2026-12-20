@@ -5,18 +5,19 @@ import Links from "./Links";
 import ActionsComp from "./ActionsComp";
 import GoldPrice from "./GoldPrice";
 import type { StoreConfig } from "@/interfaces/services/webApi";
+import SideCart from "./SideCart";
 
 export default function NavBar({ store }: { store: StoreConfig | null }) {
   return (
     <Fragment>
       {store?.announcement && (
-        <div className="bg-bDeep py-3 font-medium text-sm">
-          <p className="text-center text-white">{store.announcement}</p>
+        <div className="bg-bDeep px-3 py-2 text-xs font-medium sm:py-3 sm:text-sm">
+          <p className="line-clamp-1 text-center text-white">{store.announcement}</p>
         </div>
       )}
-      <div className="sticky top-0 z-30 bg-white border-b-2 border-b-border w-full">
-        <div className="flex items-center gap-2 py-2 px-20">
-          <div className="min-w-30">
+      <div className="sticky top-0 z-30 w-full border-b-2 border-b-border bg-white">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:px-8 xl:flex xl:gap-2 xl:px-20">
+          <div className="col-start-2 row-start-1 justify-self-center xl:order-1 xl:shrink-0">
             <Image
               quality={100}
               alt={store?.name || "سوار"}
@@ -26,12 +27,17 @@ export default function NavBar({ store }: { store: StoreConfig | null }) {
               unoptimized
               priority
               loading="eager"
-              className="object-contain"
+              className="h-10 w-14 object-contain xl:h-16 xl:w-30"
             />
           </div>
           <Links />
-          <SearchComp />
-          <ActionsComp wishlistEnabled={store?.features?.wishlist ?? false} />
+          <div className="col-start-3 row-start-1 flex min-w-0 items-center gap-2 xl:order-3 xl:flex-1 xl:flex-row-reverse">
+            <SideCart />
+            <SearchComp />
+          </div>
+          <ActionsComp
+            wishlistEnabled={store?.features?.wishlist ?? false}
+          />
         </div>
       </div>
       <GoldPrice />

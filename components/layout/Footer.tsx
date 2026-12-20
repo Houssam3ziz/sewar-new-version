@@ -14,7 +14,7 @@ function getFooterHref(type: string, target: string): string | null {
   }
   if (type === "route") {
     const routes: Record<string, string> = {
-      track: "/track-order",
+      track: "/track",
       contact: "/contact-us",
     };
     return routes[target] ?? null;
@@ -145,8 +145,8 @@ export default async function Footer({
   };
 
   return (
-    <footer className="px-20 bg-bDeep">
-      <div className="pt-14 grid grid-cols-4 gap-5 pb-10 border-b border-b-white/12">
+    <footer className="bg-bDeep px-5 sm:px-8 lg:px-20">
+      <div className="grid grid-cols-1 gap-7 border-b border-b-white/12 pb-8 pt-10 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-5 lg:pb-10 lg:pt-14">
         <div className="flex flex-col gap-2">
           <Image
             alt={store?.name || "سِوار"}
@@ -182,14 +182,14 @@ export default async function Footer({
             {column.links.map((link) =>
               isExternalHref(link.href) ? (
                 <a
-                  className="text-secondary text-[14px]"
+                  className="min-w-0 break-all text-secondary text-[14px]"
                   href={link.href}
                   key={`${link.label}:${link.href}`}>
                   {link.label}
                 </a>
               ) : (
                 <Link
-                  className="text-secondary text-[14px]"
+                  className="min-w-0 break-all text-secondary text-[14px]"
                   href={link.href}
                   key={`${link.label}:${link.href}`}>
                   {link.label}
@@ -199,7 +199,7 @@ export default async function Footer({
           </div>
         ))}
       </div>
-      <div className="flex justify-between text-[12.5px] text-secondary py-10">
+      <div className="flex flex-col gap-2 py-6 text-[11px] text-secondary sm:flex-row sm:justify-between sm:py-8 sm:text-[12.5px] lg:py-10">
         <p>
           © {new Date().getFullYear()} {store?.name || "سِوار"} — جميع الحقوق
           محفوظة

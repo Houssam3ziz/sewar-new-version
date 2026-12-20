@@ -9,6 +9,7 @@ import {
   type FormEvent,
   type InputHTMLAttributes,
 } from "react";
+import { LockKeyhole } from "lucide-react";
 import { useCartStore } from "@/config/zustand/store";
 import { refreshCartState } from "@/hooks/cartState";
 import type {
@@ -55,10 +56,16 @@ function money(value: number) {
 }
 
 function isValidEgyptianMobile(value: string) {
-  return /^01[0125]\d{8}$/.test(value.replace(/[\s-]/g, ""));
+  return /^(?:01[0125]\d{8}|\+201[0125]\d{8}|201[0125]\d{8}|00201[0125]\d{8})$/.test(
+    value.replace(/[\s-]/g, ""),
+  );
 }
 
-function fieldError(field: FormField, form: CheckoutForm): string | null {
+function fieldError(
+  field: FormField,
+  form: CheckoutForm,
+  cityRequired = false,
+): string | null {
   const value = form[field].trim();
   if (field === "name" && value.length < 3) {
     return "يرجى إدخال الاسم بالكامل (٣ أحرف على الأقل).";
@@ -75,6 +82,9 @@ function fieldError(field: FormField, form: CheckoutForm): string | null {
   }
   if (field === "governorateCode" && !value) {
     return "اختاري المحافظة.";
+  }
+  if (field === "cityCode" && cityRequired && !value) {
+    return "اختاري المدينة / الحي.";
   }
   if (field === "address" && value.length < 10) {
     return "اكتبي عنواناً تفصيلياً (١٠ أحرف على الأقل).";
@@ -171,6 +181,9 @@ export default function Checkout({
     selectedPayment?.channels?.find(
       (channel) => channel.code === selectedChannelCode,
     ) ?? selectedPayment?.channels?.[0];
+  const cityRequired =
+    selectedShipping?.type === "door" &&
+    Boolean(selectedGovernorate?.cities.length);
   const lockExpired = Boolean(cart?.lock) && lockSecondsRemaining === 0;
   const cartContentsKey =
     cart?.lines.map((line) => `${line.id}:${line.qty}:${line.line_total}`).join(",") ??
@@ -289,7 +302,7 @@ export default function Checkout({
   const shownFieldError = (field: FormField) =>
     touched[field] &&
     (field !== "cityCode" || Boolean(selectedGovernorate?.cities.length))
-      ? fieldError(field, form)
+      ? fieldError(field, form, cityRequired)
       : null;
 
   const markTouched = (field: FormField) =>
@@ -381,7 +394,7 @@ export default function Checkout({
     ) as Partial<Record<FormField, boolean>>;
     setTouched(nextTouched);
     const hasErrors = (Object.keys(nextTouched) as FormField[]).some((field) =>
-      fieldError(field, form),
+      fieldError(field, form, cityRequired),
     );
     if (!hasErrors) {
       setPageError(
@@ -399,7 +412,7 @@ export default function Checkout({
     <main className="w-full flex-1 bg-white">
       <div className="bg-bg">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between px-4 py-5 sm:px-8 lg:px-10">
-          <Link href="/cart" className="text-xs font-bold text-theme">
+          <Link href="/cart" className="hidden text-xs font-bold text-theme sm:block">
             رجوع للسلة
           </Link>
           <div className="text-end">
@@ -408,7 +421,7 @@ export default function Checkout({
             </h1>
             <ol
               aria-label="خطوات إتمام الطلب"
-              className="mt-3 flex items-center justify-end gap-3 text-xs">
+              className="mt-3 flex items-center justify-end gap-2 text-[10px] sm:gap-3 sm:text-xs">
               <li className="font-bold text-theme" aria-current="step">
                 ١&nbsp; البيانات
               </li>
@@ -421,7 +434,31 @@ export default function Checkout({
         </div>
       </div>
 
-      <div className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-10 lg:py-8">
+      {cart.lock && (
+        <div className="mx-auto mt-4 flex w-full max-w-[1280px] items-center justify-between gap-3 rounded-2xl border border-[#DCA60D59] bg-[#DCA60D1A] px-4 py-3 lg:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <Image
+              alt=""
+              aria-hidden="true"
+              src="/icons/timer.svg"
+              width={19}
+              height={19}
+            />
+            <p className="text-xs font-bold text-textprimary">
+              {lockExpired
+                ? "انتهت مهلة تثبيت السعر"
+                : "سعر الذهب مثبت لطلبك"}
+            </p>
+          </div>
+          <p className="shrink-0 text-sm font-bold text-theme" aria-live="polite">
+            {lockSecondsRemaining === null
+              ? "—"
+              : formatLockCountdown(lockSecondsRemaining)}
+          </p>
+        </div>
+      )}
+
+      <div className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 pb-24 pt-6 sm:px-8 sm:pb-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-10 lg:py-8">
         <form
           id="checkout-details"
           noValidate
@@ -497,7 +534,7 @@ export default function Checkout({
                 جاري تحميل المحافظات والمدن...
               </p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3">
                 <SelectField
                   label="المحافظة"
                   required
@@ -530,7 +567,7 @@ export default function Checkout({
                     label: city.name,
                   }))}
                 />
-                <div className="sm:col-span-2">
+                <div className="col-span-2">
                   <Field
                     label="عنوان بالتفصيل"
                     required={selectedShipping?.type === "door"}
@@ -544,7 +581,7 @@ export default function Checkout({
                     disabled={selectedShipping?.type === "pickup"}
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="col-span-2">
                   <Field
                     label="علامة مميزة (اختياري)"
                     value={form.landmark}
@@ -635,7 +672,7 @@ export default function Checkout({
               </p>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-3 gap-2">
                   {displayedMethods.map((method) => {
                     const compatible =
                       method.available &&
@@ -746,7 +783,7 @@ export default function Checkout({
           </div>
 
           {cart.lock && (
-            <div className="mb-4 rounded-xl bg-[#DCA60D1A] px-3 py-2 text-xs">
+            <div className="mb-4 hidden rounded-xl bg-[#DCA60D1A] px-3 py-2 text-xs lg:block">
               <p className="font-bold text-textprimary" aria-live="polite">
                 {lockExpired
                   ? "انتهت مهلة تثبيت السعر، بنحدّث الأسعار"
@@ -872,13 +909,31 @@ export default function Checkout({
             type="button"
             disabled
             aria-disabled="true"
-            className="mt-3 w-full cursor-not-allowed rounded-xl bg-primary py-3 text-sm font-bold text-white opacity-60">
+            className="mt-3 hidden w-full cursor-not-allowed rounded-xl bg-primary py-3 text-sm font-bold text-white opacity-60 lg:block">
             تأكيد الطلب (غير متاح حالياً)
           </button>
-          <p className="mt-2 text-center text-[10px] text-secondary">
+          <p className="mt-2 hidden text-center text-[10px] text-secondary lg:block">
             إتمام الطلب غير مفعّل حالياً. لم يتم إنشاء طلب أو تنفيذ دفع.
           </p>
         </aside>
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-5 py-3 shadow-[0_-8px_24px_rgba(42,33,26,0.08)] lg:hidden">
+        <div className="mx-auto flex max-w-[600px] items-center gap-3">
+          <div className="shrink-0">
+            <p className="text-lg font-black text-textprimary">
+              {money(quote?.total ?? cart.totals.total)}
+            </p>
+            <p className="text-[10px] text-secondary">شامل الشحن</p>
+          </div>
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-2 text-center text-xs font-bold text-white opacity-60">
+            <LockKeyhole aria-hidden="true" size={16} />
+            تأكيد الطلب والدفع
+          </button>
+        </div>
       </div>
     </main>
   );
@@ -902,15 +957,18 @@ function Field({
   onBlur?: () => void;
   className: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
-  const errorId = `checkout-${inputProps.name || label.replace(/\s+/g, "-")}-error`;
+  const inputId =
+    inputProps.id || `checkout-${inputProps.name || label.replace(/\s+/g, "-")}`;
+  const errorId = `${inputId}-error`;
   return (
     <div>
-      <label className="mb-1.5 block text-xs text-secondary">
+      <label htmlFor={inputId} className="mb-1.5 block text-xs text-secondary">
         {label}
         {required && <span className="text-red-600"> *</span>}
       </label>
       <input
         {...inputProps}
+        id={inputId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
@@ -949,13 +1007,15 @@ function SelectField({
   options: { value: string; label: string }[];
   disabled?: boolean;
 }) {
+  const selectId = `checkout-${label.replace(/\s+/g, "-")}`;
   return (
     <div>
-      <label className="mb-1.5 block text-xs text-secondary">
+      <label htmlFor={selectId} className="mb-1.5 block text-xs text-secondary">
         {label}
         {required && <span className="text-red-600"> *</span>}
       </label>
       <select
+        id={selectId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}

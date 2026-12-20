@@ -20,6 +20,7 @@ export default function SearchComp() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -93,6 +94,7 @@ export default function SearchComp() {
     params.set("page", "1");
     router.push(`/products?${params.toString()}`);
     setIsOpen(false);
+    setIsMobileSearchOpen(false);
     setActiveIndex(-1);
     inputRef.current?.blur();
   };
@@ -114,9 +116,7 @@ export default function SearchComp() {
     if (event.key === "ArrowUp" && entries.length > 0) {
       event.preventDefault();
       setIsOpen(true);
-      setActiveIndex((index) =>
-        index <= 0 ? entries.length - 1 : index - 1,
-      );
+      setActiveIndex((index) => (index <= 0 ? entries.length - 1 : index - 1));
       return;
     }
 
@@ -130,105 +130,129 @@ export default function SearchComp() {
   };
 
   return (
-    <div className="relative w-full">
-      <form
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          navigateToSearch();
-        }}>
-      <TextField
-        parent_classname="bg-bg! rounded-2xl pr-3"
-        className="grow pr-10 py-3"
-        onChange={(event) => {
-          const nextQuery = event.target.value;
-          setQuery(nextQuery);
-          setSuggestions({ products: [], categories: [] });
-          setIsLoading(nextQuery.trim().length >= 2);
-          setErrorMessage(null);
-          setActiveIndex(-1);
-          setIsOpen(true);
+    <div className="relative w-auto min-w-0 xl:w-full">
+      <button
+        type="button"
+        aria-label="البحث عن المنتجات"
+        aria-expanded={isMobileSearchOpen}
+        onClick={() => {
+          setIsMobileSearchOpen((open) => !open);
+          setIsOpen(false);
         }}
-        onFocus={() => setIsOpen(true)}
-        onKeyDown={handleKeyDown}
-        ref={inputRef}
-        value={query}
-        placeholder="ابحث عن خاتم، غويشة، سلسلة..."
-        icon="/icons/search.svg"
-        type="search"
-        name="search"
-        dir="rtl"
-        autoComplete="off"
-        role="combobox"
-        aria-label="ابحث عن المنتجات والتصنيفات"
-        aria-autocomplete="list"
-        aria-expanded={isOpen && query.trim().length >= 2}
-        aria-controls="storefront-search-suggestions"
-        aria-activedescendant={
-          activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
-        }
-      />
-      </form>
-      {isOpen && query.trim().length >= 2 && (
-        <div
-          id="storefront-search-suggestions"
-          role="listbox"
-          aria-label="اقتراحات البحث"
-          className="absolute inset-x-0 top-full z-50 mt-2 max-h-[min(70vh,28rem)] overflow-y-auto rounded-2xl border border-border bg-white p-2 shadow-xl">
-          {isLoading ? (
-            <p className="px-4 py-3 text-sm text-secondary" role="status">
-              جاري البحث...
-            </p>
-          ) : errorMessage ? (
-            <p className="px-4 py-3 text-sm text-red-600" role="alert">
-              {errorMessage}
-            </p>
-          ) : entries.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-secondary" role="status">
-              لا توجد نتائج مطابقة.
-            </p>
-          ) : (
-            <>
-              {suggestions.products.length > 0 && (
-                <p className="px-3 pb-1 pt-2 text-xs font-bold text-secondary">
-                  المنتجات
-                </p>
-              )}
-              {entries.map((entry, index) => (
-                <Fragment key={entry.key}>
-                  {index === suggestions.products.length &&
-                    suggestions.categories.length > 0 && (
-                      <p className="px-3 pb-1 pt-2 text-xs font-bold text-secondary">
-                        التصنيفات
-                      </p>
-                    )}
-                  <Link
-                    id={`search-suggestion-${index}`}
-                    role="option"
-                    aria-selected={activeIndex === index}
-                    href={entry.href}
-                    onClick={() => {
-                      setIsOpen(false);
-                      setActiveIndex(-1);
-                    }}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2 ${
-                      activeIndex === index ? "bg-bg" : "hover:bg-bg"
-                    }`}>
-                    {entry.kind === "product" ? (
-                      <ProductSuggestion product={entry.product} />
-                    ) : (
-                      <span className="w-full py-2 text-sm font-bold text-textprimary">
-                        {entry.category.name}
-                      </span>
-                    )}
-                  </Link>
-                </Fragment>
-              ))}
-            </>
-          )}
-        </div>
-      )}
+        className="flex size-10 items-center justify-center rounded-full bg-bg xl:hidden">
+        <Image
+          alt=""
+          aria-hidden="true"
+          src="/icons/search.svg"
+          width={20}
+          height={20}
+        />
+      </button>
+      <div
+        className={`${
+          isMobileSearchOpen
+            ? "absolute inset-e-0 top-full z-50 mt-2 block w-max rounded-2xl bg-white p-3 shadow-xl"
+            : "hidden"
+        } xl:relative xl:mt-0 xl:block xl:w-full xl:bg-transparent xl:p-0 xl:shadow-none`}>
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            navigateToSearch();
+          }}>
+          <TextField
+            parent_classname="bg-bg! rounded-2xl pr-3"
+            className="grow py-3 pr-10"
+            onChange={(event) => {
+              const nextQuery = event.target.value;
+              setQuery(nextQuery);
+              setSuggestions({ products: [], categories: [] });
+              setIsLoading(nextQuery.trim().length >= 2);
+              setErrorMessage(null);
+              setActiveIndex(-1);
+              setIsOpen(true);
+            }}
+            onFocus={() => setIsOpen(true)}
+            onKeyDown={handleKeyDown}
+            ref={inputRef}
+            value={query}
+            placeholder="ابحث عن خاتم، غويشة، سلسلة..."
+            icon="/icons/search.svg"
+            type="search"
+            name="search"
+            dir="rtl"
+            autoComplete="off"
+            role="combobox"
+            aria-label="ابحث عن المنتجات والتصنيفات"
+            aria-autocomplete="list"
+            aria-expanded={isOpen && query.trim().length >= 2}
+            aria-controls="storefront-search-suggestions"
+            aria-activedescendant={
+              activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
+            }
+          />
+        </form>
+        {isOpen && query.trim().length >= 2 && (
+          <div
+            id="storefront-search-suggestions"
+            role="listbox"
+            aria-label="اقتراحات البحث"
+            className="absolute inset-x-0 top-full z-50 mt-2 max-h-[min(70vh,28rem)] overflow-y-auto rounded-2xl border border-border bg-white p-2 shadow-xl">
+            {isLoading ? (
+              <p className="px-4 py-3 text-sm text-secondary" role="status">
+                جاري البحث...
+              </p>
+            ) : errorMessage ? (
+              <p className="px-4 py-3 text-sm text-red-600" role="alert">
+                {errorMessage}
+              </p>
+            ) : entries.length === 0 ? (
+              <p className="px-4 py-3 text-sm text-secondary" role="status">
+                لا توجد نتائج مطابقة.
+              </p>
+            ) : (
+              <>
+                {suggestions.products.length > 0 && (
+                  <p className="px-3 pb-1 pt-2 text-xs font-bold text-secondary">
+                    المنتجات
+                  </p>
+                )}
+                {entries.map((entry, index) => (
+                  <Fragment key={entry.key}>
+                    {index === suggestions.products.length &&
+                      suggestions.categories.length > 0 && (
+                        <p className="px-3 pb-1 pt-2 text-xs font-bold text-secondary">
+                          التصنيفات
+                        </p>
+                      )}
+                    <Link
+                      id={`search-suggestion-${index}`}
+                      role="option"
+                      aria-selected={activeIndex === index}
+                      href={entry.href}
+                      onClick={() => {
+                        setIsOpen(false);
+                        setActiveIndex(-1);
+                      }}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2 ${
+                        activeIndex === index ? "bg-bg" : "hover:bg-bg"
+                      }`}>
+                      {entry.kind === "product" ? (
+                        <ProductSuggestion product={entry.product} />
+                      ) : (
+                        <span className="w-full py-2 text-sm font-bold text-textprimary">
+                          {entry.category.name}
+                        </span>
+                      )}
+                    </Link>
+                  </Fragment>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -251,11 +275,7 @@ function ProductSuggestion({
             className="object-cover"
           />
         ) : (
-          <ImageOff
-            aria-hidden="true"
-            size={18}
-            className="text-secondary"
-          />
+          <ImageOff aria-hidden="true" size={18} className="text-secondary" />
         )}
       </span>
       <span className="min-w-0 flex-1">

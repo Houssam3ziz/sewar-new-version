@@ -2,7 +2,8 @@
 
 import NavGuide from "@/components/NavGuide";
 import { INavGuide } from "@/interfaces/navGuideInterface";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { ListFilter, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { SetStateAction } from "react";
 import FilterTabs from "@/components/filterTabs";
@@ -42,6 +43,7 @@ export default function Products({
 }: {
   wishlistEnabled: boolean;
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -257,7 +259,7 @@ export default function Products({
 
   return (
     <div>
-      <div className="bg-bg flex flex-col gap-3 px-20 py-8.5">
+      <div className="flex flex-col gap-3 bg-bg px-4 py-5 sm:px-8 lg:px-20 lg:py-8.5">
         <NavGuide {...route} />
         <ProductsLabel
           label={query ? `نتائج البحث عن: ${query}` : "كل المنتجات"}
@@ -269,7 +271,7 @@ export default function Products({
         {isSuccessCateg && (
           <FilterTabs
             generalStyling="font-bold text-sm rounded-full cursor-pointer bg-bg px-4 py-2"
-            parentStyling="flex duration-700 flex-wrap gap-4 pb-10"
+            parentStyling="flex w-full gap-3 overflow-x-auto whitespace-nowrap pb-2 sm:gap-4 sm:pb-6 lg:pb-10"
             activeStyling="bg-primary text-white"
             setState={setCategory}
             state={selectedCategoryTab}
@@ -283,8 +285,24 @@ export default function Products({
           />
         )}
       </div>
-      <div className="px-20 py-8.5 relative grid grid-cols-4 gap-10">
-        <div className="col-span-1">
+      <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-4 px-4 py-4 sm:px-8 lg:grid-cols-[minmax(230px,300px)_minmax(0,1fr)] lg:gap-8 lg:px-20 lg:py-8.5">
+        <aside
+          className={`${
+            filtersOpen
+              ? "fixed inset-0 z-50 bg-black/40 p-4"
+              : "hidden"
+          } lg:static lg:row-start-1 lg:block lg:bg-transparent lg:p-0`}>
+          <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white p-4 lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
+            <div className="mb-3 flex items-center justify-between lg:hidden">
+              <h2 className="text-base font-black">الفلاتر</h2>
+              <button
+                type="button"
+                aria-label="إغلاق الفلاتر"
+                onClick={() => setFiltersOpen(false)}
+                className="flex size-9 items-center justify-center rounded-full bg-bg">
+                <X aria-hidden="true" size={18} />
+              </button>
+            </div>
           <ProductsFilter
             weight={weight}
             setWeight={setWeight}
@@ -297,16 +315,34 @@ export default function Products({
             setCategories={setCategories}
             onReset={resetFilters}
           />
-        </div>
-        <div className="col-span-3 flex flex-col gap-5">
-          <OrderingAndNumbering
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            count={products?.meta.total ?? 0}
-          />
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:gap-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen(true)}
+              className="flex shrink-0 items-center gap-2 rounded-full bg-bDeep px-4 py-2.5 text-xs font-bold text-white lg:hidden">
+              <ListFilter aria-hidden="true" size={15} />
+              فلاتر
+              {(categoriesInUrl.length + karatsInUrl.length) > 0 && (
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px]">
+                  {categoriesInUrl.length + karatsInUrl.length}
+                </span>
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <OrderingAndNumbering
+                sortBy={sortBy}
+                setSortBy={setSortBy}
+                count={products?.meta.total ?? 0}
+              />
+            </div>
+          </div>
 
           {loadingProducts ? (
-            <div className="mediumGrid gap-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index: number) => (
                 <Skeleton key={index} className=" min-h-87 w-full" />
               ))}
@@ -318,7 +354,7 @@ export default function Products({
                 : "لا توجد منتجات مطابقة للفلاتر المحددة."}
             </p>
           ) : isSuccessProducts ? (
-            <div className="mediumGrid gap-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
               {products.products.map((product) => (
                 <StorefrontProductCard
                   key={product.id}

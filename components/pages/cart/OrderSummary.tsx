@@ -6,6 +6,7 @@ import Link from "next/link";
 
 interface OrderSummaryProps extends sideCartInterface {
   cart: Cart;
+  hideCheckoutActionOnMobile?: boolean;
 }
 
 function MoneyRow({ label, value }: { label: string; value: number }) {
@@ -24,6 +25,7 @@ export default function OrderSummary({
   cart,
   isDrawer = false,
   setOpen,
+  hideCheckoutActionOnMobile = false,
 }: OrderSummaryProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -81,14 +83,18 @@ export default function OrderSummary({
         {cart.can_checkout ? (
           <Link
             href="/checkout"
-            className="rounded-2xl bg-primary py-4 text-center text-[15px] font-bold text-white">
+            className={`rounded-2xl bg-primary py-4 text-center text-[15px] font-bold text-white ${
+              hideCheckoutActionOnMobile ? "hidden sm:block" : ""
+            }`}>
             إتمام الشراء
           </Link>
         ) : (
           <button
             type="button"
             disabled
-            className="cursor-not-allowed rounded-2xl bg-primary py-4 text-[15px] font-bold text-white opacity-60"
+            className={`cursor-not-allowed rounded-2xl bg-primary py-4 text-[15px] font-bold text-white opacity-60 ${
+              hideCheckoutActionOnMobile ? "hidden sm:block" : ""
+            }`}
             aria-disabled="true">
             إتمام الشراء
           </button>

@@ -14,6 +14,8 @@ import { useCartStore } from "@/config/zustand/store";
 import useCartActions from "@/hooks/useCartActions";
 import { refreshCartState } from "@/hooks/cartState";
 import useHydrated from "@/hooks/useHydrated";
+import { LockKeyhole } from "lucide-react";
+import { covertToArabicNumber } from "@/utils/formatters";
 
 export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
   const isMounted = useHydrated();
@@ -148,12 +150,19 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
   }
 
   return (
-    <div className="flex flex-col gap-3 overflow-auto">
+    <div
+      className={`flex flex-col gap-3 overflow-auto ${
+        isDrawer ? "" : "pb-24 sm:pb-0"
+      }`}>
       <div
         className={`${
           isDrawer ? "px-5 pb-2 pt-5" : "bg-bg px-4 py-8 sm:px-8 lg:px-20"
         }`}>
-        {!isDrawer && <NavGuide {...route} />}
+        {!isDrawer && (
+          <div className="hidden sm:block">
+            <NavGuide {...route} />
+          </div>
+        )}
         <ProductsLabel
           label={isDrawer ? "السلة" : "سلة التسوق"}
           count={cart.item_count}>
@@ -169,7 +178,10 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
               />
             </div>
           ) : (
-            <Link href="/products" passHref className="flex items-end gap-1">
+            <Link
+              href="/products"
+              passHref
+              className="hidden items-end gap-1 sm:flex">
               <p className="text-theme text-sm font-bold">إكمال التسوق</p>
               <Image
                 alt="back to shopping"
@@ -235,9 +247,9 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
               className={`${
                 isDrawer
                   ? "flex flex-col"
-                  : "grid grid-cols-10 gap-8 mt-5"
+                  : "mt-5 grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-10"
               }`}>
-              <div className="col-span-7">
+              <div className="min-w-0 lg:col-span-7">
                 <CartUnit
                   lines={cart.lines}
                   issues={cart.issues}
@@ -250,15 +262,51 @@ export default function Cart({ isDrawer = false, setOpen }: sideCartInterface) {
                 />
               </div>
               <div
-                className={`border border-b shadow rounded-2xl px-4 py-5 flex flex-col gap-4 col-span-3 ${
-                  isDrawer ? "mt-10" : ""
+                className={`col-span-1 flex flex-col gap-4 rounded-2xl border border-b px-4 py-5 shadow lg:col-span-3 ${
+                  isDrawer ? "mt-10" : "lg:col-span-3"
                 }`}>
-                <OrderSummary cart={cart} setOpen={setOpen} isDrawer={isDrawer} />
+                <OrderSummary
+                  cart={cart}
+                  setOpen={setOpen}
+                  isDrawer={isDrawer}
+                  hideCheckoutActionOnMobile={!isDrawer}
+                />
               </div>
             </div>
           </>
         )}
       </div>
+      {!isDrawer && !isEmpty && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-border bg-white px-5 py-3 shadow-[0_-8px_24px_rgba(42,33,26,0.08)] sm:hidden">
+          <div className="shrink-0">
+            <p className="text-lg font-black text-textprimary">
+              {covertToArabicNumber(cart.totals.total)}{" "}
+              <span className="text-[10px] font-medium text-secondary">
+                ج.م
+              </span>
+            </p>
+            <p className="text-[10px] text-secondary">
+              {covertToArabicNumber(cart.item_count)} قطع
+            </p>
+          </div>
+          {cart.can_checkout ? (
+            <Link
+              href="/checkout"
+              className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-3 text-center text-sm font-bold text-white">
+              إتمام الشراء
+              <LockKeyhole aria-hidden="true" size={16} />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="h-12 min-w-0 flex-1 cursor-not-allowed rounded-2xl bg-primary px-3 text-sm font-bold text-white opacity-60">
+              إتمام الشراء
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

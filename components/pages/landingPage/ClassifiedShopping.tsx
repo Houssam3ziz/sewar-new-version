@@ -31,7 +31,7 @@ export default async function ClassifiedShopping() {
             : "لا توجد تصنيفات متاحة حالياً."}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-6">
           {categories.map((category) => (
             <Link
               className="overflow-hidden rounded-2xl border border-border bg-white transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -60,7 +60,7 @@ export default async function ClassifiedShopping() {
                   </div>
                 )}
               </div>
-              <div className="h-[82px] px-4 py-3 text-right">
+              <div className="h-[76px] px-3 py-3 text-right sm:h-[82px] sm:px-4">
                 <h3 className="font-bold text-textprimary">{category.name}</h3>
                 <p className="mt-1 text-xs text-secondary">
                   {covertToArabicNumber(category.product_count)} قطعة

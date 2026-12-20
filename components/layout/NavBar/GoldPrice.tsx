@@ -38,7 +38,7 @@ export default async function GoldPrice() {
             <span className="hidden sm:inline">أسعار الذهب اليوم</span>
           </h3>
         </div>
-        <div className="flex min-w-0 items-center gap-4 overflow-x-auto whitespace-nowrap sm:gap-6">
+        <div className="flex min-w-0 items-center gap-4 whitespace-nowrap sm:gap-6">
           {goldList.map((gold, index) => (
             <div className="flex gap-2 items-center" key={index}>
               <p className="text-[10px] font-medium text-secondary sm:text-sm">

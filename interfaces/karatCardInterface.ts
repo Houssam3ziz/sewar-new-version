@@ -3,6 +3,6 @@ export interface IkaratCountCard {
   karat: 18 | 21 | 24;
   count: number;
   price: number | null;
-  desc: string;
-  indemand?: boolean;
+  tagline: string;
+  highlight: string | null;
 }

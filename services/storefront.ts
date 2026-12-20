@@ -99,17 +99,25 @@ function isStorefrontKaratCard(value: unknown): value is StorefrontKaratCard {
     (card.price_per_gram === null || typeof card.price_per_gram === "number") &&
     (card.tagline === undefined ||
       card.tagline === null ||
-      typeof card.tagline === "string")
+      typeof card.tagline === "string") &&
+    (card.highlight === undefined ||
+      card.highlight === null ||
+      typeof card.highlight === "string")
   );
 }
 
 export async function getStorefrontKaratCards() {
   const response = await fetchStorefront<StorefrontHomeResponse>("home");
   const sections = response?.sections;
-  if (!Array.isArray(sections)) return [];
+  if (!Array.isArray(sections)) return null;
 
   const section = sections.find((item) => item.type === "karats");
-  const cards = section?.config?.karats;
+  if (!section) return null;
 
-  return Array.isArray(cards) ? cards.filter(isStorefrontKaratCard) : [];
+  const cards = section.config.karats;
+
+  return {
+    title: section.title,
+    karats: Array.isArray(cards) ? cards.filter(isStorefrontKaratCard) : [],
+  };
 }

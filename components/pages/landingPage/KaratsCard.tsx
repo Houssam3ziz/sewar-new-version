@@ -10,9 +10,9 @@ export default function KaratsCard(props: IkaratCountCard) {
         <div className="flex h-[92px] w-[88px] shrink-0 items-center justify-center bg-bg text-4xl font-black text-secondary sm:w-[100px] md:h-[190px] md:w-full md:text-[108px]">
           {covertToArabicNumber(props.karat)}
         </div>
-        {props.indemand && (
+        {props.highlight && (
           <p className="absolute end-2 top-2 w-max rounded-full bg-primary px-2 py-1 text-[9px] font-bold text-white md:end-3 md:top-5 md:px-3 md:py-1.5 md:text-[11.5px]">
-            الأكثر طلباً
+            {props.highlight}
           </p>
         )}
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 py-2 pe-2 ps-3 md:h-[110px] md:px-6 md:py-4.5">
@@ -37,9 +37,9 @@ export default function KaratsCard(props: IkaratCountCard) {
                 </>
               )}
             </p>
-            {props.desc && (
-              <p className="hidden text-[12px] text-secondary md:block">
-                {props.desc}
+            {props.tagline && (
+              <p className="mt-1 text-[10px] leading-4 text-secondary md:text-[11.5px]">
+                {props.tagline}
               </p>
             )}
           </div>

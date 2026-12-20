@@ -42,6 +42,7 @@ export interface StorefrontKaratCard {
   price_per_gram: number | null;
   product_count: number;
   tagline?: string | null;
+  highlight?: string | null;
 }
 
 interface StorefrontHomeSection {

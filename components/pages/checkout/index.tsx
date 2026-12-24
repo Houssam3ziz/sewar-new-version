@@ -8,8 +8,19 @@ import {
   useState,
   type FormEvent,
   type InputHTMLAttributes,
+  type ReactNode,
 } from "react";
-import { LockKeyhole } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Loader2,
+  LockKeyhole,
+  Pencil,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
 import { useCartStore } from "@/config/zustand/store";
 import { refreshCartState } from "@/hooks/cartState";
 import type {
@@ -40,6 +51,7 @@ type CheckoutForm = {
 };
 
 type FormField = keyof CheckoutForm;
+type Step = 1 | 2 | 3;
 
 const initialForm: CheckoutForm = {
   name: "",
@@ -112,6 +124,32 @@ function responseMessage(error: unknown) {
     : "تعذر الاتصال بالخادم. تحققي من اتصال الإنترنت وحاولي مرة أخرى.";
 }
 
+/** Why a payment method can't be chosen right now, or null when it can. */
+function paymentBlockReason(
+  method: PaymentMethod,
+  shipping: ShippingMethod | undefined,
+  quote: CheckoutQuote | null,
+): string | null {
+  if (!method.available) return method.unavailable_reason || "غير متاح حالياً";
+  if (shipping && !method.allowed_shipping_types.includes(shipping.type)) {
+    return "غير متوافق مع طريقة الشحن المختارة";
+  }
+  if (method.code === "gateway") {
+    if (!quote) return "يتحدد بعد احتساب الإجمالي";
+    if (quote.amount_due <= 0) return "لا يوجد مبلغ مستحق للدفع أونلاين";
+    if (quote.amount_due < (method.min_amount ?? 0)) {
+      return `أقل مبلغ للدفع بفلاش ${covertToArabicNumber(method.min_amount ?? 0)} جنيه`;
+    }
+  }
+  return null;
+}
+
+const fieldClass =
+  "h-12 w-full rounded-xl border border-transparent bg-bg px-4 text-sm font-bold text-textprimary outline-none transition placeholder:font-normal placeholder:text-secondary focus:border-primary focus:bg-white disabled:cursor-not-allowed disabled:opacity-60";
+
+const primaryButton =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-sm font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60";
+
 export default function Checkout({
   guestCheckoutEnabled,
 }: {
@@ -124,6 +162,8 @@ export default function Checkout({
   const lockSecondsRemaining = useCartStore(
     (state) => state.lockSecondsRemaining,
   );
+  const [step, setStep] = useState<Step>(1);
+  const [stepError, setStepError] = useState<string | null>(null);
   const [form, setForm] = useState(initialForm);
   const [touched, setTouched] = useState<Partial<Record<FormField, boolean>>>(
     {},
@@ -144,7 +184,6 @@ export default function Checkout({
   } | null>(null);
   const [quoteRetry, setQuoteRetry] = useState(0);
   const [loadingReferences, setLoadingReferences] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
   const [referenceError, setReferenceError] = useState<string | null>(null);
   const [referenceRetry, setReferenceRetry] = useState(0);
   const [shippingMethodsError, setShippingMethodsError] = useState<
@@ -157,33 +196,16 @@ export default function Checkout({
     () => governorates.find((item) => item.code === form.governorateCode),
     [form.governorateCode, governorates],
   );
+  const selectedCity = selectedGovernorate?.cities.find(
+    (city) => city.code === form.cityCode,
+  );
+  const cityRequired = Boolean(selectedGovernorate?.cities.length);
   const shippingMethodsReady =
     methodsForGovernorate === form.governorateCode;
   const visibleShippingMethods = shippingMethodsReady ? shippingMethods : [];
   const selectedShipping = visibleShippingMethods.find(
     (item) => item.code === selectedShippingCode,
   );
-  const isPaymentCompatible = (method: PaymentMethod) =>
-    method.available &&
-    (!selectedShipping ||
-      method.allowed_shipping_types.includes(selectedShipping.type));
-  const selectedPayment =
-    paymentMethods.find(
-      (item) => item.code === selectedPaymentCode && isPaymentCompatible(item),
-    ) ?? paymentMethods.find(isPaymentCompatible);
-  const displayedMethods = paymentMethods.filter(
-    (method) =>
-      method.code === "gateway" ||
-      !selectedShipping ||
-      method.allowed_shipping_types.includes(selectedShipping.type),
-  );
-  const selectedChannel =
-    selectedPayment?.channels?.find(
-      (channel) => channel.code === selectedChannelCode,
-    ) ?? selectedPayment?.channels?.[0];
-  const cityRequired =
-    selectedShipping?.type === "door" &&
-    Boolean(selectedGovernorate?.cities.length);
   const lockExpired = Boolean(cart?.lock) && lockSecondsRemaining === 0;
   const cartContentsKey =
     cart?.lines.map((line) => `${line.id}:${line.qty}:${line.line_total}`).join(",") ??
@@ -204,6 +226,21 @@ export default function Checkout({
   const quote = currentQuoteResult?.quote ?? null;
   const quoteError = currentQuoteResult?.error ?? null;
   const quoteLoading = Boolean(quoteKey) && currentQuoteResult === null;
+
+  // Flash is shown only when the backend reports it as available.
+  const displayedPayments = paymentMethods.filter(
+    (method) => method.code !== "gateway" || method.available,
+  );
+  const selectablePayment = (method: PaymentMethod) =>
+    paymentBlockReason(method, selectedShipping, quote) === null;
+  const selectedPayment =
+    displayedPayments.find(
+      (item) => item.code === selectedPaymentCode && selectablePayment(item),
+    ) ?? displayedPayments.find(selectablePayment);
+  const selectedChannel =
+    selectedPayment?.channels?.find(
+      (channel) => channel.code === selectedChannelCode,
+    ) ?? selectedPayment?.channels?.[0];
 
   useEffect(() => {
     let active = true;
@@ -243,12 +280,19 @@ export default function Checkout({
         setShippingMethods(methods);
         setMethodsForGovernorate(form.governorateCode);
         setShippingMethodsError(null);
-        const preferred = methods.find(
-          (method) =>
-            method.available &&
-            (form.governorateCode ? method.type === "door" : method.type === "pickup"),
-        );
-        setSelectedShippingCode(preferred?.code ?? "");
+        setSelectedShippingCode((current) => {
+          if (methods.some((m) => m.code === current && m.available)) {
+            return current;
+          }
+          const preferred = methods.find(
+            (method) =>
+              method.available &&
+              (form.governorateCode
+                ? method.type === "door"
+                : method.type === "pickup"),
+          );
+          return (preferred ?? methods.find((m) => m.available))?.code ?? "";
+        });
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -300,11 +344,10 @@ export default function Checkout({
   };
 
   const shownFieldError = (field: FormField) =>
-    touched[field] &&
-    (field !== "cityCode" || Boolean(selectedGovernorate?.cities.length))
-      ? fieldError(field, form, cityRequired)
-      : null;
-
+    touched[field] ? fieldError(field, form, cityRequired) : null;
+  const isFieldValid = (field: FormField) =>
+    Boolean(touched[field] && form[field].trim()) &&
+    !fieldError(field, form, cityRequired);
   const markTouched = (field: FormField) =>
     setTouched((current) => ({ ...current, [field]: true }));
 
@@ -313,11 +356,13 @@ export default function Checkout({
 
   if (!isMounted || cartStatus === "loading" || !cart && cartStatus !== "error") {
     return (
-      <main className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-8 lg:px-10">
-        <div className="h-8 w-40 animate-pulse rounded bg-bg" />
-        <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="h-[620px] animate-pulse rounded-2xl bg-bg" />
-          <div className="h-[390px] animate-pulse rounded-2xl bg-bg" />
+      <main className="w-full flex-1 bg-bg">
+        <div className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-8 lg:px-10">
+          <div className="h-8 w-40 animate-pulse rounded bg-border" />
+          <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="h-[520px] animate-pulse rounded-3xl bg-white" />
+            <div className="h-[390px] animate-pulse rounded-3xl bg-white" />
+          </div>
         </div>
       </main>
     );
@@ -374,664 +419,897 @@ export default function Checkout({
     );
   }
 
-  const handleSubmitReview = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const nextTouched = Object.fromEntries(
-      (
-        [
-          "name",
-          "phone",
-          "email",
-          ...(selectedShipping?.type === "door"
-            ? [
-                "governorateCode",
-                ...(selectedGovernorate?.cities.length ? ["cityCode"] : []),
-                "address",
-              ]
-            : []),
-        ] as FormField[]
-      ).map((field) => [field, true]),
-    ) as Partial<Record<FormField, boolean>>;
-    setTouched(nextTouched);
-    const hasErrors = (Object.keys(nextTouched) as FormField[]).some((field) =>
-      fieldError(field, form, cityRequired),
-    );
-    if (!hasErrors) {
-      setPageError(
-        termsAccepted
-          ? "تم التحقق من البيانات. تأكيد الطلب غير متاح حالياً، ولم يتم إنشاء أي طلب."
-          : "يرجى الموافقة على الشروط والأحكام للمتابعة.",
-      );
-    }
+  const goTo = (next: Step) => {
+    setStepError(null);
+    setStep(next);
   };
 
-  const fieldClass =
-    "w-full rounded-xl border border-transparent bg-bg px-4 py-3 text-sm text-textprimary outline-none transition placeholder:text-secondary focus:border-primary";
+  const submitCustomer = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const fields: FormField[] = [
+      "name",
+      "phone",
+      "email",
+      "governorateCode",
+      ...(cityRequired ? (["cityCode"] as FormField[]) : []),
+      "address",
+    ];
+    setTouched((current) => ({
+      ...current,
+      ...Object.fromEntries(fields.map((field) => [field, true])),
+    }));
+    if (fields.some((field) => fieldError(field, form, cityRequired))) {
+      setStepError("أكملي البيانات المطلوبة المحددة باللون الأحمر للمتابعة.");
+      return;
+    }
+    goTo(2);
+  };
+
+  const submitShipping = () => {
+    if (!selectedShipping?.available) {
+      setStepError("اختاري طريقة شحن متاحة للمتابعة.");
+      return;
+    }
+    goTo(3);
+  };
+
+  const subtotal = quote
+    ? quote.gold_subtotal + quote.making_subtotal + quote.stones_subtotal
+    : cart.totals.gold_subtotal +
+      cart.totals.making_subtotal +
+      cart.totals.stones_subtotal;
+  const discount = quote?.discount_total ?? cart.totals.discount_total;
+  const total = quote?.total ?? cart.totals.total;
+  const lockText = lockExpired
+    ? "انتهت مهلة تثبيت السعر، جاري تحديث الأسعار"
+    : lockSecondsRemaining === null
+      ? "تعذر قراءة مهلة تثبيت السعر"
+      : `سعر الذهب مثبت لمدة ${formatLockCountdown(lockSecondsRemaining)}`;
+
+  const customerSummary = (
+    <div className="space-y-1.5 text-sm text-secondary">
+      <p className="font-bold text-textprimary">{form.name}</p>
+      <p dir="ltr" className="text-end">
+        {form.phone}
+      </p>
+      {form.email && (
+        <p dir="ltr" className="text-end">
+          {form.email}
+        </p>
+      )}
+      <p className="leading-6">
+        {form.address}
+        {form.landmark ? ` — ${form.landmark}` : ""}
+        {selectedCity ? ` — ${selectedCity.name}` : ""}
+        {selectedGovernorate ? `، ${selectedGovernorate.name}` : ""}
+      </p>
+    </div>
+  );
+
+  const shippingSummary = selectedShipping ? (
+    <div className="space-y-1.5 text-sm text-secondary">
+      <p className="font-bold text-textprimary">{selectedShipping.name}</p>
+      <p>
+        {selectedShipping.eta_text}
+        {quote
+          ? ` · ${quote.shipping_fee === 0 ? "مجاناً" : money(quote.shipping_fee)}`
+          : ""}
+      </p>
+      {selectedShipping.type === "pickup" && selectedShipping.pickup_location && (
+        <p className="leading-6">{selectedShipping.pickup_location.address}</p>
+      )}
+    </div>
+  ) : null;
 
   return (
-    <main className="w-full flex-1 bg-white">
-      <div className="bg-bg">
-        <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between px-4 py-5 sm:px-8 lg:px-10">
-          <Link href="/cart" className="hidden text-xs font-bold text-theme sm:block">
-            رجوع للسلة
-          </Link>
-          <div className="text-end">
-            <h1 className="text-2xl font-black text-textprimary">
-              إتمام الطلب
-            </h1>
-            <ol
-              aria-label="خطوات إتمام الطلب"
-              className="mt-3 flex items-center justify-end gap-2 text-[10px] sm:gap-3 sm:text-xs">
-              <li className="font-bold text-theme" aria-current="step">
-                ١&nbsp; البيانات
-              </li>
-              <li className="text-secondary">—</li>
-              <li className="text-secondary">٢&nbsp; الشحن</li>
-              <li className="text-secondary">—</li>
-              <li className="text-secondary">٣&nbsp; الدفع</li>
-            </ol>
-          </div>
-        </div>
-      </div>
+    <main className="w-full flex-1 bg-bg">
+      <div className="mx-auto w-full max-w-[1280px] px-4 pb-28 pt-6 sm:px-8 lg:px-10 lg:pb-16 lg:pt-8">
+        <Link
+          href="/cart"
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-white px-4 text-xs font-bold text-textprimary">
+          <Image alt="" aria-hidden="true" src="/icons/bag.svg" width={16} height={16} />
+          العودة إلى الحقيبة
+        </Link>
+        <h1 className="mt-5 text-[28px] font-black text-textprimary sm:text-[32px]">
+          الدفع
+        </h1>
 
-      {cart.lock && (
-        <div className="mx-auto mt-4 flex w-full max-w-[1280px] items-center justify-between gap-3 rounded-2xl border border-[#DCA60D59] bg-[#DCA60D1A] px-4 py-3 lg:hidden">
-          <div className="flex min-w-0 items-center gap-2">
-            <Image
-              alt=""
-              aria-hidden="true"
-              src="/icons/timer.svg"
-              width={19}
-              height={19}
-            />
-            <p className="text-xs font-bold text-textprimary">
-              {lockExpired
-                ? "انتهت مهلة تثبيت السعر"
-                : "سعر الذهب مثبت لطلبك"}
+        {cart.lock && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#DCA60D59] bg-[#DCA60D1A] px-4 py-3 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2">
+              <Image alt="" aria-hidden="true" src="/icons/timer.svg" width={19} height={19} />
+              <p className="text-xs font-bold text-textprimary">
+                {lockExpired ? "انتهت مهلة تثبيت السعر" : "سعر الذهب مثبت لطلبك"}
+              </p>
+            </div>
+            <p className="shrink-0 text-sm font-bold text-theme" aria-live="polite">
+              {lockSecondsRemaining === null
+                ? "—"
+                : formatLockCountdown(lockSecondsRemaining)}
             </p>
           </div>
-          <p className="shrink-0 text-sm font-bold text-theme" aria-live="polite">
-            {lockSecondsRemaining === null
-              ? "—"
-              : formatLockCountdown(lockSecondsRemaining)}
-          </p>
-        </div>
-      )}
+        )}
 
-      <div className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 pb-24 pt-6 sm:px-8 sm:pb-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-10 lg:py-8">
-        <form
-          id="checkout-details"
-          noValidate
-          onSubmit={handleSubmitReview}
-          className="order-1 flex min-w-0 flex-col gap-3">
-          {(referenceError || pageError || cartError) && (
-            <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-              <p>{referenceError || pageError || cartError}</p>
-              {referenceError && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoadingReferences(true);
-                    setReferenceError(null);
-                    setReferenceRetry((retry) => retry + 1);
-                  }}
-                  className="mt-2 font-bold underline">
-                  إعادة تحميل بيانات الشحن والدفع
-                </button>
-              )}
-            </div>
-          )}
-
-          <section className="rounded-2xl border border-border p-4 sm:p-5">
-            <h2 className="mb-4 text-base font-black text-textprimary">
-              بيانات التواصل
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label="الاسم بالكامل"
-                required
-                value={form.name}
-                error={shownFieldError("name")}
-                onChange={(value) => setField("name", value)}
-                onBlur={() => markTouched("name")}
-                className={fieldClass}
-                autoComplete="name"
-              />
-              <Field
-                label="رقم الموبايل"
-                required
-                value={form.phone}
-                error={shownFieldError("phone")}
-                onChange={(value) => setField("phone", value)}
-                onBlur={() => markTouched("phone")}
-                className={fieldClass}
-                autoComplete="tel"
-                inputMode="tel"
-                dir="ltr"
-              />
-              <div className="sm:col-span-2">
-                <Field
-                  label="البريد الإلكتروني (اختياري)"
-                  value={form.email}
-                  error={shownFieldError("email")}
-                  onChange={(value) => setField("email", value)}
-                  onBlur={() => markTouched("email")}
-                  className={fieldClass}
-                  autoComplete="email"
-                  inputMode="email"
-                  dir="ltr"
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-border p-4 sm:p-5">
-            <h2 className="mb-4 text-base font-black text-textprimary">
-              عنوان الشحن
-            </h2>
-            {loadingReferences ? (
-              <p className="text-sm text-secondary" role="status">
-                جاري تحميل المحافظات والمدن...
-              </p>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <SelectField
-                  label="المحافظة"
-                  required
-                  value={form.governorateCode}
-                  error={shownFieldError("governorateCode")}
-                  onChange={(value) => setField("governorateCode", value)}
-                  onBlur={() => markTouched("governorateCode")}
-                  className={fieldClass}
-                  options={governorates.map((item) => ({
-                    value: item.code,
-                    label: `${item.name}${item.served ? "" : " — الاستلام من المعرض فقط"}`,
-                  }))}
-                />
-                <SelectField
-                  label="المدينة / الحي"
-                  required={
-                    selectedShipping?.type === "door" &&
-                    Boolean(selectedGovernorate?.cities.length)
-                  }
-                  value={form.cityCode}
-                  error={
-                    shownFieldError("cityCode")
-                  }
-                  onChange={(value) => setField("cityCode", value)}
-                  onBlur={() => markTouched("cityCode")}
-                  className={fieldClass}
-                  disabled={!selectedGovernorate?.cities.length}
-                  options={(selectedGovernorate?.cities ?? []).map((city) => ({
-                    value: city.code,
-                    label: city.name,
-                  }))}
-                />
-                <div className="col-span-2">
-                  <Field
-                    label="عنوان بالتفصيل"
-                    required={selectedShipping?.type === "door"}
-                    value={form.address}
-                    error={shownFieldError("address")}
-                    onChange={(value) => setField("address", value)}
-                    onBlur={() => markTouched("address")}
-                    className={fieldClass}
-                    autoComplete="street-address"
-                    placeholder="الشارع، رقم العقار، الدور..."
-                    disabled={selectedShipping?.type === "pickup"}
-                  />
-                </div>
-                <div className="col-span-2">
-                  <Field
-                    label="علامة مميزة (اختياري)"
-                    value={form.landmark}
-                    onChange={(value) => setField("landmark", value)}
-                    className={fieldClass}
-                    placeholder="بجوار..."
-                    disabled={selectedShipping?.type === "pickup"}
-                  />
-                </div>
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-border p-4 sm:p-5">
-            <h2 className="mb-4 text-base font-black text-textprimary">
-              طريقة الشحن
-            </h2>
-            {loadingReferences || !shippingMethodsReady ? (
-              <p className="text-sm text-secondary" role="status">
-                جاري تحميل طرق الشحن...
-              </p>
-            ) : visibleShippingMethods.length === 0 ? (
-              <div className="text-sm text-secondary" role="status">
-                <p>
-                  {shippingMethodsError ||
-                    "لا توجد طرق شحن متاحة حالياً."}
-                </p>
-                {shippingMethodsError && (
+        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="flex min-w-0 flex-col gap-4">
+            {(referenceError || cartError) && (
+              <div className="rounded-2xl bg-[#FBE9E8] px-4 py-3 text-sm text-[#B3261E]" role="alert">
+                <p>{referenceError || cartError}</p>
+                {referenceError && (
                   <button
                     type="button"
                     onClick={() => {
-                      setShippingMethodsError(null);
-                      setShippingMethodsRetry((retry) => retry + 1);
+                      setLoadingReferences(true);
+                      setReferenceError(null);
+                      setReferenceRetry((retry) => retry + 1);
                     }}
-                    className="mt-2 font-bold text-theme underline">
-                    إعادة المحاولة
+                    className="mt-2 font-bold underline">
+                    إعادة تحميل بيانات الشحن والدفع
                   </button>
                 )}
               </div>
-            ) : (
-              <div className="space-y-2">
-                {visibleShippingMethods.map((method) => (
-                  <ChoiceRow
-                    key={method.code}
-                    selected={selectedShippingCode === method.code}
-                    disabled={!method.available}
-                    title={method.name}
-                    description={
-                      method.available
-                        ? `${method.eta_text}${method.insurance_text ? ` · ${method.insurance_text}` : ""}`
-                        : method.unavailable_reason || "غير متاحة حالياً"
-                    }
-                    side={
-                      !method.available
-                        ? "غير متاح"
-                        : selectedShippingCode === method.code && quote
-                          ? money(quote.shipping_fee)
-                          : "يُحدّد بعد التسعير"
-                    }
-                    onClick={() => {
-                      if (method.available) {
-                        setSelectedShippingCode(method.code);
-                      }
-                    }}
-                  />
-                ))}
-              </div>
             )}
-            {selectedShipping?.type === "pickup" &&
-              selectedShipping.pickup_location && (
-                <p className="mt-3 rounded-xl bg-bg px-4 py-3 text-xs leading-6 text-secondary">
-                  {selectedShipping.pickup_location.name} —{" "}
-                  {selectedShipping.pickup_location.address}
-                  {selectedShipping.pickup_location.hours
-                    ? ` · ${selectedShipping.pickup_location.hours}`
-                    : ""}
-                </p>
-              )}
-          </section>
 
-          <section className="rounded-2xl border border-border p-4 sm:p-5">
-            <h2 className="mb-4 text-base font-black text-textprimary">
-              طريقة الدفع
-            </h2>
-            {loadingReferences ? (
-              <p className="text-sm text-secondary" role="status">
-                جاري تحميل طرق الدفع...
-              </p>
-            ) : (
-              <>
-                <div className="grid grid-cols-3 gap-2">
-                  {displayedMethods.map((method) => {
-                    const compatible =
-                      method.available &&
-                      (!selectedShipping ||
-                        method.allowed_shipping_types.includes(
-                          selectedShipping.type,
-                        ));
-                    return (
-                      <button
-                        key={method.code}
-                        type="button"
-                        disabled={!compatible}
-                        aria-pressed={selectedPayment?.code === method.code}
-                        onClick={() => {
-                          setSelectedPaymentCode(method.code);
-                          setSelectedChannelCode(
-                            method.channels?.[0]?.code ?? "",
-                          );
-                        }}
-                        className={`min-h-[72px] rounded-xl border px-3 py-3 text-sm font-bold transition ${
-                          selectedPayment?.code === method.code
-                            ? "border-primary bg-white text-textprimary"
-                            : "border-transparent bg-bg text-secondary"
-                        } disabled:cursor-not-allowed disabled:opacity-50`}>
-                        <span className="block">{method.name}</span>
-                        {!method.available && (
-                          <span className="mt-1 block text-[10px] font-normal">
-                            {method.unavailable_reason ||
-                              "غير متاح حالياً"}
-                          </span>
-                        )}
-                        {method.available && !compatible && (
-                          <span className="mt-1 block text-[10px] font-normal">
-                            غير متوافق مع طريقة الشحن
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+            {/* Step 1 — customer and address */}
+            <StepCard
+              number={1}
+              title="العميل"
+              current={step}
+              summary={customerSummary}
+              onEdit={() => goTo(1)}>
+              <form noValidate onSubmit={submitCustomer} className="flex flex-col gap-4">
+                {step === 1 && stepError && <StepAlert message={stepError} />}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    id="checkout-name"
+                    label="الاسم بالكامل"
+                    required
+                    value={form.name}
+                    error={shownFieldError("name")}
+                    valid={isFieldValid("name")}
+                    onChange={(value) => setField("name", value)}
+                    onBlur={() => markTouched("name")}
+                    autoComplete="name"
+                    placeholder="مثال: أحمد حامد السيد"
+                  />
+                  <Field
+                    id="checkout-phone"
+                    label="رقم الموبايل"
+                    required
+                    value={form.phone}
+                    error={shownFieldError("phone")}
+                    valid={isFieldValid("phone")}
+                    onChange={(value) => setField("phone", value)}
+                    onBlur={() => markTouched("phone")}
+                    autoComplete="tel"
+                    inputMode="tel"
+                    dir="ltr"
+                    placeholder="01012345678"
+                    hint="المندوب هيكلمك عليه قبل التوصيل"
+                  />
                 </div>
+                <Field
+                  id="checkout-email"
+                  label="البريد الإلكتروني (اختياري)"
+                  value={form.email}
+                  error={shownFieldError("email")}
+                  valid={isFieldValid("email")}
+                  onChange={(value) => setField("email", value)}
+                  onBlur={() => markTouched("email")}
+                  autoComplete="email"
+                  inputMode="email"
+                  dir="ltr"
+                  placeholder="name@example.com"
+                  hint="هنبعتلك تأكيد الطلب وتحديثات الشحن على البريد ده"
+                />
+
+                <div className="border-t border-border pt-4">
+                  <h3 className="mb-4 text-sm font-black text-textprimary">
+                    عنوان الشحن
+                  </h3>
+                  {loadingReferences ? (
+                    <LoadingBox text="جاري تحميل المحافظات والمدن..." />
+                  ) : (
+                    <div className="flex flex-col gap-4">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <SelectField
+                          id="checkout-governorate"
+                          label="المحافظة"
+                          required
+                          value={form.governorateCode}
+                          error={shownFieldError("governorateCode")}
+                          valid={isFieldValid("governorateCode")}
+                          onChange={(value) => setField("governorateCode", value)}
+                          onBlur={() => markTouched("governorateCode")}
+                          options={governorates.map((item) => ({
+                            value: item.code,
+                            label: `${item.name}${item.served ? "" : " — الاستلام من المعرض فقط"}`,
+                          }))}
+                        />
+                        <SelectField
+                          id="checkout-city"
+                          label="المدينة / الحي"
+                          required={cityRequired}
+                          value={form.cityCode}
+                          error={cityRequired ? shownFieldError("cityCode") : null}
+                          valid={cityRequired && isFieldValid("cityCode")}
+                          onChange={(value) => setField("cityCode", value)}
+                          onBlur={() => markTouched("cityCode")}
+                          disabled={!cityRequired}
+                          options={(selectedGovernorate?.cities ?? []).map((city) => ({
+                            value: city.code,
+                            label: city.name,
+                          }))}
+                        />
+                      </div>
+                      <Field
+                        id="checkout-address"
+                        label="العنوان بالتفصيل"
+                        required
+                        value={form.address}
+                        error={shownFieldError("address")}
+                        valid={isFieldValid("address")}
+                        onChange={(value) => setField("address", value)}
+                        onBlur={() => markTouched("address")}
+                        autoComplete="street-address"
+                        placeholder="اسم الشارع ورقم العمارة"
+                      />
+                      <Field
+                        id="checkout-landmark"
+                        label="شقة / دور / علامة مميزة (اختياري)"
+                        value={form.landmark}
+                        onChange={(value) => setField("landmark", value)}
+                        placeholder="مثال: الدور ٣ — شقة ٧"
+                      />
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <button
+                    type="submit"
+                    disabled={loadingReferences}
+                    className={primaryButton}>
+                    المتابعة للشحن
+                  </button>
+                </div>
+              </form>
+            </StepCard>
+
+            {/* Step 2 — shipping */}
+            <StepCard
+              number={2}
+              title="الشحن"
+              current={step}
+              summary={shippingSummary}
+              onEdit={() => goTo(2)}>
+              <div className="flex flex-col gap-4">
+                {step === 2 && stepError && <StepAlert message={stepError} />}
+                <h3 className="text-sm font-black text-textprimary">
+                  طريقة الشحن
+                </h3>
+                {!shippingMethodsReady ? (
+                  <LoadingBox text="جاري تحميل طرق الشحن المتاحة..." />
+                ) : visibleShippingMethods.length === 0 ? (
+                  <EmptyBox
+                    text={
+                      shippingMethodsError ||
+                      "لا توجد طرق شحن متاحة لهذا العنوان حالياً."
+                    }
+                    action={
+                      shippingMethodsError ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShippingMethodsError(null);
+                            setShippingMethodsRetry((retry) => retry + 1);
+                          }}
+                          className="text-xs font-bold text-theme underline">
+                          إعادة المحاولة
+                        </button>
+                      ) : null
+                    }
+                  />
+                ) : (
+                  <div role="radiogroup" aria-label="طريقة الشحن" className="flex flex-col gap-3">
+                    {visibleShippingMethods.map((method) => {
+                      const selected = selectedShippingCode === method.code;
+                      return (
+                        <OptionCard
+                          key={method.code}
+                          selected={selected}
+                          disabled={!method.available}
+                          title={method.name}
+                          description={
+                            method.available
+                              ? `${method.eta_text}${method.insurance_text ? ` · ${method.insurance_text}` : ""}`
+                              : method.unavailable_reason || "غير متاحة حالياً"
+                          }
+                          side={
+                            !method.available ? (
+                              <span className="text-xs font-bold text-secondary">غير متاح</span>
+                            ) : selected && quote ? (
+                              <span className="text-sm font-bold text-success">
+                                {quote.shipping_fee === 0 ? "مجاناً" : money(quote.shipping_fee)}
+                              </span>
+                            ) : selected && quoteLoading ? (
+                              <Loader2 aria-label="جاري التسعير" size={16} className="animate-spin text-secondary" />
+                            ) : (
+                              <span className="text-[11px] text-secondary">يُحدّد بعد التسعير</span>
+                            )
+                          }
+                          onSelect={() => {
+                            setStepError(null);
+                            setSelectedShippingCode(method.code);
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+                {selectedShipping?.type === "pickup" &&
+                  selectedShipping.pickup_location && (
+                    <p className="rounded-xl bg-bg px-4 py-3 text-xs leading-6 text-secondary">
+                      <span className="font-bold text-textprimary">
+                        {selectedShipping.pickup_location.name}
+                      </span>{" "}
+                      — {selectedShipping.pickup_location.address}
+                      {selectedShipping.pickup_location.hours
+                        ? ` · ${selectedShipping.pickup_location.hours}`
+                        : ""}
+                    </p>
+                  )}
+                {selectedGovernorate && !selectedGovernorate.served && (
+                  <p className="text-xs text-secondary" role="status">
+                    التوصيل غير متاح لمحافظة {selectedGovernorate.name} حالياً،
+                    ويمكنك الاستلام من المعرض.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={submitShipping}
+                    disabled={!shippingMethodsReady}
+                    className={primaryButton}>
+                    المتابعة للدفع
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goTo(1)}
+                    className="h-12 rounded-xl border border-border bg-white px-6 text-sm font-bold text-textprimary">
+                    رجوع
+                  </button>
+                </div>
+              </div>
+            </StepCard>
+
+            {/* Step 3 — payment */}
+            <StepCard number={3} title="الدفع" current={step}>
+              <div className="flex flex-col gap-4">
+                {loadingReferences ? (
+                  <LoadingBox text="جاري تحميل طرق الدفع..." />
+                ) : displayedPayments.length === 0 ? (
+                  <EmptyBox text="لا توجد طرق دفع متاحة حالياً." />
+                ) : (
+                  <div role="radiogroup" aria-label="طريقة الدفع" className="flex flex-col gap-3">
+                    {displayedPayments.map((method) => {
+                      const blockReason = paymentBlockReason(
+                        method,
+                        selectedShipping,
+                        quote,
+                      );
+                      return (
+                        <OptionCard
+                          key={method.code}
+                          selected={selectedPayment?.code === method.code}
+                          disabled={blockReason !== null}
+                          title={method.name}
+                          description={
+                            blockReason ??
+                            (method.description ||
+                              (method.payment_window_hours
+                                ? `مهلة الدفع ${covertToArabicNumber(method.payment_window_hours)} ساعة من تأكيد الطلب`
+                                : ""))
+                          }
+                          side={
+                            method.brands?.length ? (
+                              <BrandList brands={method.brands} />
+                            ) : null
+                          }
+                          onSelect={() => {
+                            setSelectedPaymentCode(method.code);
+                            setSelectedChannelCode(method.channels?.[0]?.code ?? "");
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+
+                {!loadingReferences &&
+                  displayedPayments.length > 0 &&
+                  !selectedPayment && (
+                    <StepAlert message="لا توجد طريقة دفع متوافقة مع طريقة الشحن المختارة. عدّلي طريقة الشحن للمتابعة." />
+                  )}
+
                 {selectedPayment?.code === "transfer" &&
                   (selectedPayment.channels?.length ?? 0) > 0 && (
-                    <div className="mt-4">
-                      <label className="mb-2 block text-xs text-secondary">
-                        قناة التحويل
-                      </label>
+                    <div className="rounded-2xl bg-bg p-4">
+                      <p className="mb-2 text-xs text-secondary">قناة التحويل</p>
                       <div className="flex flex-wrap gap-2">
                         {selectedPayment.channels?.map((channel) => (
                           <button
                             type="button"
                             key={channel.code}
-                            aria-pressed={selectedChannelCode === channel.code}
-                            onClick={() =>
-                              setSelectedChannelCode(channel.code)
-                            }
+                            aria-pressed={selectedChannel?.code === channel.code}
+                            onClick={() => setSelectedChannelCode(channel.code)}
                             className={`rounded-full border px-4 py-2 text-xs font-bold ${
-                              selectedChannelCode === channel.code
+                              selectedChannel?.code === channel.code
                                 ? "border-primary bg-white text-textprimary"
-                                : "border-transparent bg-bg text-secondary"
+                                : "border-transparent bg-white/60 text-secondary"
                             }`}>
                             {channel.name}
                           </button>
                         ))}
                       </div>
-                      {selectedChannel && (
-                        <TransferDetails channel={selectedChannel} />
-                      )}
+                      {selectedChannel && <TransferDetails channel={selectedChannel} />}
                     </div>
                   )}
-              </>
-            )}
-          </section>
 
-          <section className="rounded-2xl border border-border p-4 sm:p-5">
-            <label className="flex cursor-pointer items-start gap-3 text-sm text-textprimary">
-              <input
-                type="checkbox"
-                checked={termsAccepted}
-                onChange={(event) => setTermsAccepted(event.target.checked)}
-                className="mt-1 size-4 accent-primary"
-              />
-              <span>
-                أوافق على{" "}
-                <Link
-                  href="/pages/terms"
-                  className="font-bold text-theme underline">
-                  الشروط والأحكام
-                </Link>{" "}
-                وسياسة الاستبدال والاسترجاع.
-              </span>
-            </label>
-            <button
-              type="submit"
-              className="mt-4 rounded-xl bg-bg px-4 py-2 text-xs font-bold text-textprimary">
-              مراجعة البيانات
-            </button>
-          </section>
-        </form>
+                {selectedPayment?.code === "gateway" && (
+                  <p className="flex items-start gap-2 rounded-xl bg-bg px-4 py-3 text-xs leading-5 text-secondary">
+                    <LockKeyhole aria-hidden="true" size={15} className="mt-0.5 shrink-0" />
+                    بعد «إنشاء الطلب» هتتحول لصفحة الدفع الآمنة الخاصة بفلاش،
+                    ومش هنطلب منك بيانات البطاقة هنا.
+                    {selectedPayment.payment_window_minutes
+                      ? ` عندك ${covertToArabicNumber(selectedPayment.payment_window_minutes)} دقيقة تدفع.`
+                      : ""}
+                  </p>
+                )}
 
-        <aside className="order-2 h-fit rounded-2xl border border-border p-4 sm:p-5 lg:sticky lg:top-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-black text-textprimary">
-              ملخص الطلب
-            </h2>
-            <span className="text-xs text-secondary">
-              {covertToArabicNumber(productCount)} قطع
-            </span>
+                <p className="flex items-center gap-1.5 text-xs text-secondary">
+                  <ShieldCheck aria-hidden="true" size={15} />
+                  كل المعاملات آمنة ومشفرة
+                </p>
+
+                <label className="flex cursor-pointer items-start gap-3 text-sm text-textprimary">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(event) => setTermsAccepted(event.target.checked)}
+                    className="mt-1 size-4 accent-primary"
+                  />
+                  <span>
+                    أوافق على{" "}
+                    <Link href="/pages/terms" className="font-bold text-theme underline">
+                      الشروط والأحكام
+                    </Link>{" "}
+                    وسياسة الاستبدال والاسترجاع.
+                  </span>
+                </label>
+
+                {quoteError && (
+                  <div className="rounded-xl bg-[#FBE9E8] p-3 text-xs text-[#B3261E]" role="alert">
+                    <p>{quoteError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setQuoteRetry((retry) => retry + 1)}
+                      className="mt-2 font-bold underline">
+                      إعادة المحاولة
+                    </button>
+                  </div>
+                )}
+
+                {/* Order placement is not wired yet: the action stays disabled. */}
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className={`${primaryButton} w-full`}>
+                  {quoteLoading ? (
+                    <>
+                      <Loader2 aria-hidden="true" size={16} className="animate-spin" />
+                      جاري احتساب الإجمالي...
+                    </>
+                  ) : (
+                    <>
+                      <LockKeyhole aria-hidden="true" size={16} />
+                      إنشاء الطلب
+                    </>
+                  )}
+                </button>
+                <p className="text-[11px] text-secondary">
+                  إنشاء الطلب غير مفعّل حالياً. لم يتم إنشاء طلب أو تنفيذ دفع.
+                </p>
+              </div>
+            </StepCard>
           </div>
 
-          {cart.lock && (
-            <div className="mb-4 hidden rounded-xl bg-[#DCA60D1A] px-3 py-2 text-xs lg:block">
-              <p className="font-bold text-textprimary" aria-live="polite">
-                {lockExpired
-                  ? "انتهت مهلة تثبيت السعر، بنحدّث الأسعار"
-                  : lockSecondsRemaining === null
-                    ? "تعذر قراءة مهلة تثبيت السعر"
-                    : `السعر مثبت لمدة ${formatLockCountdown(lockSecondsRemaining)}`}
-              </p>
-              <p className="mt-1 text-[10px] text-secondary">
-                تثبيت السعر لا يعني حجز القطعة
-              </p>
+          <aside
+            id="order-summary"
+            aria-label="ملخص الطلب"
+            className="h-fit scroll-mt-28 rounded-3xl border border-border bg-white p-5 sm:p-6 lg:sticky lg:top-28">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-black text-textprimary">ملخص الطلب</h2>
+              <span className="text-xs text-secondary">
+                {covertToArabicNumber(productCount)} قطع
+              </span>
             </div>
-          )}
 
-          {cart.issues.length > 0 && (
-            <ul
-              className="mb-3 space-y-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900"
-              aria-label="تنبيهات السلة">
-              {cart.issues.map((issue, index) => (
-                <li key={`${issue.line_id ?? "cart"}-${issue.code}-${index}`}>
-                  {issue.message_ar}
+            {cart.lock && (
+              <div className="mb-4 flex items-center gap-2 rounded-xl bg-[#DCA60D1A] px-3 py-2.5">
+                <Image alt="" aria-hidden="true" src="/icons/timer.svg" width={17} height={17} />
+                <div>
+                  <p className="text-xs font-bold text-textprimary" aria-live="polite">
+                    {lockText}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-secondary">
+                    تثبيت السعر لا يعني حجز القطعة
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {cart.issues.length > 0 && (
+              <ul
+                className="mb-3 space-y-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                aria-label="تنبيهات السلة">
+                {cart.issues.map((issue, index) => (
+                  <li key={`${issue.line_id ?? "cart"}-${issue.code}-${index}`}>
+                    {issue.message_ar}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <ul className="max-h-[300px] space-y-4 overflow-y-auto">
+              {cart.lines.map((line) => (
+                <li key={line.id} className="flex items-center gap-3">
+                  <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-bg">
+                    {line.product.image ? (
+                      <Image
+                        src={line.product.image}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-contain p-1"
+                      />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-[10px] text-secondary">
+                        صورة
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-textprimary">
+                      {line.product.name} — عيار {covertToArabicNumber(line.karat)}
+                    </p>
+                    <p className="mt-1 text-xs text-textprimary">{money(line.line_total)}</p>
+                    <p className="mt-1 text-[11px] text-secondary">
+                      الكمية: {covertToArabicNumber(line.qty)} ·{" "}
+                      {covertToArabicNumber(line.gross_grams)} جم
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
-          )}
 
-          <ul className="max-h-[320px] space-y-3 overflow-y-auto">
-            {cart.lines.map((line) => (
-              <li
-                key={line.id}
-                className="flex items-center gap-3 border-b border-border pb-3 last:border-0">
-                <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-bg">
-                  {line.product.image ? (
-                    <Image
-                      src={line.product.image}
-                      alt=""
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-full items-center justify-center text-[10px] text-secondary">
-                      صورة
-                    </span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-textprimary">
-                    {line.product.name}
-                  </p>
-                  <p className="mt-1 text-[10px] text-secondary">
-                    عيار {covertToArabicNumber(line.karat)} ·{" "}
-                    {covertToArabicNumber(line.gross_grams)} جم · الكمية{" "}
-                    {covertToArabicNumber(line.qty)}
-                  </p>
-                </div>
-                <p className="shrink-0 text-xs font-bold text-textprimary">
-                  {money(line.line_total)}
-                </p>
-              </li>
-            ))}
-          </ul>
-
-          <dl className="mt-3 space-y-2 border-t border-border pt-3 text-xs">
-            <MoneyRow label="قيمة الذهب" value={quote?.gold_subtotal ?? cart.totals.gold_subtotal} />
-            <MoneyRow label="المصنعية" value={quote?.making_subtotal ?? cart.totals.making_subtotal} />
-            {cart.totals.stones_subtotal > 0 && (
-              <MoneyRow
-                label="قيمة الأحجار"
-                value={quote?.stones_subtotal ?? cart.totals.stones_subtotal}
+            <dl className="mt-4 space-y-3 border-t border-border pt-4 text-sm">
+              <SummaryRow label="الإجمالي الفرعي" value={money(subtotal)} />
+              {discount > 0 && (
+                <SummaryRow label="لقد وفرت" value={`−${money(discount)}`} tone="success" />
+              )}
+              <SummaryRow
+                label="رسوم التوصيل"
+                value={
+                  quote
+                    ? quote.shipping_fee === 0
+                      ? "مجاناً"
+                      : money(quote.shipping_fee)
+                    : "—"
+                }
+                tone={quote?.shipping_fee === 0 ? "success" : undefined}
               />
-            )}
-            {cart.totals.discount_total > 0 && (
-              <MoneyRow
-                label="الخصم"
-                value={quote?.discount_total ?? cart.totals.discount_total}
-                isDiscount
-              />
-            )}
-            <MoneyRow
-              label="الشحن"
-              value={quote?.shipping_fee ?? null}
-            />
-            <div className="flex items-center justify-between border-t border-border pt-3 text-base">
-              <dt className="font-black text-textprimary">الإجمالي</dt>
-              <dd className="font-black text-textprimary">
-                {money(quote?.total ?? cart.totals.total)}
-              </dd>
-            </div>
-            {quote && (
-              <div className="flex items-center justify-between text-sm font-bold text-success">
-                <dt>المبلغ المستحق</dt>
-                <dd>{money(quote.amount_due)}</dd>
-              </div>
-            )}
-          </dl>
+              {quote && quote.credit_applied > 0 && (
+                <SummaryRow
+                  label="رصيد مستخدم"
+                  value={`−${money(quote.credit_applied)}`}
+                  tone="success"
+                />
+              )}
+            </dl>
 
-          {quoteLoading && (
-            <p className="mt-3 text-xs text-secondary" role="status">
-              جاري احتساب الشحن والإجمالي من الخادم...
-            </p>
-          )}
-          {quoteError && (
-            <div className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700" role="alert">
-              <p>{quoteError}</p>
-              <button
-                type="button"
-                onClick={() => setQuoteRetry((retry) => retry + 1)}
-                className="mt-2 font-bold underline">
-                إعادة المحاولة
-              </button>
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-[15px] font-bold text-textprimary">إجمالي قيمة الطلب</p>
+              <p className="text-2xl font-black text-textprimary">
+                {covertToArabicNumber(quote?.amount_due ?? total)}{" "}
+                <span className="text-xs font-medium text-secondary">ج.م</span>
+              </p>
             </div>
-          )}
-          {lockExpired && (
-            <p className="mt-3 text-xs text-amber-800" role="status">
-              جاري تحديث السلة بعد انتهاء تثبيت السعر. راجعي الإجمالي الجديد قبل
-              المتابعة.
+            {quoteLoading && (
+              <p className="mt-3 flex items-center gap-2 text-xs text-secondary" role="status">
+                <Loader2 aria-hidden="true" size={14} className="animate-spin" />
+                جاري احتساب الشحن والإجمالي من الخادم...
+              </p>
+            )}
+            {lockExpired && (
+              <p className="mt-3 text-xs text-amber-800" role="status">
+                جاري تحديث السلة بعد انتهاء تثبيت السعر. راجعي الإجمالي الجديد قبل
+                المتابعة.
+              </p>
+            )}
+            <p className="mt-3 rounded-lg bg-bg px-3 py-2 text-[10px] leading-5 text-secondary">
+              الإجمالي النهائي والشحن يعرضان من الخادم فقط.
             </p>
-          )}
-          <p className="mt-3 rounded-lg bg-bg px-3 py-2 text-[10px] leading-5 text-secondary">
-            الإجمالي النهائي والشحن يعرضان من الخادم فقط.
-          </p>
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            className="mt-3 hidden w-full cursor-not-allowed rounded-xl bg-primary py-3 text-sm font-bold text-white opacity-60 lg:block">
-            تأكيد الطلب (غير متاح حالياً)
-          </button>
-          <p className="mt-2 hidden text-center text-[10px] text-secondary lg:block">
-            إتمام الطلب غير مفعّل حالياً. لم يتم إنشاء طلب أو تنفيذ دفع.
-          </p>
-        </aside>
+          </aside>
+        </div>
       </div>
+
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-5 py-3 shadow-[0_-8px_24px_rgba(42,33,26,0.08)] lg:hidden">
-        <div className="mx-auto flex max-w-[600px] items-center gap-3">
-          <div className="shrink-0">
+        <div className="mx-auto flex max-w-[600px] items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-lg font-black text-textprimary">
-              {money(quote?.total ?? cart.totals.total)}
+              {money(quote?.amount_due ?? total)}
             </p>
-            <p className="text-[10px] text-secondary">شامل الشحن</p>
+            <p className="text-[10px] text-secondary">
+              {quote ? "شامل الشحن" : "الشحن يتحدد بعد اختيار العنوان"}
+            </p>
           </div>
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-2 text-center text-xs font-bold text-white opacity-60">
-            <LockKeyhole aria-hidden="true" size={16} />
-            تأكيد الطلب والدفع
-          </button>
+          <a
+            href="#order-summary"
+            className="flex h-11 shrink-0 items-center justify-center rounded-xl border border-border px-4 text-xs font-bold text-textprimary">
+            عرض ملخص الطلب
+          </a>
         </div>
       </div>
     </main>
   );
 }
 
+function StepCard({
+  number,
+  title,
+  current,
+  summary,
+  onEdit,
+  children,
+}: {
+  number: Step;
+  title: string;
+  current: Step;
+  summary?: ReactNode;
+  onEdit?: () => void;
+  children: ReactNode;
+}) {
+  const state =
+    current === number ? "active" : current > number ? "done" : "inactive";
+  return (
+    <section
+      aria-current={state === "active" ? "step" : undefined}
+      aria-labelledby={`checkout-step-${number}`}
+      className="rounded-3xl border border-border bg-white p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+          <span
+            aria-hidden="true"
+            className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+              state === "active"
+                ? "bg-primary text-white"
+                : state === "done"
+                  ? "bg-success text-white"
+                  : "bg-[#EFEBE5] text-secondary"
+            }`}>
+            {state === "done" ? <Check size={16} strokeWidth={3} /> : covertToArabicNumber(number)}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+            <h2
+              id={`checkout-step-${number}`}
+              className={`shrink-0 text-lg font-black ${
+                state === "inactive" ? "text-secondary" : "text-textprimary"
+              }`}>
+              {title}
+              <span className="sr-only">
+                {state === "done" ? " (مكتملة)" : state === "active" ? " (الخطوة الحالية)" : ""}
+              </span>
+            </h2>
+            {state === "done" && summary && <div className="min-w-0">{summary}</div>}
+          </div>
+        </div>
+        {state === "done" && onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-border bg-white px-4 text-xs font-bold text-textprimary sm:self-center">
+            تعديل
+            <Pencil aria-hidden="true" size={14} />
+          </button>
+        )}
+      </div>
+      {state === "active" && <div className="mt-6">{children}</div>}
+    </section>
+  );
+}
+
+function StepAlert({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-2xl bg-[#FBE9E8] px-4 py-3 text-sm font-bold text-[#B3261E]">
+      <CircleAlert aria-hidden="true" size={17} className="mt-0.5 shrink-0" />
+      {message}
+    </div>
+  );
+}
+
+function LoadingBox({ text }: { text: string }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-2 rounded-2xl bg-bg px-4 py-7 text-center text-xs text-secondary">
+      <Loader2 aria-hidden="true" size={20} className="animate-spin" />
+      {text}
+    </div>
+  );
+}
+
+function EmptyBox({ text, action }: { text: string; action?: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-2 rounded-2xl bg-bg px-4 py-7 text-center text-xs text-secondary">
+      <Truck aria-hidden="true" size={22} />
+      <p>{text}</p>
+      {action}
+    </div>
+  );
+}
+
+function FieldStatusIcon({ error, valid }: { error?: string | null; valid?: boolean }) {
+  if (error) {
+    return (
+      <CircleAlert
+        aria-hidden="true"
+        size={17}
+        className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[#C9443B]"
+      />
+    );
+  }
+  if (valid) {
+    return (
+      <CircleCheck
+        aria-hidden="true"
+        size={17}
+        className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-success"
+      />
+    );
+  }
+  return null;
+}
+
 function Field({
+  id,
   label,
   required = false,
   value,
   error,
+  valid,
+  hint,
   onChange,
   onBlur,
-  className,
+  dir,
   ...inputProps
 }: {
+  id: string;
   label: string;
   required?: boolean;
   value: string;
   error?: string | null;
+  valid?: boolean;
+  hint?: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  className: string;
-} & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
-  const inputId =
-    inputProps.id || `checkout-${inputProps.name || label.replace(/\s+/g, "-")}`;
-  const errorId = `${inputId}-error`;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "id">) {
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const hasIcon = Boolean(error || valid);
   return (
-    <div>
-      <label htmlFor={inputId} className="mb-1.5 block text-xs text-secondary">
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-2 block text-xs text-secondary">
         {label}
-        {required && <span className="text-red-600"> *</span>}
+        {required && <span className="text-[#C9443B]"> *</span>}
       </label>
-      <input
-        {...inputProps}
-        id={inputId}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={onBlur}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        required={required}
-        className={`${className} ${error ? "border-red-500!" : ""}`}
-      />
-      {error && (
-        <p id={errorId} className="mt-1 text-[11px] text-red-600" role="alert">
+      <div className="relative">
+        <input
+          {...inputProps}
+          id={id}
+          dir={dir}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : hint ? hintId : undefined}
+          required={required}
+          className={`${fieldClass} ${dir === "ltr" ? "text-right" : ""} ${
+            // The status icon sits at the page's start (right) edge; an LTR
+            // input calls that edge its "end".
+            hasIcon ? (dir === "ltr" ? "pe-11" : "ps-11") : ""
+          } ${error ? "border-[#C9443B]! bg-white" : ""}`}
+        />
+        <FieldStatusIcon error={error} valid={valid} />
+      </div>
+      {error ? (
+        <p id={errorId} className="mt-1.5 text-[11px] font-bold text-[#C9443B]">
           {error}
         </p>
-      )}
+      ) : hint ? (
+        <p id={hintId} className="mt-1.5 text-[11px] text-secondary">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }
 
 function SelectField({
+  id,
   label,
   required = false,
   value,
   error,
+  valid,
   onChange,
   onBlur,
-  className,
   options,
   disabled = false,
 }: {
+  id: string;
   label: string;
   required?: boolean;
   value: string;
   error?: string | null;
+  valid?: boolean;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  className: string;
   options: { value: string; label: string }[];
   disabled?: boolean;
 }) {
-  const selectId = `checkout-${label.replace(/\s+/g, "-")}`;
+  const errorId = `${id}-error`;
   return (
-    <div>
-      <label htmlFor={selectId} className="mb-1.5 block text-xs text-secondary">
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-2 block text-xs text-secondary">
         {label}
-        {required && <span className="text-red-600"> *</span>}
+        {required && <span className="text-[#C9443B]"> *</span>}
       </label>
-      <select
-        id={selectId}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={onBlur}
-        disabled={disabled}
-        aria-invalid={Boolean(error)}
-        required={required}
-        className={`${className} ${error ? "border-red-500!" : ""} disabled:opacity-60`}>
-        <option value="">اختاري {label}</option>
-        {options.map((option) => (
-          <option value={option.value} key={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
+          disabled={disabled}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
+          required={required}
+          className={`${fieldClass} appearance-none truncate pe-10 ${
+            error || valid ? "ps-11" : ""
+          } ${value ? "" : "font-normal text-secondary"} ${
+            error ? "border-[#C9443B]! bg-white" : ""
+          }`}>
+          <option value="">اختاري</option>
+          {options.map((option) => (
+            <option value={option.value} key={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <FieldStatusIcon error={error} valid={valid} />
+        <ChevronDown
+          aria-hidden="true"
+          size={17}
+          className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-secondary"
+        />
+      </div>
       {error && (
-        <p className="mt-1 text-[11px] text-red-600" role="alert">
+        <p id={errorId} className="mt-1.5 text-[11px] font-bold text-[#C9443B]">
           {error}
         </p>
       )}
@@ -1039,48 +1317,85 @@ function SelectField({
   );
 }
 
-function ChoiceRow({
+function OptionCard({
   selected,
   disabled,
   title,
   description,
   side,
-  onClick,
+  onSelect,
 }: {
   selected: boolean;
   disabled: boolean;
   title: string;
   description: string;
-  side: string;
-  onClick: () => void;
+  side?: ReactNode;
+  onSelect: () => void;
 }) {
   return (
     <button
       type="button"
+      role="radio"
+      aria-checked={selected}
       disabled={disabled}
-      aria-pressed={selected}
-      onClick={onClick}
-      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-3 text-start ${
-        selected ? "border-primary bg-white" : "border-transparent bg-bg"
-      } disabled:cursor-not-allowed disabled:opacity-50`}>
+      onClick={onSelect}
+      className={`flex min-h-[76px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-4 text-start transition sm:px-5 ${
+        selected
+          ? "border-primary bg-white"
+          : "border-transparent bg-bg hover:border-border"
+      } disabled:cursor-not-allowed disabled:opacity-55`}>
       <span className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className={`size-4 shrink-0 rounded-full border ${
-            selected ? "border-primary bg-primary shadow-[inset_0_0_0_4px_white]" : "border-secondary"
+          className={`size-5 shrink-0 rounded-full border-2 ${
+            selected
+              ? "border-primary bg-primary shadow-[inset_0_0_0_4px_white]"
+              : "border-secondary/60 bg-white"
           }`}
         />
         <span className="min-w-0">
-          <span className="block text-xs font-bold text-textprimary">
-            {title}
-          </span>
-          <span className="mt-1 block text-[10px] text-secondary">
-            {description}
-          </span>
+          <span className="block text-sm font-bold text-textprimary">{title}</span>
+          {description && (
+            <span className="mt-1 block text-[11px] leading-5 text-secondary">
+              {description}
+            </span>
+          )}
         </span>
       </span>
-      <span className="shrink-0 text-[11px] font-bold text-success">{side}</span>
+      {side && <span className="shrink-0">{side}</span>}
     </button>
+  );
+}
+
+const brandLabels: Record<string, string> = {
+  flash: "Flash",
+  meeza: "Meeza",
+  visa: "VISA",
+  mastercard: "Mastercard",
+};
+
+function BrandList({ brands }: { brands: string[] }) {
+  return (
+    <span className="flex max-w-[150px] flex-wrap items-center justify-end gap-1.5 sm:max-w-none" dir="ltr">
+      {brands.map((brand) =>
+        brand === "mastercard" ? (
+          <span key={brand} className="flex items-center" aria-label="Mastercard" role="img">
+            <span className="size-5 rounded-full bg-[#EB001B]" />
+            <span className="-ms-2 size-5 rounded-full bg-[#F79E1B] mix-blend-multiply" />
+          </span>
+        ) : brand === "visa" ? (
+          <span key={brand} className="text-sm font-black italic text-[#1A1F71]">
+            VISA
+          </span>
+        ) : (
+          <span
+            key={brand}
+            className="rounded-md border border-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-textprimary">
+            {brandLabels[brand] ?? brand}
+          </span>
+        ),
+      )}
+    </span>
   );
 }
 
@@ -1100,7 +1415,7 @@ function TransferDetails({
   ].filter(Boolean);
 
   return details.length > 0 ? (
-    <ul className="mt-3 space-y-1 rounded-xl bg-bg p-3 text-xs text-secondary">
+    <ul className="mt-3 space-y-1 rounded-xl bg-white p-3 text-xs text-secondary">
       {details.map((item) => (
         <li key={item}>{item}</li>
       ))}
@@ -1108,23 +1423,20 @@ function TransferDetails({
   ) : null;
 }
 
-function MoneyRow({
+function SummaryRow({
   label,
   value,
-  isDiscount = false,
+  tone,
 }: {
   label: string;
-  value: number | null;
-  isDiscount?: boolean;
+  value: string;
+  tone?: "success";
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <dt className="text-secondary">{label}</dt>
-      <dd
-        className={`font-bold ${
-          isDiscount ? "text-success" : "text-textprimary"
-        }`}>
-        {value === null ? "يتحدد بعد اختيار الشحن" : money(value)}
+      <dt className="text-textprimary">{label}</dt>
+      <dd className={`font-bold ${tone === "success" ? "text-success" : "text-textprimary"}`}>
+        {value}
       </dd>
     </div>
   );

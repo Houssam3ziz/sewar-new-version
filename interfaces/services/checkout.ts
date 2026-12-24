@@ -46,6 +46,10 @@ export interface PaymentMethod {
   payment_window_hours?: number;
   channels?: PaymentChannel[];
   brands?: string[];
+  /** Flash gateway only (docs/FLASH-STOREFRONT.md §2). */
+  provider?: "flash";
+  min_amount?: number;
+  payment_window_minutes?: number;
 }
 
 export interface ShippingLocationsResponse extends Envelope {

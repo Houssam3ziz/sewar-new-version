@@ -46,10 +46,14 @@ export interface PaymentMethod {
   payment_window_hours?: number;
   channels?: PaymentChannel[];
   brands?: string[];
-  /** Flash gateway only (docs/FLASH-STOREFRONT.md §2). */
-  provider?: "flash";
+  /** Gateway only (docs/FLASH-STOREFRONT.md §2). Only "flash" is live; others come with available:false. */
+  provider?: "flash" | "paymob" | "fawry" | "kashier";
   min_amount?: number;
   payment_window_minutes?: number;
+  /** COD collection fee etc. (FRONTEND-CHANGES-2026-12-24). 0 until the store sets it. */
+  fee?: Money;
+  /** e.g. card discount. Applied by the server in POST /checkout/quote. */
+  discount?: { amount: Money; label: string } | null;
 }
 
 export interface ShippingLocationsResponse extends Envelope {
@@ -69,6 +73,8 @@ export interface CheckoutQuoteRequest {
     method_code: string;
     governorate_code?: string;
   };
+  /** The selected method: the quote then includes its payment_fee / payment_discount. */
+  payment?: { method: PaymentMethod["code"] };
   use_credit?: boolean;
 }
 
@@ -76,8 +82,14 @@ export interface CheckoutQuote {
   gold_subtotal: Money;
   making_subtotal: Money;
   stones_subtotal: Money;
+  /** offer_discount + coupon_discount = discount_total. */
   discount_total: Money;
+  offer_discount?: Money;
+  coupon_discount?: Money;
   shipping_fee: Money;
+  /** Both already included in `total`. */
+  payment_fee?: Money;
+  payment_discount?: Money;
   total: Money;
   lock: {
     expires_at: string;

@@ -1,0 +1,542 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Ban,
+  Check,
+  CircleAlert,
+  Clock,
+  Loader2,
+  MessageCircle,
+  RefreshCw,
+  SearchX,
+} from "lucide-react";
+import { StorefrontApiError } from "@/config/storefrontApiClient";
+import type { OrderDetail } from "@/interfaces/services/orders";
+import { getOrder } from "@/services/orders";
+import { covertToArabicNumber } from "@/utils/formatters";
+
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "ready"; order: OrderDetail }
+  | { kind: "not_found" }
+  | { kind: "error"; message: string; network: boolean };
+
+type Tone = "success" | "pending" | "danger" | "muted";
+
+const ar = covertToArabicNumber;
+
+export default function OrderConfirmation({ orderNumber }: { orderNumber: string }) {
+  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    const load = async () => {
+      try {
+        const order = await getOrder(orderNumber, { signal: controller.signal });
+        if (active) setState({ kind: "ready", order });
+      } catch (raw) {
+        if (!active || controller.signal.aborted) return;
+        const error = raw instanceof StorefrontApiError ? raw : null;
+        if (error?.status === 404) {
+          setState({ kind: "not_found" });
+        } else {
+          setState({
+            kind: "error",
+            network: !error || error.status === null,
+            message:
+              !error || error.status === null
+                ? "تعذر الاتصال بالخادم. اتأكد من الإنترنت وجرّب تاني."
+                : error.message,
+          });
+        }
+      }
+    };
+
+    void load();
+
+    // Re-read when the shopper comes back to the tab: fresh status and a
+    // fresh signed receipt_url (valid 24 h). Read-only, no payment calls.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      active = false;
+      controller.abort();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [orderNumber, reload]);
+
+  const retry = () => {
+    setState({ kind: "loading" });
+    setReload((value) => value + 1);
+  };
+
+  if (state.kind === "loading") return <LoadingView />;
+  if (state.kind === "not_found") return <NotFoundView />;
+  if (state.kind === "error") return <ErrorView message={state.message} onRetry={retry} />;
+
+  return <OrderView order={state.order} />;
+}
+
+// ── Order ────────────────────────────────────────────────────────────
+function OrderView({ order }: { order: OrderDetail }) {
+  const hero = heroFor(order);
+  const paid = order.payment_status === "paid";
+  const isPickup = order.shipping.type === "pickup";
+
+  return (
+    <div dir="rtl">
+      <section className="bg-bg px-4 py-12 sm:py-14">
+        <div className="mx-auto flex max-w-[760px] flex-col items-center text-center">
+          <StatusIcon tone={hero.tone} />
+          <h1 className="mt-6 text-[28px] font-bold leading-tight text-textprimary sm:text-[34px]">
+            {hero.title}
+          </h1>
+          <p className="mt-3 max-w-[520px] text-sm leading-6 text-secondary">{hero.subtitle}</p>
+
+          {hero.tone !== "success" && (
+            <p className="mt-3 rounded-full border border-border bg-white px-3 py-1 text-xs text-textprimary">
+              {order.status_label} · {order.payment_status_label}
+            </p>
+          )}
+
+          <dl className="mt-7 grid w-full max-w-[470px] grid-cols-1 rounded-2xl border border-border bg-white px-2 sm:grid-cols-3">
+            <InfoCell label="رقم الطلب">
+              <span dir="ltr">{order.number}</span>
+            </InfoCell>
+            <InfoCell label="طريقة الدفع" divided>
+              {order.payment.card_last4
+                ? `بطاقة تنتهي بـ ${ar(order.payment.card_last4)}`
+                : order.payment.method_label}
+            </InfoCell>
+            <InfoCell label={isPickup ? "الاستلام المتوقع" : "التوصيل المتوقع"} divided>
+              {order.shipping.eta_text ?? "—"}
+            </InfoCell>
+          </dl>
+        </div>
+      </section>
+
+      <section className="px-4 py-10">
+        <div className="mx-auto max-w-[760px] space-y-4">
+          <PaymentPanel order={order} />
+
+          {order.pickup?.ready && (
+            <Card title="كود الاستلام">
+              <p dir="ltr" className="text-center text-[34px] font-bold tracking-[0.3em] text-textprimary">
+                {order.pickup.code}
+              </p>
+            </Card>
+          )}
+
+          <Card title="ملخص الطلب">
+            <ul>
+              {order.lines.map((line, index) => (
+                <li
+                  key={`${line.sku ?? line.name}-${index}`}
+                  className="flex items-center gap-3 border-b border-border py-4 first:pt-0"
+                >
+                  <div className="relative size-[62px] shrink-0 overflow-hidden rounded-xl bg-bg">
+                    {line.image ? (
+                      <Image src={line.image} alt="" fill unoptimized className="object-contain p-1" />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-[10px] text-secondary">
+                        صورة
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-bold text-textprimary">{line.name}</p>
+                    <p className="mt-1 text-xs text-secondary">
+                      عيار {ar(line.karat)} — {ar(line.gross_grams)} جم
+                      {line.qty > 1 && ` · الكمية ${ar(line.qty)}`}
+                      {line.options?.size && ` · مقاس ${ar(line.options.size)}`}
+                    </p>
+                  </div>
+                  <Price value={line.line_total} />
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex items-end justify-between gap-3 pt-5">
+              <div className="min-w-0">
+                <p className="text-[15px] font-bold text-textprimary">
+                  {paid ? "الإجمالي المدفوع" : order.payment.method === "cod" ? "المطلوب عند الاستلام" : "الإجمالي المطلوب"}
+                </p>
+                <p className="mt-1 text-[11px] leading-5 text-secondary">{breakdown(order)}</p>
+              </div>
+              <Price value={paid ? order.totals.total : order.totals.amount_due} large />
+            </div>
+          </Card>
+
+          <Card title={isPickup ? "مكان الاستلام" : "عنوان الشحن"}>
+            <AddressBlock order={order} />
+          </Card>
+
+          <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
+            <Link
+              href="/track"
+              className="flex h-14 items-center justify-center rounded-2xl bg-primary text-[15px] font-bold text-white transition hover:opacity-90"
+            >
+              تتبع الطلب
+            </Link>
+            <a
+              href={order.receipt_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-14 items-center justify-center rounded-2xl bg-bg text-[15px] font-bold text-textprimary transition hover:bg-border"
+            >
+              تحميل الفاتورة
+            </a>
+            <Link
+              href="/products"
+              className="flex h-14 items-center justify-center rounded-2xl bg-bg text-[15px] font-bold text-textprimary transition hover:bg-border"
+            >
+              تسوّق تاني
+            </Link>
+          </div>
+
+          {order.support_whatsapp && (
+            <a
+              href={`https://wa.me/${order.support_whatsapp.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mx-auto flex w-fit items-center gap-2 pt-2 text-sm text-secondary hover:text-textprimary"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              محتاج مساعدة؟ كلمنا على واتساب
+            </a>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function heroFor(order: OrderDetail): { tone: Tone; title: string; subtitle: string } {
+  const { status, payment_status: paymentStatus, payment } = order;
+
+  if (status === "cancelled") {
+    if (paymentStatus === "refund_pending")
+      return { tone: "muted", title: "اتلغى الطلب", subtitle: "جاري استرداد المبلغ لنفس وسيلة الدفع." };
+    if (paymentStatus === "refunded")
+      return { tone: "muted", title: "اتلغى الطلب", subtitle: "اترد المبلغ لنفس وسيلة الدفع." };
+    return { tone: "muted", title: "اتلغى الطلب", subtitle: order.status_label };
+  }
+  if (status === "expired") {
+    return {
+      tone: "danger",
+      title: "انتهت مهلة الدفع",
+      subtitle: "الطلب اتلغى والقطع رجعت المخزون — مفيش أي مبلغ اتخصم.",
+    };
+  }
+  if (paymentStatus === "failed") {
+    return {
+      tone: "danger",
+      title: "الدفع منجحش",
+      subtitle: "الطلب لسه محجوز لحد انتهاء مهلة الدفع. مفيش أي مبلغ اتخصم.",
+    };
+  }
+  if (status === "pending_payment") {
+    if (paymentStatus === "pending")
+      return { tone: "pending", title: "بنراجع الدفع", subtitle: "استلمنا إثبات الدفع وبنراجعه، وهنبلغك أول ما يتأكد." };
+    return {
+      tone: "pending",
+      title: "مستني الدفع",
+      subtitle:
+        payment.method === "gateway"
+          ? "الطلب اتسجّل — كمّل الدفع على فلاش قبل انتهاء المهلة."
+          : "الطلب اتسجّل — حوّل المبلغ قبل انتهاء المهلة علشان نأكد الطلب.",
+    };
+  }
+  if (paymentStatus === "paid") {
+    return {
+      tone: "success",
+      title: "تم استلام طلبك",
+      subtitle: "تم الدفع ✓ — الطلب اتأكد. هنجهّز القطع ونتواصل معاك قبل الشحن.",
+    };
+  }
+  return {
+    tone: "success",
+    title: "تم استلام طلبك",
+    subtitle: "هنجهّز القطع ونتواصل معاك قبل الشحن.",
+  };
+}
+
+function breakdown(order: OrderDetail): string {
+  const t = order.totals;
+  const parts = [`ذهب ${ar(t.gold_subtotal)}`, `مصنعية ${ar(t.making_subtotal)}`];
+  if (t.stones_subtotal > 0) parts.push(`أحجار ${ar(t.stones_subtotal)}`);
+  if (t.shipping_fee > 0) parts.push(`شحن ${ar(t.shipping_fee)}`);
+  let text = parts.join(" + ");
+  if (t.discount_total > 0) text += ` - خصم ${ar(t.discount_total)}`;
+  if (t.credit_applied > 0) text += ` - رصيد ${ar(t.credit_applied)}`;
+  return text;
+}
+
+/**
+ * Payment instructions for unpaid orders. Flash states are displayed only:
+ * no redirect, no QR, no POST /orders/{number}/pay yet.
+ */
+function PaymentPanel({ order }: { order: OrderDetail }) {
+  const { payment, status, payment_status: paymentStatus } = order;
+  if (status !== "pending_payment" || paymentStatus === "pending") return null;
+
+  const due = payment.due_at ? formatDateTime(payment.due_at) : null;
+
+  return (
+    <Card title="الدفع">
+      <div className="space-y-3 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-secondary">المبلغ المطلوب</span>
+          <Price value={order.totals.amount_due} />
+        </div>
+        {due && (
+          <p className="flex items-center gap-2 text-textprimary">
+            <Clock className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            آخر موعد للدفع: {due}
+          </p>
+        )}
+
+        {payment.method === "transfer" && payment.transfer_account && (
+          <dl className="space-y-2 rounded-xl bg-bg p-4">
+            {Object.entries(payment.transfer_account).map(([key, value]) => (
+              <div key={key} className="flex items-center justify-between gap-3">
+                <dt className="text-secondary">{transferLabel(key)}</dt>
+                <dd dir="ltr" className="font-bold text-textprimary">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        {payment.method === "gateway" && (
+          <>
+            <button
+              type="button"
+              disabled
+              className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-2xl bg-primary/40 font-bold text-white"
+            >
+              {paymentStatus === "failed" ? "جرّب تاني" : payment.action ? "ادفع بفلاش" : "ادفع دلوقتي"}
+            </button>
+            <p className="text-xs leading-5 text-secondary">
+              الدفع الإلكتروني بفلاش هيتفعّل قريباً. مفيش أي مبلغ اتخصم.
+            </p>
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function transferLabel(key: string): string {
+  const labels: Record<string, string> = {
+    handle: "عنوان الدفع",
+    wallet_number: "رقم المحفظة",
+    bank_name: "البنك",
+    account_name: "اسم الحساب",
+    account_number: "رقم الحساب",
+    iban: "IBAN",
+  };
+  return labels[key] ?? key;
+}
+
+function AddressBlock({ order }: { order: OrderDetail }) {
+  const { address, pickup_location: location } = order.shipping;
+
+  if (address) {
+    const line = [address.governorate, address.city, address.details, address.landmark]
+      .filter(Boolean)
+      .join(" — ");
+    return (
+      <div>
+        <p className="text-sm font-bold text-textprimary">
+          {address.recipient_name}{" "}
+          <span dir="ltr" className="inline-block">
+            {toArabicDigits(address.recipient_phone)}
+          </span>
+        </p>
+        <p className="mt-2 text-xs leading-5 text-secondary">{line}</p>
+      </div>
+    );
+  }
+
+  if (location) {
+    return (
+      <div>
+        <p className="text-sm font-bold text-textprimary">{location.name}</p>
+        {location.address && <p className="mt-2 text-xs leading-5 text-secondary">{location.address}</p>}
+        {location.hours && <p className="mt-1 text-xs text-secondary">{location.hours}</p>}
+      </div>
+    );
+  }
+
+  return <p className="text-sm text-secondary">{order.shipping.method_name}</p>;
+}
+
+// ── Building blocks ──────────────────────────────────────────────────
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-[20px] border border-border bg-white p-5 sm:px-[22px] sm:py-6">
+      <h2 className="mb-4 text-base font-bold text-textprimary">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function InfoCell({ label, divided, children }: { label: string; divided?: boolean; children: ReactNode }) {
+  return (
+    <div
+      className={`flex flex-col items-center justify-center px-3 py-3.5 ${
+        divided ? "border-t border-border sm:my-3 sm:border-t-0 sm:border-s sm:py-0.5" : "sm:my-3 sm:py-0.5"
+      }`}
+    >
+      <dt className="order-last mt-1 text-[11px] text-secondary">{label}</dt>
+      <dd className="text-[13px] font-bold text-textprimary">{children}</dd>
+    </div>
+  );
+}
+
+function Price({ value, large }: { value: number; large?: boolean }) {
+  return (
+    <p className="shrink-0 whitespace-nowrap text-textprimary">
+      <span className={large ? "text-[26px] font-bold" : "text-[15px] font-bold"}>{ar(value)}</span>
+      <span className="ms-1 text-[11px] text-secondary">ج.م</span>
+    </p>
+  );
+}
+
+function StatusIcon({ tone }: { tone: Tone }) {
+  const palette: Record<Tone, { ring: string; core: string; icon: ReactNode }> = {
+    success: {
+      ring: "bg-success/10",
+      core: "bg-success/15 text-success",
+      icon: <Check className="size-6" aria-hidden="true" />,
+    },
+    pending: {
+      ring: "bg-primary/10",
+      core: "bg-primary/15 text-primary",
+      icon: <Clock className="size-6" aria-hidden="true" />,
+    },
+    danger: {
+      ring: "bg-red-500/10",
+      core: "bg-red-500/15 text-red-600",
+      icon: <CircleAlert className="size-6" aria-hidden="true" />,
+    },
+    muted: {
+      ring: "bg-secondary/10",
+      core: "bg-secondary/15 text-secondary",
+      icon: <Ban className="size-6" aria-hidden="true" />,
+    },
+  };
+  const { ring, core, icon } = palette[tone];
+  return (
+    <div className={`flex size-28 items-center justify-center rounded-full ${ring}`}>
+      <div className={`flex size-20 items-center justify-center rounded-full ${core}`}>
+        <span className="flex size-9 items-center justify-center rounded-full border-[1.5px] border-current">
+          {icon}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Digit by digit, so phone numbers keep their leading zero. */
+function toArabicDigits(value: string): string {
+  return value.replace(/\d/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
+}
+
+function formatDateTime(iso: string): string | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("ar-EG", {
+    day: "numeric",
+    month: "long",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Africa/Cairo",
+  }).format(date);
+}
+
+// ── Load states ──────────────────────────────────────────────────────
+function LoadingView() {
+  return (
+    <div dir="rtl" aria-busy="true">
+      <section className="bg-bg px-4 py-12 sm:py-14">
+        <div className="mx-auto flex max-w-[760px] flex-col items-center">
+          <div className="size-28 animate-pulse rounded-full bg-border/60" />
+          <div className="mt-6 h-9 w-56 animate-pulse rounded-xl bg-border/60" />
+          <div className="mt-3 h-4 w-72 max-w-full animate-pulse rounded bg-border/60" />
+          <div className="mt-7 h-[66px] w-full max-w-[470px] animate-pulse rounded-2xl bg-white" />
+        </div>
+      </section>
+      <section className="px-4 py-10">
+        <div className="mx-auto max-w-[760px] space-y-4">
+          <div className="h-72 animate-pulse rounded-[20px] bg-bg" />
+          <div className="h-28 animate-pulse rounded-[20px] bg-bg" />
+          <p className="flex items-center justify-center gap-2 text-sm text-secondary">
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            جاري تحميل الطلب...
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function StateView({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
+  return (
+    <section dir="rtl" className="bg-bg px-4 py-16 sm:py-20">
+      <div className="mx-auto flex max-w-[520px] flex-col items-center text-center">
+        <div className="flex size-20 items-center justify-center rounded-full bg-white text-secondary">{icon}</div>
+        <h1 className="mt-5 text-2xl font-bold text-textprimary">{title}</h1>
+        <p className="mt-3 text-sm leading-6 text-secondary">{text}</p>
+        <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+function NotFoundView() {
+  return (
+    <StateView
+      icon={<SearchX className="size-8" aria-hidden="true" />}
+      title="مش لاقيين الطلب ده"
+      text="اتأكد من رقم الطلب. لو طلبت من جهاز تاني، تقدر تتابعه برقم الطلب وآخر ٤ أرقام من الموبايل."
+    >
+      <Link
+        href="/track"
+        className="flex h-12 items-center justify-center rounded-2xl bg-primary px-8 font-bold text-white hover:opacity-90"
+      >
+        تتبع الطلب
+      </Link>
+      <Link
+        href="/products"
+        className="flex h-12 items-center justify-center rounded-2xl bg-white px-8 font-bold text-textprimary hover:bg-border"
+      >
+        تسوّق تاني
+      </Link>
+    </StateView>
+  );
+}
+
+function ErrorView({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <StateView icon={<CircleAlert className="size-8" aria-hidden="true" />} title="تعذر تحميل الطلب" text={message}>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-8 font-bold text-white hover:opacity-90"
+      >
+        <RefreshCw className="size-4" aria-hidden="true" />
+        جرّب تاني
+      </button>
+    </StateView>
+  );
+}

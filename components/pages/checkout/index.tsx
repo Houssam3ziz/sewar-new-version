@@ -39,6 +39,8 @@ import { covertToArabicNumber } from "@/utils/formatters";
 import { formatLockCountdown } from "@/utils/cartPriceLock";
 import useHydrated from "@/hooks/useHydrated";
 import { StorefrontApiError } from "@/config/storefrontApiClient";
+import { buildPlaceOrderRequest } from "@/services/orders";
+import { useOrderPlacement } from "@/hooks/useOrderPlacement";
 
 type CheckoutForm = {
   name: string;
@@ -124,6 +126,16 @@ function responseMessage(error: unknown) {
     : "تعذر الاتصال بالخادم. تحققي من اتصال الإنترنت وحاولي مرة أخرى.";
 }
 
+/** The method's own fee / discount as the server lists it; the quote applies them. */
+function paymentAdjustmentText(method: PaymentMethod): string {
+  const parts: string[] = [];
+  if ((method.fee ?? 0) > 0) parts.push(`مصاريف +${money(method.fee ?? 0)}`);
+  if (method.discount && method.discount.amount > 0) {
+    parts.push(`${method.discount.label || "خصم"} −${money(method.discount.amount)}`);
+  }
+  return parts.join(" · ");
+}
+
 /** Why a payment method can't be chosen right now, or null when it can. */
 function paymentBlockReason(
   method: PaymentMethod,
@@ -135,7 +147,7 @@ function paymentBlockReason(
     return "غير متوافق مع طريقة الشحن المختارة";
   }
   if (method.code === "gateway") {
-    if (!quote) return "يتحدد بعد احتساب الإجمالي";
+    if (!quote) return null;
     if (quote.amount_due <= 0) return "لا يوجد مبلغ مستحق للدفع أونلاين";
     if (quote.amount_due < (method.min_amount ?? 0)) {
       return `أقل مبلغ للدفع بفلاش ${covertToArabicNumber(method.min_amount ?? 0)} جنيه`;
@@ -210,13 +222,32 @@ export default function Checkout({
   const cartContentsKey =
     cart?.lines.map((line) => `${line.id}:${line.qty}:${line.line_total}`).join(",") ??
     "";
+  // Flash is shown only when the backend reports it as available.
+  const displayedPayments = paymentMethods.filter(
+    (method) => method.code !== "gateway" || method.available,
+  );
+  // The method the quote is priced for (its fee / discount are in the total).
+  // Checks that don't need a quote come first, so there is no cycle.
+  const paymentCandidates = displayedPayments.filter(
+    (method) =>
+      method.available &&
+      (!selectedShipping ||
+        method.allowed_shipping_types.includes(selectedShipping.type)),
+  );
+  const quotePayment =
+    paymentCandidates.find((method) => method.code === selectedPaymentCode) ??
+    paymentCandidates.find((method) => method.code !== "gateway") ??
+    paymentCandidates[0];
+  const quotePaymentCode = quotePayment?.code;
   const quoteKey =
     selectedShipping?.available &&
     !lockExpired &&
+    !loadingReferences &&
     (selectedShipping.type !== "door" || form.governorateCode)
       ? [
           selectedShipping.code,
           form.governorateCode,
+          quotePaymentCode ?? "",
           cartContentsKey,
           quoteRetry,
         ].join("|")
@@ -227,20 +258,31 @@ export default function Checkout({
   const quoteError = currentQuoteResult?.error ?? null;
   const quoteLoading = Boolean(quoteKey) && currentQuoteResult === null;
 
-  // Flash is shown only when the backend reports it as available.
-  const displayedPayments = paymentMethods.filter(
-    (method) => method.code !== "gateway" || method.available,
-  );
-  const selectablePayment = (method: PaymentMethod) =>
-    paymentBlockReason(method, selectedShipping, quote) === null;
-  const selectedPayment =
-    displayedPayments.find(
-      (item) => item.code === selectedPaymentCode && selectablePayment(item),
-    ) ?? displayedPayments.find(selectablePayment);
+  // Only the quoted method can be ordered, so expected_total = this quote.total.
+  const selectedPaymentBlock = quotePayment
+    ? paymentBlockReason(quotePayment, selectedShipping, quote)
+    : null;
+  const selectedPayment = selectedPaymentBlock === null ? quotePayment : undefined;
   const selectedChannel =
     selectedPayment?.channels?.find(
       (channel) => channel.code === selectedChannelCode,
     ) ?? selectedPayment?.channels?.[0];
+  // Null until every field POST /orders requires is known (incl. the quote).
+  const orderRequest = buildPlaceOrderRequest({
+    form,
+    shipping: selectedShipping,
+    payment: selectedPayment,
+    transferChannel: selectedChannel?.code,
+    quote,
+    termsAccepted,
+  });
+  const placement = useOrderPlacement({
+    onQuoteStale: () => setQuoteRetry((retry) => retry + 1),
+    onPaymentMethodsStale: () => {
+      setLoadingReferences(true);
+      setReferenceRetry((retry) => retry + 1);
+    },
+  });
 
   useEffect(() => {
     let active = true;
@@ -316,6 +358,7 @@ export default function Checkout({
           ? { governorate_code: form.governorateCode }
           : {}),
       },
+      ...(quotePaymentCode ? { payment: { method: quotePaymentCode } } : {}),
     })
       .then((response) => {
         if (active) setQuoteResult({ key: quoteKey, quote: response.quote });
@@ -327,7 +370,7 @@ export default function Checkout({
     return () => {
       active = false;
     };
-  }, [form.governorateCode, quoteKey, selectedShipping]);
+  }, [form.governorateCode, quoteKey, quotePaymentCode, selectedShipping]);
 
   const setField = (field: FormField, value: string) => {
     if (field === "governorateCode") {
@@ -805,10 +848,15 @@ export default function Checkout({
                           title={method.name}
                           description={
                             blockReason ??
-                            (method.description ||
-                              (method.payment_window_hours
-                                ? `مهلة الدفع ${covertToArabicNumber(method.payment_window_hours)} ساعة من تأكيد الطلب`
-                                : ""))
+                            [
+                              method.description ||
+                                (method.payment_window_hours
+                                  ? `مهلة الدفع ${covertToArabicNumber(method.payment_window_hours)} ساعة من تأكيد الطلب`
+                                  : ""),
+                              paymentAdjustmentText(method),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
                           }
                           side={
                             method.brands?.length ? (
@@ -828,7 +876,13 @@ export default function Checkout({
                 {!loadingReferences &&
                   displayedPayments.length > 0 &&
                   !selectedPayment && (
-                    <StepAlert message="لا توجد طريقة دفع متوافقة مع طريقة الشحن المختارة. عدّلي طريقة الشحن للمتابعة." />
+                    <StepAlert
+                      message={
+                        selectedPaymentBlock
+                          ? `${selectedPaymentBlock}. اختاري طريقة دفع تانية للمتابعة.`
+                          : "لا توجد طريقة دفع متوافقة مع طريقة الشحن المختارة. عدّلي طريقة الشحن للمتابعة."
+                      }
+                    />
                   )}
 
                 {selectedPayment?.code === "transfer" &&
@@ -899,13 +953,25 @@ export default function Checkout({
                   </div>
                 )}
 
-                {/* Order placement is not wired yet: the action stays disabled. */}
+                {placement.failure && (
+                  <StepAlert message={placement.failure.message} />
+                )}
+
+                {/* Disabled while ORDER_PLACEMENT_ENABLED is false (services/orders.ts). */}
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
+                  disabled={!placement.enabled || !orderRequest || placement.pending}
+                  aria-disabled={!placement.enabled || !orderRequest || placement.pending}
+                  onClick={() => {
+                    if (orderRequest) void placement.confirm(orderRequest);
+                  }}
                   className={`${primaryButton} w-full`}>
-                  {quoteLoading ? (
+                  {placement.pending ? (
+                    <>
+                      <Loader2 aria-hidden="true" size={16} className="animate-spin" />
+                      جاري إنشاء الطلب...
+                    </>
+                  ) : quoteLoading ? (
                     <>
                       <Loader2 aria-hidden="true" size={16} className="animate-spin" />
                       جاري احتساب الإجمالي...
@@ -917,9 +983,11 @@ export default function Checkout({
                     </>
                   )}
                 </button>
-                <p className="text-[11px] text-secondary">
-                  إنشاء الطلب غير مفعّل حالياً. لم يتم إنشاء طلب أو تنفيذ دفع.
-                </p>
+                {!placement.enabled && (
+                  <p className="text-[11px] text-secondary">
+                    إنشاء الطلب غير مفعّل حالياً. لم يتم إنشاء طلب أو تنفيذ دفع.
+                  </p>
+                )}
               </div>
             </StepCard>
           </div>
@@ -995,8 +1063,19 @@ export default function Checkout({
 
             <dl className="mt-4 space-y-3 border-t border-border pt-4 text-sm">
               <SummaryRow label="الإجمالي الفرعي" value={money(subtotal)} />
-              {discount > 0 && (
-                <SummaryRow label="لقد وفرت" value={`−${money(discount)}`} tone="success" />
+              {quote && (quote.offer_discount !== undefined || quote.coupon_discount !== undefined) ? (
+                <>
+                  {(quote.offer_discount ?? 0) > 0 && (
+                    <SummaryRow label="خصم العروض" value={`−${money(quote.offer_discount ?? 0)}`} tone="success" />
+                  )}
+                  {(quote.coupon_discount ?? 0) > 0 && (
+                    <SummaryRow label="خصم الكوبون" value={`−${money(quote.coupon_discount ?? 0)}`} tone="success" />
+                  )}
+                </>
+              ) : (
+                discount > 0 && (
+                  <SummaryRow label="لقد وفرت" value={`−${money(discount)}`} tone="success" />
+                )
               )}
               <SummaryRow
                 label="رسوم التوصيل"
@@ -1009,6 +1088,16 @@ export default function Checkout({
                 }
                 tone={quote?.shipping_fee === 0 ? "success" : undefined}
               />
+              {quote && (quote.payment_fee ?? 0) > 0 && (
+                <SummaryRow label="مصاريف طريقة الدفع" value={money(quote.payment_fee ?? 0)} />
+              )}
+              {quote && (quote.payment_discount ?? 0) > 0 && (
+                <SummaryRow
+                  label={selectedPayment?.discount?.label || "خصم طريقة الدفع"}
+                  value={`−${money(quote.payment_discount ?? 0)}`}
+                  tone="success"
+                />
+              )}
               {quote && quote.credit_applied > 0 && (
                 <SummaryRow
                   label="رصيد مستخدم"
@@ -1021,10 +1110,16 @@ export default function Checkout({
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
               <p className="text-[15px] font-bold text-textprimary">إجمالي قيمة الطلب</p>
               <p className="text-2xl font-black text-textprimary">
-                {covertToArabicNumber(quote?.amount_due ?? total)}{" "}
+                {covertToArabicNumber(total)}{" "}
                 <span className="text-xs font-medium text-secondary">ج.م</span>
               </p>
             </div>
+            {quote && quote.amount_due !== quote.total && (
+              <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+                <p className="text-textprimary">المطلوب دفعه</p>
+                <p className="font-bold text-textprimary">{money(quote.amount_due)}</p>
+              </div>
+            )}
             {quoteLoading && (
               <p className="mt-3 flex items-center gap-2 text-xs text-secondary" role="status">
                 <Loader2 aria-hidden="true" size={14} className="animate-spin" />

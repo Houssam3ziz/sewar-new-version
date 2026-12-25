@@ -1,6 +1,7 @@
 import type { AxiosInstance } from "axios";
 import {
   getStorefrontApiClient,
+  getStorefrontBaseUrl,
   StorefrontApiError,
   toStorefrontApiError,
 } from "@/config/storefrontApiClient";
@@ -22,11 +23,34 @@ import type {
 import type { Cart, CartResponse } from "@/interfaces/services/webApi";
 
 /**
+ * The only API base URL that may receive `POST /orders` for now: the demo
+ * store. Every other store stays disabled, whatever the env flag says.
+ */
+export const ORDER_PLACEMENT_ALLOWED_BASE_URL =
+  "https://erb.sewaradmin.cloud/api/v1/ecommerce/sewar-demo/";
+
+/**
+ * Safety guard: true only when the opt-in flag is exactly "true" AND the
+ * resolved API base URL (origin + store handle) is the demo store. Fails
+ * closed on any misconfiguration.
+ */
+export function isOrderPlacementAllowed(
+  resolveBaseUrl: () => string = getStorefrontBaseUrl,
+  flag: string | undefined = process.env.NEXT_PUBLIC_ORDER_PLACEMENT_ENABLED,
+): boolean {
+  if (flag !== "true") return false;
+  try {
+    return resolveBaseUrl() === ORDER_PLACEMENT_ALLOWED_BASE_URL;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Safety switch. While false, nothing in the app can reach the live
  * `POST /orders`: the default transport refuses before any network call.
- * Flip it only in the task that enables real order placement.
  */
-export const ORDER_PLACEMENT_ENABLED = false;
+export const ORDER_PLACEMENT_ENABLED = isOrderPlacementAllowed();
 
 const accessKeysStorageKey = "sewar-order-access-keys";
 const maxSendAttempts = 3;
@@ -238,7 +262,13 @@ export async function sendPlaceOrderRequest(
 }
 
 const sendWithLiveClient: SendPlaceOrder = (bodyJson, idempotencyKey) => {
-  if (!ORDER_PLACEMENT_ENABLED) {
+  const client = getStorefrontApiClient();
+  // Re-checked at send time against the client that will actually be used.
+  if (
+    !ORDER_PLACEMENT_ENABLED ||
+    !isOrderPlacementAllowed() ||
+    client.defaults.baseURL !== ORDER_PLACEMENT_ALLOWED_BASE_URL
+  ) {
     return Promise.reject(
       new StorefrontApiError({
         message: "إنشاء الطلب غير مفعّل حالياً. لم يتم إنشاء أي طلب.",
@@ -246,7 +276,7 @@ const sendWithLiveClient: SendPlaceOrder = (bodyJson, idempotencyKey) => {
       }),
     );
   }
-  return sendPlaceOrderRequest(getStorefrontApiClient(), bodyJson, idempotencyKey);
+  return sendPlaceOrderRequest(client, bodyJson, idempotencyKey);
 };
 
 // ── Errors ───────────────────────────────────────────────────────────

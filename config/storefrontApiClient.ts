@@ -43,7 +43,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function getStorefrontBaseUrl() {
+export function getStorefrontBaseUrl() {
   const configuredUrl = process.env.NEXT_PUBLIC_BASE_URL;
   if (!configuredUrl) {
     throw new Error("NEXT_PUBLIC_BASE_URL must be configured.");

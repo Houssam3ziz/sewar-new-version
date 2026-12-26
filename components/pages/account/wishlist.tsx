@@ -26,7 +26,7 @@ export default function AccountWishlist() {
       .then((data) => {
         if (!active) return;
         const owner = useAuthStore.getState().customer?.id;
-        if (owner !== undefined) useWishlistStore.getState().setEntries(owner, data.wishlist); // hearts elsewhere stay in sync
+        if (owner !== undefined) useWishlistStore.getState().setEntries(owner, data.wishlist, data.summary?.count); // hearts elsewhere stay in sync
         setState({ kind: "ready", entries: data.wishlist });
       })
       .catch((raw: unknown) => {

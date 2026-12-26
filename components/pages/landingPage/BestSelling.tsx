@@ -45,7 +45,7 @@ export default function BestSelling({
       <SectionHeading
         title="الأكثر مبيعاً"
         dsec="أكتر القطع طلباً من عملائنا خلال ٣٠ يوم"
-        btn={{ btntxt: "شوف الكل", link: "/" }}
+        btn={{ btntxt: "شوف الكل", link: "/products" }}
       />
       {categoryError && (
         <p className="pb-4 text-sm text-red-500" role="status">

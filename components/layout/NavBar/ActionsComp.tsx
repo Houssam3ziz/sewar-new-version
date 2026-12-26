@@ -1,6 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
 import AccountLink from "./AccountLink";
+import WishlistLink from "./WishlistLink";
 
 export default function ActionsComp({
   wishlistEnabled,
@@ -9,14 +8,7 @@ export default function ActionsComp({
 }) {
   return (
     <div className="hidden gap-3 xl:order-4 xl:flex">
-      {wishlistEnabled && (
-        <Link
-          href="/"
-          className="rounded-2xl bg-bg p-2 self-center flex justify-center w-12 h-12"
-          aria-label="المفضلة">
-          <Image alt="" src="/icons/fav.svg" width={22} height={22} />
-        </Link>
-      )}
+      {wishlistEnabled && <WishlistLink />}
       <AccountLink />
     </div>
   );

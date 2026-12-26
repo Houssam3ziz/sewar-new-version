@@ -7,6 +7,7 @@ import GoldPrice from "./GoldPrice";
 import type { StoreConfig } from "@/interfaces/services/webApi";
 import SideCart from "./SideCart";
 import AccountLink from "./AccountLink";
+import WishlistLink from "./WishlistLink";
 
 export default function NavBar({ store }: { store: StoreConfig | null }) {
   return (
@@ -32,6 +33,11 @@ export default function NavBar({ store }: { store: StoreConfig | null }) {
             />
           </div>
           <Links />
+          {store?.features?.wishlist && (
+            <div className="col-start-1 row-start-1 flex justify-self-end xl:hidden">
+              <WishlistLink compact />
+            </div>
+          )}
           <div className="col-start-3 row-start-1 flex min-w-0 items-center gap-2 xl:order-3 xl:flex-1 xl:flex-row-reverse">
             <SideCart />
             <SearchComp />

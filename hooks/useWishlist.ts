@@ -15,28 +15,31 @@ interface WishlistState {
   owner: number | null;
   status: "idle" | "loading" | "ready" | "error";
   slugs: string[];
+  /** Saved items (backend summary.count; includes deleted products without a slug). */
+  count: number;
   pending: string[];
   reset: () => void;
-  setEntries: (owner: number, entries: WishlistEntry[]) => void;
+  setEntries: (owner: number, entries: WishlistEntry[], count?: number) => void;
 }
 
 export const useWishlistStore = create<WishlistState>((set) => ({
   owner: null,
   status: "idle",
   slugs: [],
+  count: 0,
   pending: [],
-  reset: () => set({ owner: null, status: "idle", slugs: [], pending: [] }),
-  setEntries: (owner, entries) =>
-    set({ owner, status: "ready", slugs: entries.map((entry) => entry.product.slug).filter((slug): slug is string => Boolean(slug)) }),
+  reset: () => set({ owner: null, status: "idle", slugs: [], count: 0, pending: [] }),
+  setEntries: (owner, entries, count) =>
+    set({ owner, status: "ready", count: count ?? entries.length, slugs: entries.map((entry) => entry.product.slug).filter((slug): slug is string => Boolean(slug)) }),
 }));
 
 function load(owner: number) {
   const state = useWishlistStore.getState();
   if (state.owner === owner && (state.status === "loading" || state.status === "ready")) return;
-  useWishlistStore.setState({ owner, status: "loading", slugs: [], pending: [] });
+  useWishlistStore.setState({ owner, status: "loading", slugs: [], count: 0, pending: [] });
   getWishlist()
     .then((data) => {
-      if (useWishlistStore.getState().owner === owner) useWishlistStore.getState().setEntries(owner, data.wishlist);
+      if (useWishlistStore.getState().owner === owner) useWishlistStore.getState().setEntries(owner, data.wishlist, data.summary?.count);
     })
     .catch(() => {
       if (useWishlistStore.getState().owner === owner) useWishlistStore.setState({ status: "error" });
@@ -74,11 +77,11 @@ export async function toggleWishlist(slug: string): Promise<ToggleResult> {
   try {
     if (saved) {
       await removeFromWishlist(slug);
-      useWishlistStore.setState((state) => ({ slugs: state.slugs.filter((item) => item !== slug) }));
+      useWishlistStore.setState((state) => ({ slugs: state.slugs.filter((item) => item !== slug), count: Math.max(0, state.count - 1) }));
       return { ok: true, saved: false };
     }
     const data = await addToWishlist(slug);
-    useWishlistStore.getState().setEntries(owner, data.wishlist);
+    useWishlistStore.getState().setEntries(owner, data.wishlist, data.summary?.count);
     if (data.skipped?.includes(slug)) return { ok: false, message: "المنتج ده مش متاح للحفظ في المفضلة." };
     return { ok: true, saved: true };
   } catch (raw) {

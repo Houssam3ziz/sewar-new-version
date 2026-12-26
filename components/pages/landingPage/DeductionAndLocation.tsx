@@ -50,7 +50,9 @@ export default function DeductionAndLocation({
           <div className="self-start w-max bg-primary font-bold text-[11.5px] px-3 text-white py-1.5 rounded-full">
             لفترة محدودة
           </div>
-          <h2 className="text-2xl font-black sm:text-[36px]">خصم ٥٠٪ على المصنعية</h2>
+          <h2 className="text-2xl font-black sm:text-[36px]">
+            خصم ٥٠٪ على المصنعية
+          </h2>
           <p className="text-sm text-secondary">
             على كل الخواتم والدبل عيار ٢١ — سعر الذهب زي ما هو، الخصم على أجر
             الصنعة بس
@@ -58,7 +60,7 @@ export default function DeductionAndLocation({
         </div>
         <ButtonComp
           className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white sm:w-auto"
-          link=""
+          link="/products"
           text="تسوّق العرض"
           type="button"
         />
@@ -79,9 +81,7 @@ export default function DeductionAndLocation({
                 />
               </div>
               {info.href ? (
-                <a
-                  className="text-[14.5px] font-medium"
-                  href={info.href}>
+                <a className="text-[14.5px] font-medium" href={info.href}>
                   {info.desc}
                 </a>
               ) : (

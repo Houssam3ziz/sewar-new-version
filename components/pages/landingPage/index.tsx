@@ -12,6 +12,7 @@ import TrustBar from "./TrustBar";
 import type { StoreConfig } from "@/interfaces/services/webApi";
 
 export default function LandingPage({ store }: { store: StoreConfig | null }) {
+  console.log(store?.features);
   return (
     <div>
       <HeroSection />

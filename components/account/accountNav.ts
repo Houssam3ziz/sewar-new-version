@@ -19,7 +19,7 @@ export interface AccountNavItem {
 export const accountNav: AccountNavItem[] = [
   { href: "/account/orders", label: "طلباتي", description: "تابع طلباتك وفواتيرك", icon: Package, available: true },
   { href: "/account/wishlist", label: "المفضلة", description: "القطع اللي حفظتها", icon: Heart, available: false, feature: "wishlist" },
-  { href: "/account/addresses", label: "عناويني", description: "عناوين الشحن المحفوظة", icon: MapPin, available: false },
+  { href: "/account/addresses", label: "عناويني", description: "عناوين الشحن المحفوظة", icon: MapPin, available: true },
   { href: "/account/settings", label: "بياناتي", description: "بياناتك وكلمة المرور", icon: UserRound, available: true },
 ];
 

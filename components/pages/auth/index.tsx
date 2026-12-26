@@ -28,8 +28,8 @@ export function normalizePhone(value: string): string {
     .replace(/[\s-]/g, "");
   return latin.replace(/^(\+20|0020)/, "0");
 }
-const phonePattern = /^01[0125]\d{8}$/;
-const phoneMessage = "اكتب رقم موبايل مصري صحيح (مثال: 01012345678).";
+export const phonePattern = /^01[0125]\d{8}$/;
+export const phoneMessage = "اكتب رقم موبايل مصري صحيح (مثال: 01012345678).";
 export const passwordRule = (value: string) =>
   value.length >= 8 && value.length <= 72 && /\p{L}/u.test(value) && /\d/.test(value);
 export const passwordMessage = "كلمة المرور لازم تكون ٨ حروف على الأقل وفيها حرف ورقم.";

@@ -30,9 +30,9 @@ export function normalizePhone(value: string): string {
 }
 const phonePattern = /^01[0125]\d{8}$/;
 const phoneMessage = "اكتب رقم موبايل مصري صحيح (مثال: 01012345678).";
-const passwordRule = (value: string) =>
+export const passwordRule = (value: string) =>
   value.length >= 8 && value.length <= 72 && /\p{L}/u.test(value) && /\d/.test(value);
-const passwordMessage = "كلمة المرور لازم تكون ٨ حروف على الأقل وفيها حرف ورقم.";
+export const passwordMessage = "كلمة المرور لازم تكون ٨ حروف على الأقل وفيها حرف ورقم.";
 
 /** Server answer → Arabic messages under the matching inputs. */
 function serverErrors(raw: unknown): Errors {
@@ -435,10 +435,10 @@ function Heading({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-const inputClass =
+export const inputClass =
   "h-12 w-full rounded-xl border border-transparent bg-bg px-4 text-sm font-bold text-textprimary outline-none transition placeholder:font-normal placeholder:text-secondary/80 focus:border-primary focus:bg-white aria-invalid:border-red-400";
 
-function FieldShell({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
+export function FieldShell({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-xs text-secondary">{label}</label>
@@ -452,7 +452,7 @@ function FieldShell({ id, label, error, hint, children }: { id: string; label: s
   );
 }
 
-function TextField({
+export function TextField({
   id, label, value, onChange, error, className = "", ...rest
 }: { id: string; label: string; value: string; onChange: (value: string) => void; error?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "id">) {
   return (
@@ -494,7 +494,7 @@ function PhoneField({ value, onChange, error, autoComplete }: { value: string; o
   );
 }
 
-function PasswordField({
+export function PasswordField({
   id, label, value, onChange, error, hint, autoComplete,
 }: { id: string; label: string; value: string; onChange: (value: string) => void; error?: string; hint?: string; autoComplete: string }) {
   const [visible, setVisible] = useState(false);
@@ -527,7 +527,7 @@ function PasswordField({
   );
 }
 
-function FormError({ message }: { message?: string }) {
+export function FormError({ message }: { message?: string }) {
   if (!message) return null;
   return (
     <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 px-4 py-3 text-xs leading-5 text-red-700">

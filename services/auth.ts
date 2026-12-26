@@ -55,6 +55,17 @@ export async function getMe(): Promise<Customer> {
   return response.data.customer;
 }
 
+/** PATCH /me — only name, email, birth_date (phone cannot change). Returns the updated customer. */
+export async function updateProfile(
+  changes: Partial<{ name: string; email: string | null; birth_date: string | null }>,
+): Promise<Customer> {
+  const response = await getStorefrontApiClient().patch<MeResponse>("me", changes);
+  if (!response.data?.customer) {
+    throw new StorefrontApiError({ message: "تعذر قراءة بيانات الحساب." });
+  }
+  return response.data.customer;
+}
+
 /** PUT /me/password (204). Used for must_change_password. */
 export async function changePassword(currentPassword: string, password: string): Promise<void> {
   await getStorefrontApiClient().put("me/password", {

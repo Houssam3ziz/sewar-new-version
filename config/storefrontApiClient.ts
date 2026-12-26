@@ -3,6 +3,13 @@ import axios, {
   type AxiosInstance,
   type AxiosResponse,
 } from "axios";
+import type { InternalAxiosRequestConfig } from "axios";
+import { authTokenStorage } from "@/config/authToken";
+
+type BearerRequestConfig = InternalAxiosRequestConfig & {
+  __bearerFromStorage?: boolean;
+  __guestRetry?: boolean;
+};
 import type { ApiErrorResponse } from "@/interfaces/services/webApi";
 
 const apiPrefix = "/api/v1/ecommerce";
@@ -169,9 +176,40 @@ export function getStorefrontApiClient(): AxiosInstance {
       headers: { Accept: "application/json" },
     });
 
+    // Signed-in shoppers send their Bearer token on every request.
+    apiClient.interceptors.request.use((config) => {
+      const token = authTokenStorage.get();
+      if (token && !config.headers.has("Authorization")) {
+        config.headers.set("Authorization", `Bearer ${token}`);
+        (config as BearerRequestConfig).__bearerFromStorage = true;
+      }
+      return config;
+    });
+
     apiClient.interceptors.response.use(
       (response: AxiosResponse) => response,
-      (error: unknown) => Promise.reject(toStorefrontApiError(error)),
+      (error: unknown) => {
+        const apiError = toStorefrontApiError(error);
+        const config = axios.isAxiosError(error)
+          ? (error.config as BearerRequestConfig | undefined)
+          : undefined;
+        // A bad / expired bearer is not ignored by the API (§3): drop it.
+        if (apiError.status === 401 && config?.__bearerFromStorage) {
+          authTokenStorage.clear();
+          // Reads are retried once as a guest; writes are never replayed.
+          if (
+            config.method?.toLowerCase() === "get" &&
+            !config.__guestRetry &&
+            !/^\/?me(\/|$)/.test(config.url ?? "") // /me* needs a customer
+          ) {
+            config.headers.delete("Authorization");
+            config.__bearerFromStorage = false;
+            config.__guestRetry = true;
+            return apiClient!.request(config);
+          }
+        }
+        return Promise.reject(apiError);
+      },
     );
   }
 

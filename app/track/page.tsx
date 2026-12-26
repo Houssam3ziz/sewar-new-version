@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   description: "تابع حالة طلبك وتفاصيل الشحن.",
 };
 
-export default function TrackOrderPage() {
-  return <TrackOrder />;
+export default async function TrackOrderPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ number?: string | string[] }>;
+}) {
+  const { number } = await searchParams;
+  return <TrackOrder initialNumber={typeof number === "string" ? number : ""} />;
 }

@@ -6,6 +6,7 @@ import ActionsComp from "./ActionsComp";
 import GoldPrice from "./GoldPrice";
 import type { StoreConfig } from "@/interfaces/services/webApi";
 import SideCart from "./SideCart";
+import AccountLink from "./AccountLink";
 
 export default function NavBar({ store }: { store: StoreConfig | null }) {
   return (
@@ -34,6 +35,9 @@ export default function NavBar({ store }: { store: StoreConfig | null }) {
           <div className="col-start-3 row-start-1 flex min-w-0 items-center gap-2 xl:order-3 xl:flex-1 xl:flex-row-reverse">
             <SideCart />
             <SearchComp />
+            <div className="flex xl:hidden">
+              <AccountLink compact />
+            </div>
           </div>
           <ActionsComp
             wishlistEnabled={store?.features?.wishlist ?? false}

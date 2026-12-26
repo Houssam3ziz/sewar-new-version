@@ -71,8 +71,8 @@ function errorMessage(error: unknown) {
     : "حدث خطأ غير متوقع. حاول مرة أخرى.";
 }
 
-export default function TrackOrder() {
-  const [number, setNumber] = useState("");
+export default function TrackOrder({ initialNumber = "" }: { initialNumber?: string }) {
+  const [number, setNumber] = useState(initialNumber.trim().slice(0, 32));
   const [phoneLast4, setPhoneLast4] = useState("");
   const [tracking, setTracking] = useState<Tracking | null>(null);
   const [trackingState, setTrackingState] = useState<TrackingState>("idle");

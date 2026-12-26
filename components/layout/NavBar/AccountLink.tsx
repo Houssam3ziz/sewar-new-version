@@ -4,16 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useAuthStore } from "@/config/zustand/authStore";
 
-/** Guest → /login; signed in → /login shows the account panel (name + logout). */
-export default function AccountLink() {
+/** Guest (or expired session) → /account guest card; signed in → /account/orders. */
+export default function AccountLink({ compact = false }: { compact?: boolean }) {
   const customer = useAuthStore((state) => state.customer);
   return (
     <Link
-      href="/login"
-      aria-label={customer ? `حسابي: ${customer.name}` : "تسجيل الدخول"}
-      className="relative rounded-2xl bg-bg p-2 self-center flex justify-center w-12 h-12"
+      href={customer ? "/account/orders" : "/account"}
+      aria-label={customer ? `حسابي: ${customer.name}` : "حسابي"}
+      className={`relative flex items-center justify-center self-center bg-bg ${compact ? "size-10 rounded-full" : "h-12 w-12 rounded-2xl p-2"}`}
     >
-      <Image alt="" src="/icons/user.svg" width={22} height={22} />
+      <Image alt="" src="/icons/user.svg" width={compact ? 20 : 22} height={compact ? 20 : 22} />
       {customer && (
         <span aria-hidden="true" className="absolute end-1.5 top-1.5 size-2 rounded-full bg-success ring-2 ring-bg" />
       )}

@@ -7,6 +7,7 @@ import type {
   MeResponse,
   RegisterRequest,
 } from "@/interfaces/services/auth";
+import type { MyOrdersFilter, MyOrdersResponse } from "@/interfaces/services/orders";
 
 function cartTokenHeader(): Record<string, string> {
   const token = guestCartTokenStorage.get();
@@ -60,4 +61,24 @@ export async function changePassword(currentPassword: string, password: string):
     current_password: currentPassword,
     password,
   });
+}
+
+/** GET /me/orders — the signed-in customer's orders, newest first. Read-only. */
+export async function getMyOrders(
+  { status = "all", page = 1, perPage = 10 }: { status?: MyOrdersFilter; page?: number; perPage?: number } = {},
+  signal?: AbortSignal,
+): Promise<MyOrdersResponse> {
+  const response = await getStorefrontApiClient().get<MyOrdersResponse>("me/orders", {
+    params: { status, page, per_page: perPage },
+    signal,
+  });
+  if (!Array.isArray(response.data?.orders)) {
+    throw new StorefrontApiError({
+      message: "تعذر قراءة الطلبات الواردة من الخادم.",
+      status: response.status,
+      code: "invalid_orders_response",
+      responseBody: response.data,
+    });
+  }
+  return response.data;
 }

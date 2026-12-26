@@ -201,3 +201,25 @@ export interface OrderDetail extends Omit<PlacedOrder, "payment" | "totals" | "a
 export interface OrderDetailResponse extends Envelope {
   order: OrderDetail;
 }
+
+// ── GET /me/orders (WEB-API §10.5) ───────────────────────────────────
+export type MyOrdersFilter = "all" | "active" | "delivered";
+
+export interface OrderSummary {
+  number: string;
+  placed_at: string;
+  status: OrderStatus;
+  status_label: string;
+  payment_status: OrderPaymentStatus;
+  item_count: number;
+  net_grams: number;
+  total: number;
+  thumbnails: string[];
+  can_track: boolean;
+  receipt_url: string | null;
+}
+
+export interface MyOrdersResponse extends Envelope {
+  orders: OrderSummary[];
+  meta: { current_page: number; per_page: number; last_page: number; total: number };
+}

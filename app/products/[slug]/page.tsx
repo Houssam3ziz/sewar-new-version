@@ -29,6 +29,7 @@ export default async function ProductDetailPage({
     <ProductDetailView
       product={product}
       trustItems={store?.trust_items ?? []}
+      wishlistEnabled={store?.features?.wishlist ?? false}
       informationSections={informationSections}
     />
   );

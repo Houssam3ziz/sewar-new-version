@@ -18,6 +18,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import StorefrontProductCard from "@/components/pages/landingPage/StorefrontProductCard";
+import WishlistButton from "@/components/wishlist/WishlistButton";
 import type {
   ProductCard,
   ProductDetail,
@@ -32,6 +33,7 @@ import useHydrated from "@/hooks/useHydrated";
 interface ProductDetailViewProps {
   product: ProductDetail;
   trustItems: StoreConfig["trust_items"];
+  wishlistEnabled?: boolean;
   informationSections: (ProductDetail["info_sections"][number] & {
     page: StorefrontPage | null;
   })[];
@@ -295,6 +297,7 @@ export default function ProductDetailView({
   product,
   trustItems,
   informationSections,
+  wishlistEnabled = false,
 }: ProductDetailViewProps) {
   const cartUiMounted = useHydrated();
   const [selectedSize, setSelectedSize] = useState("");
@@ -495,6 +498,15 @@ export default function ProductDetailView({
               className="hidden h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary sm:flex">
               {mutationPending ? "جارٍ الإضافة..." : "أضيفي للسلة"}
             </button>
+            {wishlistEnabled && product.slug && (
+              <WishlistButton
+                slug={product.slug}
+                name={product.name}
+                initialSaved={product.is_wishlisted}
+                iconSize={20}
+                className="size-12 shrink-0 rounded-xl border border-border bg-white transition hover:border-primary"
+              />
+            )}
           </div>
           {cartUiMounted && (mutationError || cartError) && (
             <p className="text-sm text-red-600" role="alert">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { StorefrontProduct } from "@/interfaces/services/storefront";
 import { covertToArabicNumber } from "@/utils/formatters";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import WishlistButton from "@/components/wishlist/WishlistButton";
 
 interface StorefrontProductCardProps {
   product: StorefrontProduct;
@@ -82,13 +83,13 @@ export default function StorefrontProductCard({
             {visibleBadge === "best_seller" ? "الأكثر مبيعاً" : "جديد"}
           </span>
         )}
-        {showActions && wishlistEnabled && (
-          <button
-            type="button"
-            aria-label="أضف إلى المفضلة"
-            className="absolute end-3 top-3 z-20 rounded-full bg-white p-2.5 shadow-sm">
-            <Image alt="" src="/icons/fav.svg" width={18} height={18} />
-          </button>
+        {showActions && wishlistEnabled && product.slug && (
+          <WishlistButton
+            slug={product.slug}
+            name={product.name}
+            initialSaved={product.is_wishlisted}
+            className="absolute end-3 top-3 z-20 rounded-full bg-white p-2.5 shadow-sm"
+          />
         )}
       </div>
       <div className="flex min-h-[150px] flex-1 flex-col p-3 sm:min-h-[164px] sm:p-[18px]">

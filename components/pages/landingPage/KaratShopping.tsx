@@ -2,7 +2,8 @@ import SectionHeading from "./SectionHeading";
 import KaratsCard from "./KaratsCard";
 import { getStorefrontKaratCards } from "@/services/storefront";
 
-const displayOrder = [24, 21, 18];
+// RTL: first card sits on the right (design: ١٨ · ٢١ · ٢٤).
+const displayOrder = [18, 21, 24];
 
 export default async function KaratShopping() {
   let section: Awaited<ReturnType<typeof getStorefrontKaratCards>> = null;

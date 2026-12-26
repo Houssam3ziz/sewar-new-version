@@ -49,7 +49,7 @@ export default function AddToCartButton({
   const requiresProductOptions = productType === "made_to_order";
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex w-full flex-col items-center gap-1">
       <button
         type="button"
         aria-label={
@@ -69,14 +69,15 @@ export default function AddToCartButton({
             : mutationPending || cartStatus !== "ready")
         }
         onClick={() => void handleAdd()}
-        className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary p-2.5 disabled:cursor-not-allowed disabled:opacity-50">
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-bg text-sm font-bold text-textprimary transition-colors hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-50">
         <Image
           alt=""
           aria-hidden="true"
-          src="/icons/shopping-cart.svg"
-          width={20}
-          height={20}
+          src="/icons/shopping-cart-black.svg"
+          width={18}
+          height={18}
         />
+        <span aria-hidden="true">أضف للسلة</span>
       </button>
       {isMounted && success && (
         <span className="text-[10px] text-success" role="status">
@@ -89,7 +90,7 @@ export default function AddToCartButton({
         </span>
       )}
       {isMounted && (error || cartError) && (
-        <span className="max-w-36 text-end text-[10px] text-red-600" role="alert">
+        <span className="text-center text-[10px] text-red-600" role="alert">
           {error || cartError}
         </span>
       )}

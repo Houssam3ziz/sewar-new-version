@@ -6,12 +6,12 @@ import { covertToArabicNumber } from "@/utils/formatters";
 export default function KaratsCard(props: IkaratCountCard) {
   return (
     <Link className="w-full group" href={props.link} passHref>
-      <div className="relative flex w-full flex-row overflow-clip rounded-2xl border-2 border-border hover:border-primary md:flex-col md:rounded-3xl">
+      <div className={`relative flex w-full flex-row overflow-clip rounded-2xl md:flex-col md:rounded-3xl ${props.highlight ? "border-[1.5px] border-primary" : "border border-border hover:border-primary"}`}>
         <div className="flex h-[92px] w-[88px] shrink-0 items-center justify-center bg-bg text-4xl font-black text-secondary sm:w-[100px] md:h-[190px] md:w-full md:text-[108px]">
           {covertToArabicNumber(props.karat)}
         </div>
         {props.highlight && (
-          <p className="absolute end-2 top-2 w-max rounded-full bg-primary px-2 py-1 text-[9px] font-bold text-white md:end-3 md:top-5 md:px-3 md:py-1.5 md:text-[11.5px]">
+          <p className="absolute start-2 top-2 w-max md:start-auto md:end-3 rounded-full bg-primary px-2 py-1 text-[9px] font-bold text-white md:top-5 md:px-3 md:py-1.5 md:text-[11.5px]">
             {props.highlight}
           </p>
         )}
@@ -43,8 +43,8 @@ export default function KaratsCard(props: IkaratCountCard) {
               </p>
             )}
           </div>
-          <div className="flex shrink-0 items-center justify-center rounded-md bg-bg p-2 group-hover:bg-primary md:p-3">
-            <LeftArrow className="group-hover:stroke-white stroke-black" />
+          <div className={`flex shrink-0 items-center justify-center rounded-xl p-2 md:p-3.5 ${props.highlight ? "bg-primary" : "bg-bg group-hover:bg-primary"}`}>
+            <LeftArrow className={props.highlight ? "stroke-white" : "group-hover:stroke-white stroke-black"} />
           </div>
         </div>
       </div>

@@ -95,21 +95,21 @@ export default function StorefrontProductCard({
       <div className="flex min-h-[150px] flex-1 flex-col p-3 sm:min-h-[164px] sm:p-[18px]">
         {resolvedProductHref ? (
           <Link href={resolvedProductHref} className="block min-w-0">
-            <h3 className="truncate text-sm font-bold text-textprimary">
+            <h3 className="truncate text-sm font-bold text-textprimary sm:text-base">
               {product.name}
             </h3>
           </Link>
         ) : (
-          <h3 className="truncate text-sm font-bold text-textprimary">
+          <h3 className="truncate text-sm font-bold text-textprimary sm:text-base">
             {product.name}
           </h3>
         )}
         <div className="mt-2 flex flex-wrap gap-2 sm:mt-3">
-          <span className="rounded-md bg-bg px-2.5 py-1 text-xs text-secondary">
+          <span className="rounded-full bg-bg px-3 py-1 text-xs text-secondary">
             عيار {covertToArabicNumber(product.karat)}
           </span>
-          <span className="rounded-md bg-bg px-2.5 py-1 text-xs text-secondary">
-            {covertToArabicNumber(product.gross_grams)} جم
+          <span className="rounded-full bg-bg px-3 py-1 text-xs text-secondary">
+            {covertToArabicNumber(product.gross_grams)} جرام
           </span>
         </div>
         {showAvailability && (
@@ -117,30 +117,32 @@ export default function StorefrontProductCard({
             {availabilityLabel}
           </span>
         )}
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-4 sm:flex-nowrap sm:pt-5">
-          <div>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 sm:pt-5">
+          <div className="flex flex-wrap items-center gap-2">
             {product.price === null ? (
               <p className="text-sm font-bold text-secondary">
                 السعر غير متاح حالياً
               </p>
             ) : (
               <>
-                <p className="text-base font-black text-textprimary">
+                <p className="text-lg font-black text-textprimary">
                   {covertToArabicNumber(product.price)}{" "}
                   <span className="text-xs font-medium">ج.م</span>
                 </p>
-                <p className="text-[11px] text-secondary">
-                  بسعر الذهب اليوم
-                </p>
               </>
             )}
+            {product.making_discount_pct > 0 && (
+              <span className="text-xs font-bold text-theme">
+                خصم {covertToArabicNumber(product.making_discount_pct)}٪
+              </span>
+            )}
           </div>
-          {product.making_discount_pct > 0 && (
-            <span className="text-xs font-bold text-theme">
-              خصم {covertToArabicNumber(product.making_discount_pct)}٪
-            </span>
+          {product.price !== null && (
+            <span className="text-[11px] text-secondary">شامل المصنعية</span>
           )}
-          {showActions && (
+        </div>
+        {showActions && (
+          <div className="mt-4 border-t border-border pt-4">
             <AddToCartButton
               slug={product.slug}
               productType={product.type}
@@ -148,8 +150,8 @@ export default function StorefrontProductCard({
                 product.availability,
               )}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </article>
   );

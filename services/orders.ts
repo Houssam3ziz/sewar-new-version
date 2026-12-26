@@ -262,13 +262,9 @@ export async function sendPlaceOrderRequest(
 }
 
 const sendWithLiveClient: SendPlaceOrder = (bodyJson, idempotencyKey) => {
-  const client = getStorefrontApiClient();
-  // Re-checked at send time against the client that will actually be used.
-  if (
-    !ORDER_PLACEMENT_ENABLED ||
-    !isOrderPlacementAllowed() ||
-    client.defaults.baseURL !== ORDER_PLACEMENT_ALLOWED_BASE_URL
-  ) {
+  // Guard first; then re-checked against the client that will actually be used.
+  const client = ORDER_PLACEMENT_ENABLED && isOrderPlacementAllowed() ? getStorefrontApiClient() : null;
+  if (!client || client.defaults.baseURL !== ORDER_PLACEMENT_ALLOWED_BASE_URL) {
     return Promise.reject(
       new StorefrontApiError({
         message: "إنشاء الطلب غير مفعّل حالياً. لم يتم إنشاء أي طلب.",
@@ -497,4 +493,156 @@ export async function getOrder(
     });
   }
   return data.order;
+}
+
+// ── Flash: POST /orders/{number}/pay (FLASH-STOREFRONT.md §5) ─────────
+/** Flash actions (open link, pay again) follow the same demo-only guard. */
+export const FLASH_PAYMENT_ENABLED = ORDER_PLACEMENT_ENABLED;
+
+/** A gateway order whose Flash payment can still happen. */
+export function isAwaitingFlashPayment(order: OrderDetail): boolean {
+  return (
+    order.payment.method === "gateway" &&
+    order.status === "pending_payment" &&
+    (order.payment_status === "unpaid" || order.payment_status === "failed")
+  );
+}
+
+/** One «ادفع دلوقتي» / «جرّب تاني» press: one key, reused on network retries. */
+export interface PayAttempt {
+  readonly orderNumber: string;
+  readonly idempotencyKey: string;
+}
+
+export function createPayAttempt(orderNumber: string): PayAttempt {
+  return Object.freeze({ orderNumber, idempotencyKey: createIdempotencyKey() });
+}
+
+export type PayFailureKind =
+  | "gateway_unavailable"
+  | "order_state_conflict"
+  | "rate_limited"
+  | "order_not_found"
+  | "network"
+  | "disabled"
+  | "unknown";
+
+export type PayResult =
+  | { ok: true; order: OrderDetail }
+  | {
+      ok: false;
+      kind: PayFailureKind;
+      message: string;
+      retryAfterSeconds: number | null;
+      /** True when the next press must resend the same key (same action). */
+      reuseAttempt: boolean;
+    };
+
+export type SendPay = (attempt: PayAttempt) => Promise<OrderDetail>;
+
+export async function sendPayRequest(
+  client: AxiosInstance,
+  attempt: PayAttempt,
+  accessKey: string | null = orderAccessKeyStorage.get(attempt.orderNumber),
+): Promise<OrderDetail> {
+  const response = await client.post<unknown>(
+    `orders/${encodeURIComponent(attempt.orderNumber)}/pay`,
+    undefined,
+    {
+      headers: {
+        "Idempotency-Key": attempt.idempotencyKey,
+        ...(accessKey ? { "X-Order-Access": accessKey } : {}),
+      },
+    },
+  );
+  const data = response.data as Partial<OrderDetailResponse> | null;
+  if (!data?.order || typeof data.order.number !== "string") {
+    throw new StorefrontApiError({
+      message: "تعذر قراءة بيانات الطلب الواردة من الخادم.",
+      status: response.status,
+      code: "invalid_order_response",
+      responseBody: response.data,
+    });
+  }
+  return data.order;
+}
+
+const sendPayWithLiveClient: SendPay = (attempt) => {
+  // Guard first; then re-checked against the client that will actually be used.
+  const client = FLASH_PAYMENT_ENABLED && isOrderPlacementAllowed() ? getStorefrontApiClient() : null;
+  if (!client || client.defaults.baseURL !== ORDER_PLACEMENT_ALLOWED_BASE_URL) {
+    return Promise.reject(
+      new StorefrontApiError({
+        message: "الدفع بفلاش غير مفعّل حالياً.",
+        code: "payment_disabled",
+      }),
+    );
+  }
+  return sendPayRequest(client, attempt);
+};
+
+const payFallbackMessages: Record<PayFailureKind, string> = {
+  gateway_unavailable: "فلاش مش متاح دلوقتي، جرّب كمان شوية",
+  order_state_conflict: "حالة الطلب اتغيرت. بنحدّث البيانات.",
+  rate_limited: "محاولات كتير. استنى شوية وجرّب تاني.",
+  order_not_found: "مش لاقيين الطلب ده.",
+  network: "تعذر الاتصال بالخادم. اتأكد من الإنترنت وجرّب تاني.",
+  disabled: "الدفع بفلاش غير مفعّل حالياً.",
+  unknown: "حصلت مشكلة. جرّب تاني بعد شوية.",
+};
+
+function classifyPayError(raw: unknown): Extract<PayResult, { ok: false }> {
+  const error = toStorefrontApiError(raw);
+  const kind: PayFailureKind =
+    error.status === null && error.code === null
+      ? "network"
+      : error.code === "payment_disabled"
+        ? "disabled"
+        : error.code === "gateway_unavailable" || error.status === 502
+          ? "gateway_unavailable"
+          : error.code === "order_state_conflict"
+            ? "order_state_conflict"
+            : error.status === 429
+              ? "rate_limited"
+              : error.status === 404
+                ? "order_not_found"
+                : "unknown";
+  // The backend's Arabic message wins, except for network failures.
+  const message =
+    kind === "network" || kind === "disabled"
+      ? payFallbackMessages[kind]
+      : kind === "gateway_unavailable"
+        ? payFallbackMessages.gateway_unavailable
+        : error.message || payFallbackMessages[kind];
+  return {
+    ok: false,
+    kind,
+    message,
+    retryAfterSeconds: error.retryAfterSeconds,
+    reuseAttempt: kind === "network" || kind === "gateway_unavailable",
+  };
+}
+
+const PAY_MAX_SENDS = 3;
+
+/**
+ * Sends one pay attempt. Network failures and 502 gateway_unavailable are
+ * retried with the SAME Idempotency-Key, at most 3 sends in all.
+ */
+export async function submitPayAttempt(
+  attempt: PayAttempt,
+  {
+    send = sendPayWithLiveClient,
+    sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  }: { send?: SendPay; sleep?: (ms: number) => Promise<void> } = {},
+): Promise<PayResult> {
+  for (let sendNumber = 1; ; sendNumber += 1) {
+    try {
+      return { ok: true, order: await send(attempt) };
+    } catch (raw) {
+      const failure = classifyPayError(raw);
+      if (!failure.reuseAttempt || sendNumber >= PAY_MAX_SENDS) return failure;
+      await sleep(failure.kind === "gateway_unavailable" ? 3000 : 1000 * sendNumber);
+    }
+  }
 }

@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import qrcode from "qrcode-generator";
 import {
   Ban,
   Check,
   CircleAlert,
   Clock,
+  ExternalLink,
   Loader2,
   MessageCircle,
   RefreshCw,
@@ -15,7 +17,14 @@ import {
 } from "lucide-react";
 import { StorefrontApiError } from "@/config/storefrontApiClient";
 import type { OrderDetail } from "@/interfaces/services/orders";
-import { getOrder } from "@/services/orders";
+import {
+  createPayAttempt,
+  FLASH_PAYMENT_ENABLED,
+  getOrder,
+  isAwaitingFlashPayment,
+  submitPayAttempt,
+  type PayAttempt,
+} from "@/services/orders";
 import { covertToArabicNumber } from "@/utils/formatters";
 
 type LoadState =
@@ -31,48 +40,81 @@ const ar = covertToArabicNumber;
 export default function OrderConfirmation({ orderNumber }: { orderNumber: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [reload, setReload] = useState(0);
+  const [deadlineHit, setDeadlineHit] = useState(false);
+  const loadRef = useRef<(() => void) | null>(null);
+  const pollRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    let inFlight = false;
 
     const load = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
         const order = await getOrder(orderNumber, { signal: controller.signal });
         if (active) setState({ kind: "ready", order });
       } catch (raw) {
         if (!active || controller.signal.aborted) return;
         const error = raw instanceof StorefrontApiError ? raw : null;
-        if (error?.status === 404) {
-          setState({ kind: "not_found" });
-        } else {
-          setState({
-            kind: "error",
-            network: !error || error.status === null,
-            message:
-              !error || error.status === null
-                ? "تعذر الاتصال بالخادم. اتأكد من الإنترنت وجرّب تاني."
-                : error.message,
-          });
-        }
+        const next: LoadState =
+          error?.status === 404
+            ? { kind: "not_found" }
+            : {
+                kind: "error",
+                network: !error || error.status === null,
+                message:
+                  !error || error.status === null
+                    ? "تعذر الاتصال بالخادم. اتأكد من الإنترنت وجرّب تاني."
+                    : error.message,
+              };
+        // A failed background refresh keeps the order on screen.
+        setState((current) => (current.kind === "ready" ? current : next));
+      } finally {
+        inFlight = false;
       }
     };
 
     void load();
+    loadRef.current = () => void load();
 
-    // Re-read when the shopper comes back to the tab: fresh status and a
-    // fresh signed receipt_url (valid 24 h). Read-only, no payment calls.
+    // Back from the Flash tab: re-read at once (also gives a fresh receipt_url).
     const onVisible = () => {
       if (document.visibilityState === "visible") void load();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // Every 4 s while the tab is visible and a Flash payment is open.
+    const timer = window.setInterval(() => {
+      if (pollRef.current && document.visibilityState === "visible") void load();
+    }, 4000);
 
     return () => {
       active = false;
       controller.abort();
+      loadRef.current = null;
       document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
     };
   }, [orderNumber, reload]);
+
+  // Stops on paid / failed / expired / cancelled, and once the deadline passed.
+  useEffect(() => {
+    pollRef.current =
+      FLASH_PAYMENT_ENABLED &&
+      state.kind === "ready" &&
+      isAwaitingFlashPayment(state.order) &&
+      state.order.payment_status === "unpaid" &&
+      state.order.payment.action !== null &&
+      !deadlineHit;
+  }, [state, deadlineHit]);
+
+  const refresh = useCallback(() => loadRef.current?.(), []);
+  const onDeadlinePassed = useCallback(() => {
+    setDeadlineHit(true);
+    loadRef.current?.(); // one last read, then show expired
+  }, []);
+  const onOrder = useCallback((order: OrderDetail) => setState({ kind: "ready", order }), []);
 
   const retry = () => {
     setState({ kind: "loading" });
@@ -83,12 +125,26 @@ export default function OrderConfirmation({ orderNumber }: { orderNumber: string
   if (state.kind === "not_found") return <NotFoundView />;
   if (state.kind === "error") return <ErrorView message={state.message} onRetry={retry} />;
 
-  return <OrderView order={state.order} />;
+  return (
+    <OrderView
+      order={state.order}
+      flash={{ deadlineHit, onDeadlinePassed, onOrder, refresh }}
+    />
+  );
+}
+
+interface FlashControls {
+  deadlineHit: boolean;
+  onDeadlinePassed: () => void;
+  onOrder: (order: OrderDetail) => void;
+  refresh: () => void;
 }
 
 // ── Order ────────────────────────────────────────────────────────────
-function OrderView({ order }: { order: OrderDetail }) {
-  const hero = heroFor(order);
+function OrderView({ order, flash }: { order: OrderDetail; flash: FlashControls }) {
+  // The due time passed and the server still says pending: show expired.
+  const expiredLocally = flash.deadlineHit && isAwaitingFlashPayment(order);
+  const hero = heroFor(order, expiredLocally);
   const paid = order.payment_status === "paid";
   const isPickup = order.shipping.type === "pickup";
 
@@ -126,7 +182,7 @@ function OrderView({ order }: { order: OrderDetail }) {
 
       <section className="px-4 py-10">
         <div className="mx-auto max-w-[760px] space-y-4">
-          <PaymentPanel order={order} />
+          {!expiredLocally && <PaymentPanel order={order} flash={flash} />}
 
           {order.pickup?.ready && (
             <Card title="كود الاستلام">
@@ -220,8 +276,19 @@ function OrderView({ order }: { order: OrderDetail }) {
   );
 }
 
-function heroFor(order: OrderDetail): { tone: Tone; title: string; subtitle: string } {
+function heroFor(
+  order: OrderDetail,
+  expiredLocally = false,
+): { tone: Tone; title: string; subtitle: string } {
   const { status, payment_status: paymentStatus, payment } = order;
+
+  if (expiredLocally) {
+    return {
+      tone: "danger",
+      title: "انتهت مهلة الدفع",
+      subtitle: "انتهت مهلة الدفع والطلب اتلغى — مفيش أي مبلغ اتخصم.",
+    };
+  }
 
   if (status === "cancelled") {
     if (paymentStatus === "refund_pending")
@@ -283,9 +350,9 @@ function breakdown(order: OrderDetail): string {
 
 /**
  * Payment instructions for unpaid orders. Flash states are displayed only:
- * no redirect, no QR, no POST /orders/{number}/pay yet.
+ * Flash actions only run behind the demo-only guard (FLASH_PAYMENT_ENABLED).
  */
-function PaymentPanel({ order }: { order: OrderDetail }) {
+function PaymentPanel({ order, flash }: { order: OrderDetail; flash: FlashControls }) {
   const { payment, status, payment_status: paymentStatus } = order;
   if (status !== "pending_payment" || paymentStatus === "pending") return null;
 
@@ -316,7 +383,11 @@ function PaymentPanel({ order }: { order: OrderDetail }) {
           </dl>
         )}
 
-        {payment.method === "gateway" && (
+        {payment.method === "gateway" && FLASH_PAYMENT_ENABLED && (
+          <FlashPayment order={order} flash={flash} />
+        )}
+
+        {payment.method === "gateway" && !FLASH_PAYMENT_ENABLED && (
           <>
             <button
               type="button"
@@ -332,6 +403,207 @@ function PaymentPanel({ order }: { order: OrderDetail }) {
         )}
       </div>
     </Card>
+  );
+}
+
+// ── Flash (FLASH-STOREFRONT.md §4–5) ─────────────────────────────────
+function FlashPayment({ order, flash }: { order: OrderDetail; flash: FlashControls }) {
+  const { payment } = order;
+  const action = payment.action;
+  const failed = order.payment_status === "failed";
+  const [popupBlocked, setPopupBlocked] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  // One key per press; kept only when the last failure says "same request".
+  const attemptRef = useRef<PayAttempt | null>(null);
+  const now = useNow();
+
+  const countdownMs = Date.parse(action?.expires_at ?? payment.due_at ?? "");
+  const deadlineMs = Date.parse(payment.due_at ?? action?.expires_at ?? "");
+  const { onDeadlinePassed, deadlineHit } = flash;
+
+  useEffect(() => {
+    if (Number.isNaN(deadlineMs) || deadlineHit) return;
+    const timer = window.setTimeout(onDeadlinePassed, Math.max(0, deadlineMs - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [deadlineMs, deadlineHit, onDeadlinePassed]);
+
+  const openFlash = () => {
+    if (!action) return;
+    // Opened from the click itself. No noopener in the features, so a blocked
+    // pop-up can be detected; the opener link is cut right away instead.
+    const tab = window.open(action.url, "_blank");
+    if (tab) {
+      tab.opener = null;
+      setPopupBlocked(false);
+    } else {
+      setPopupBlocked(true);
+    }
+  };
+
+  const pay = async () => {
+    if (paying || Date.now() < cooldownUntil) return;
+    const attempt = attemptRef.current ?? createPayAttempt(order.number);
+    attemptRef.current = attempt;
+    setPaying(true);
+    setPayError(null);
+    const result = await submitPayAttempt(attempt);
+    setPaying(false);
+    if (result.ok) {
+      attemptRef.current = null;
+      setPopupBlocked(false);
+      flash.onOrder(result.order);
+      return;
+    }
+    if (!result.reuseAttempt) attemptRef.current = null;
+    setPayError(result.message);
+    if (result.kind === "rate_limited") {
+      setCooldownUntil(Date.now() + Math.max(1, result.retryAfterSeconds ?? 60) * 1000);
+    }
+    if (result.kind === "order_state_conflict" || result.kind === "order_not_found") {
+      flash.refresh();
+    }
+  };
+
+  const cooldownSeconds = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+  const remaining = Number.isNaN(countdownMs) ? null : Math.max(0, countdownMs - now);
+  const showPayAgain = payment.can_pay === true && (!action || failed);
+
+  return (
+    <div className="space-y-3">
+      {action && !failed && (
+        <>
+          <button
+            type="button"
+            onClick={openFlash}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary font-bold text-white transition hover:opacity-90"
+          >
+            ادفع بفلاش
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </button>
+          {popupBlocked && (
+            <p className="rounded-xl bg-bg px-4 py-3 text-xs leading-5 text-textprimary">
+              المتصفح منع فتح صفحة الدفع.{" "}
+              <a
+                href={action.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-primary underline"
+              >
+                اضغط هنا لفتح صفحة فلاش
+              </a>
+            </p>
+          )}
+
+          <div className="flex flex-col items-center gap-4 rounded-2xl bg-bg p-4 md:flex-row md:items-center">
+            <div className="hidden shrink-0 rounded-xl bg-white p-2 md:block">
+              <PaymentQr value={action.url} />
+            </div>
+            <div className="space-y-2 text-center md:text-start">
+              <p className="hidden text-xs text-secondary md:block">
+                امسح الكود بتطبيق فلاش أو كاميرا الموبايل
+              </p>
+              <p className="flex items-center justify-center gap-2 text-sm font-bold text-textprimary md:justify-start">
+                <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
+                مستنيين تأكيد الدفع… متقفلش الصفحة
+              </p>
+              {remaining !== null && (
+                <p className="text-xs text-secondary" aria-live="polite">
+                  فاضل <span dir="ltr">{formatCountdown(remaining)}</span> على انتهاء مهلة الدفع
+                </p>
+              )}
+              {payment.can_pay && (
+                <button
+                  type="button"
+                  onClick={pay}
+                  disabled={paying || cooldownSeconds > 0}
+                  className="text-xs text-secondary underline hover:text-textprimary disabled:no-underline disabled:opacity-60"
+                >
+                  {paying ? "جاري تجهيز لينك جديد..." : "اللينك مش شغال؟ اطلب لينك دفع جديد"}
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {showPayAgain && (
+        <button
+          type="button"
+          onClick={pay}
+          disabled={paying || cooldownSeconds > 0}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {paying && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          {paying
+            ? "جاري تجهيز الدفع..."
+            : cooldownSeconds > 0
+              ? `جرّب تاني بعد ${ar(cooldownSeconds)} ث`
+              : failed
+                ? "جرّب تاني"
+                : "ادفع دلوقتي"}
+        </button>
+      )}
+
+      {payError && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 px-4 py-3 text-xs leading-5 text-red-700">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {payError}
+        </p>
+      )}
+
+      <p className="text-xs leading-5 text-secondary">
+        الدفع بيتم على صفحة فلاش الآمنة. مش هنطلب منك بيانات البطاقة هنا.
+      </p>
+    </div>
+  );
+}
+
+/** Ticks every second. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+function formatCountdown(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+/** Drawn locally: the payment URL is never sent to a QR service. */
+function PaymentQr({ value }: { value: string }) {
+  const { size, path } = useMemo(() => {
+    const qr = qrcode(0, "M");
+    qr.addData(value);
+    qr.make();
+    const count = qr.getModuleCount();
+    let d = "";
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (qr.isDark(row, col)) d += `M${col},${row}h1v1h-1z`;
+      }
+    }
+    return { size: count, path: d };
+  }, [value]);
+
+  return (
+    <svg
+      viewBox={`-2 -2 ${size + 4} ${size + 4}`}
+      role="img"
+      aria-label="كود QR لصفحة الدفع"
+      className="size-40"
+      shapeRendering="crispEdges"
+    >
+      <rect x={-2} y={-2} width={size + 4} height={size + 4} fill="#fff" />
+      <path d={path} fill="#1f1b16" />
+    </svg>
   );
 }
 

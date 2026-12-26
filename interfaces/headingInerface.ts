@@ -4,5 +4,7 @@ export interface Iheading {
   btn?: {
     btntxt: string;
     link: string;
+    /** Shown but not clickable (feature not built yet). */
+    disabled?: boolean;
   };
 }

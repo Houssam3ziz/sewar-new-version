@@ -646,3 +646,150 @@ export async function submitPayAttempt(
     }
   }
 }
+
+// ── Switch method: POST /orders/{number}/payment-method ──────────────
+// (FRONTEND-CHANGES-2026-12-24: after a failed or unpaid Flash payment.)
+export interface PaymentMethodChangeRequest {
+  method: "cod" | "transfer" | "pickup";
+  transfer_channel?: PaymentChannel["code"];
+  /** Only a total the server itself returned (409 price_changed). */
+  expected_total?: number;
+}
+
+/** One «تأكيد طريقة الدفع» press: the key and body never change on retries. */
+export interface PaymentMethodChangeAttempt {
+  readonly orderNumber: string;
+  readonly idempotencyKey: string;
+  readonly bodyJson: string;
+}
+
+export function createPaymentMethodChangeAttempt(
+  orderNumber: string,
+  body: PaymentMethodChangeRequest,
+): PaymentMethodChangeAttempt {
+  return Object.freeze({
+    orderNumber,
+    idempotencyKey: createIdempotencyKey(),
+    bodyJson: JSON.stringify(body),
+  });
+}
+
+export type PaymentMethodChangeFailureKind =
+  | PayFailureKind
+  | "payment_method_unavailable"
+  | "price_changed"
+  | "validation";
+
+export type PaymentMethodChangeResult =
+  | { ok: true; order: OrderDetail }
+  | {
+      ok: false;
+      kind: PaymentMethodChangeFailureKind;
+      message: string;
+      retryAfterSeconds: number | null;
+      /** price_changed: the server's new total, to confirm on the next press. */
+      serverTotal: number | null;
+      fieldErrors: Record<string, string[]>;
+      reuseAttempt: boolean;
+    };
+
+export type SendPaymentMethodChange = (
+  attempt: PaymentMethodChangeAttempt,
+) => Promise<OrderDetail>;
+
+export async function sendPaymentMethodChangeRequest(
+  client: AxiosInstance,
+  attempt: PaymentMethodChangeAttempt,
+  accessKey: string | null = orderAccessKeyStorage.get(attempt.orderNumber),
+): Promise<OrderDetail> {
+  const response = await client.post<unknown>(
+    `orders/${encodeURIComponent(attempt.orderNumber)}/payment-method`,
+    attempt.bodyJson,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": attempt.idempotencyKey,
+        ...(accessKey ? { "X-Order-Access": accessKey } : {}),
+      },
+      transformRequest: [(data: unknown) => data],
+    },
+  );
+  const data = response.data as Partial<OrderDetailResponse> | null;
+  if (!data?.order || typeof data.order.number !== "string") {
+    throw new StorefrontApiError({
+      message: "تعذر قراءة بيانات الطلب الواردة من الخادم.",
+      status: response.status,
+      code: "invalid_order_response",
+      responseBody: response.data,
+    });
+  }
+  return data.order;
+}
+
+const sendPaymentMethodChangeWithLiveClient: SendPaymentMethodChange = (attempt) => {
+  // Same demo-only guard as order placement and Flash.
+  const client =
+    FLASH_PAYMENT_ENABLED && isOrderPlacementAllowed() ? getStorefrontApiClient() : null;
+  if (!client || client.defaults.baseURL !== ORDER_PLACEMENT_ALLOWED_BASE_URL) {
+    return Promise.reject(
+      new StorefrontApiError({
+        message: "تغيير طريقة الدفع غير مفعّل حالياً.",
+        code: "payment_disabled",
+      }),
+    );
+  }
+  return sendPaymentMethodChangeRequest(client, attempt);
+};
+
+function classifyPaymentMethodChangeError(
+  raw: unknown,
+): Extract<PaymentMethodChangeResult, { ok: false }> {
+  const error = toStorefrontApiError(raw);
+  const details = isRecord(error.responseBody) && isRecord(error.responseBody.error)
+    ? error.responseBody.error
+    : {};
+  const base = { retryAfterSeconds: error.retryAfterSeconds, serverTotal: null, fieldErrors: {} };
+
+  if (error.code === "payment_method_unavailable") {
+    return { ok: false, kind: "payment_method_unavailable", message: error.message || "طريقة الدفع دي مش متاحة دلوقتي. اختار طريقة تانية.", reuseAttempt: false, ...base };
+  }
+  if (error.code === "price_changed") {
+    const quote = isRecord(details.quote) ? details.quote : null;
+    const total = quote && typeof quote.total === "number" ? quote.total : null;
+    return { ok: false, kind: "price_changed", message: error.message || "الإجمالي اتغير. راجع الإجمالي الجديد وأكد تاني.", reuseAttempt: false, ...base, serverTotal: total };
+  }
+  if (error.code === "retry_same_request" || error.code === "idempotency_request_in_progress") {
+    return { ok: false, kind: "network", message: payFallbackMessages.network, reuseAttempt: true, ...base };
+  }
+  if (error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
+    return { ok: false, kind: "validation", message: error.message || "راجع البيانات وجرّب تاني.", reuseAttempt: false, ...base, fieldErrors: error.fieldErrors };
+  }
+  const failure = classifyPayError(raw);
+  return { ...failure, serverTotal: null, fieldErrors: {} };
+}
+
+/**
+ * Sends one method change. Network failures, 502 gateway_unavailable and
+ * "same request" answers resend the SAME key and body, at most 3 sends.
+ */
+export async function submitPaymentMethodChange(
+  attempt: PaymentMethodChangeAttempt,
+  {
+    send = sendPaymentMethodChangeWithLiveClient,
+    sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  }: { send?: SendPaymentMethodChange; sleep?: (ms: number) => Promise<void> } = {},
+): Promise<PaymentMethodChangeResult> {
+  for (let sendNumber = 1; ; sendNumber += 1) {
+    try {
+      return { ok: true, order: await send(attempt) };
+    } catch (raw) {
+      const failure = classifyPaymentMethodChangeError(raw);
+      if (!failure.reuseAttempt || sendNumber >= PAY_MAX_SENDS) return failure;
+      await sleep(
+        failure.kind === "gateway_unavailable"
+          ? 3000
+          : Math.max(1, failure.retryAfterSeconds ?? sendNumber) * 1000,
+      );
+    }
+  }
+}

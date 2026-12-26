@@ -16,14 +16,20 @@ import {
   SearchX,
 } from "lucide-react";
 import { StorefrontApiError } from "@/config/storefrontApiClient";
+import type { PaymentMethod } from "@/interfaces/services/checkout";
 import type { OrderDetail } from "@/interfaces/services/orders";
+import { getPaymentMethods } from "@/services/checkout";
 import {
+  createPaymentMethodChangeAttempt,
   createPayAttempt,
   FLASH_PAYMENT_ENABLED,
   getOrder,
   isAwaitingFlashPayment,
   submitPayAttempt,
+  submitPaymentMethodChange,
   type PayAttempt,
+  type PaymentMethodChangeAttempt,
+  type PaymentMethodChangeRequest,
 } from "@/services/orders";
 import { covertToArabicNumber } from "@/utils/formatters";
 
@@ -553,9 +559,233 @@ function FlashPayment({ order, flash }: { order: OrderDetail; flash: FlashContro
         </p>
       )}
 
+      {isAwaitingFlashPayment(order) && <SwitchPaymentMethod order={order} flash={flash} />}
+
       <p className="text-xs leading-5 text-secondary">
         الدفع بيتم على صفحة فلاش الآمنة. مش هنطلب منك بيانات البطاقة هنا.
       </p>
+    </div>
+  );
+}
+
+type SwitchableMethod = PaymentMethodChangeRequest["method"];
+const switchableMethods: readonly SwitchableMethod[] = ["cod", "transfer", "pickup"];
+
+/** «أو اختار طريقة دفع تانية» on an unpaid / failed Flash order. Never a new order. */
+function SwitchPaymentMethod({ order, flash }: { order: OrderDetail; flash: FlashControls }) {
+  const [open, setOpen] = useState(false);
+  const [methods, setMethods] = useState<PaymentMethod[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [methodsReload, setMethodsReload] = useState(0);
+  const [code, setCode] = useState("");
+  const [channelCode, setChannelCode] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Set only from a 409 price_changed: the total the server itself quoted.
+  const [serverTotal, setServerTotal] = useState<number | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const attemptRef = useRef<{ attempt: PaymentMethodChangeAttempt; reusable: boolean } | null>(null);
+  const now = useNow();
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    getPaymentMethods()
+      .then((response) => {
+        if (!active) return;
+        setMethods(response.payment_methods);
+        setLoadError(null);
+      })
+      .catch((raw: unknown) => {
+        if (!active) return;
+        setLoadError(
+          raw instanceof StorefrontApiError && raw.status !== null
+            ? raw.message
+            : "تعذر تحميل طرق الدفع. اتأكد من الإنترنت وجرّب تاني.",
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, methodsReload]);
+
+  // Door: COD / transfer. Pickup: showroom / transfer. Never Flash again here.
+  const compatible = (methods ?? []).filter(
+    (method) =>
+      method.available &&
+      switchableMethods.includes(method.code as SwitchableMethod) &&
+      method.allowed_shipping_types.includes(order.shipping.type),
+  );
+  const selected = compatible.find((method) => method.code === code) ?? compatible[0];
+  const selectedChannel =
+    selected?.code === "transfer"
+      ? (selected.channels?.find((channel) => channel.code === channelCode) ?? selected.channels?.[0])
+      : undefined;
+  const cooldownSeconds = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+
+  const choose = (nextCode: string, nextChannel = "") => {
+    setCode(nextCode);
+    setChannelCode(nextChannel);
+    setServerTotal(null); // a quoted total belongs to the old choice
+    setError(null);
+  };
+
+  const submit = async () => {
+    if (pending || !selected || cooldownSeconds > 0) return;
+    if (selected.code === "transfer" && !selectedChannel) {
+      setError("اختار قناة التحويل.");
+      return;
+    }
+    const body: PaymentMethodChangeRequest = {
+      method: selected.code as SwitchableMethod,
+      ...(selectedChannel ? { transfer_channel: selectedChannel.code } : {}),
+      ...(serverTotal !== null ? { expected_total: serverTotal } : {}),
+    };
+    const previous = attemptRef.current;
+    const attempt =
+      previous?.reusable && previous.attempt.bodyJson === JSON.stringify(body)
+        ? previous.attempt
+        : createPaymentMethodChangeAttempt(order.number, body);
+    attemptRef.current = { attempt, reusable: false };
+    setPending(true);
+    setError(null);
+    const result = await submitPaymentMethodChange(attempt);
+    setPending(false);
+
+    if (result.ok) {
+      attemptRef.current = null;
+      flash.onOrder(result.order); // method, status and totals from the server
+      flash.refresh(); // then GET /orders/{number}
+      return;
+    }
+    attemptRef.current = { attempt, reusable: result.reuseAttempt };
+    if (result.kind === "price_changed" && result.serverTotal !== null) {
+      setServerTotal(result.serverTotal);
+      setError(`${result.message} الإجمالي الجديد: ${ar(result.serverTotal)} ج.م`);
+      return;
+    }
+    setError(
+      result.kind === "validation"
+        ? (Object.values(result.fieldErrors).flat()[0] ?? result.message)
+        : result.message,
+    );
+    if (result.kind === "payment_method_unavailable") setMethodsReload((value) => value + 1);
+    if (result.kind === "rate_limited") {
+      setCooldownUntil(now + Math.max(1, result.retryAfterSeconds ?? 60) * 1000);
+    }
+    if (result.kind === "order_state_conflict" || result.kind === "order_not_found") flash.refresh();
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-full text-center text-sm font-bold text-textprimary underline-offset-4 hover:underline"
+      >
+        أو اختار طريقة دفع تانية
+      </button>
+    );
+  }
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border p-4">
+      <p className="text-sm font-bold text-textprimary">اختار طريقة دفع تانية</p>
+
+      {loadError ? (
+        <p role="alert" className="text-xs text-red-700">{loadError}</p>
+      ) : methods === null ? (
+        <p className="flex items-center gap-2 text-xs text-secondary">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          جاري تحميل طرق الدفع...
+        </p>
+      ) : compatible.length === 0 ? (
+        <p className="text-xs text-secondary">مفيش طريقة دفع تانية متاحة لطريقة الاستلام دي.</p>
+      ) : (
+        <div role="radiogroup" aria-label="طريقة دفع تانية" className="space-y-2">
+          {compatible.map((method) => {
+            const active = selected?.code === method.code;
+            const hint = [
+              (method.fee ?? 0) > 0 ? `مصاريف +${ar(method.fee ?? 0)} ج.م` : "",
+              method.discount && method.discount.amount > 0
+                ? `${method.discount.label || "خصم"} −${ar(method.discount.amount)} ج.م`
+                : "",
+            ].filter(Boolean).join(" · ");
+            return (
+              <button
+                key={method.code}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={pending}
+                onClick={() => choose(method.code, method.channels?.[0]?.code ?? "")}
+                className={`flex w-full flex-col items-start rounded-xl border px-4 py-3 text-start transition ${
+                  active ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"
+                }`}
+              >
+                <span className="text-sm font-bold text-textprimary">{method.name}</span>
+                {(method.description || hint) && (
+                  <span className="mt-1 text-xs text-secondary">
+                    {[method.description, hint].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {selected?.code === "transfer" && (selected.channels?.length ?? 0) > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {selected.channels?.map((channel) => (
+            <button
+              key={channel.code}
+              type="button"
+              aria-pressed={selectedChannel?.code === channel.code}
+              disabled={pending}
+              onClick={() => choose("transfer", channel.code)}
+              className={`rounded-full border px-4 py-2 text-xs font-bold ${
+                selectedChannel?.code === channel.code
+                  ? "border-primary bg-white text-textprimary"
+                  : "border-border bg-bg text-secondary"
+              }`}
+            >
+              {channel.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 px-4 py-3 text-xs leading-5 text-red-700">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
+      )}
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={submit}
+          disabled={pending || !selected || cooldownSeconds > 0}
+          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-textprimary text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          {pending
+            ? "جاري تغيير طريقة الدفع..."
+            : cooldownSeconds > 0
+              ? `جرّب تاني بعد ${ar(cooldownSeconds)} ث`
+              : "تأكيد طريقة الدفع"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          disabled={pending}
+          className="h-11 rounded-2xl bg-bg px-4 text-sm font-bold text-textprimary disabled:opacity-50"
+        >
+          إلغاء
+        </button>
+      </div>
     </div>
   );
 }

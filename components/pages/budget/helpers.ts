@@ -168,19 +168,20 @@ export function goldValueOf(
 /** `/products` listing link with the same filters («شوف كل النتايج»). */
 export function productsHref({
   priceMax,
-  karat,
+  karats,
   categorySlug,
   search,
 }: {
   priceMax: number;
-  karat: StorefrontKarat | null;
+  /** Empty = any karat. */
+  karats: StorefrontKarat[];
   categorySlug: string | null;
   search?: string | null;
 }) {
   const params = new URLSearchParams();
   if (search) params.set("q", search);
   params.set("price_max", String(Math.floor(priceMax)));
-  if (karat) params.append("karat[]", String(karat));
+  for (const karat of karats) params.append("karat[]", String(karat));
   if (categorySlug) params.append("category[]", categorySlug);
   return `/products?${params.toString()}`;
 }

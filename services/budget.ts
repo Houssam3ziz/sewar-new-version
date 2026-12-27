@@ -54,7 +54,7 @@ export async function getBudgetGoldPrices(): Promise<BudgetGoldPrices> {
  */
 async function getProductsUnder({
   priceMax,
-  karat,
+  karats,
   categorySlug,
   categorySlugs,
   search,
@@ -63,8 +63,8 @@ async function getProductsUnder({
   perPage,
 }: {
   priceMax: number;
-  /** null = any karat. */
-  karat: StorefrontKarat | null;
+  /** Empty = any karat. */
+  karats: StorefrontKarat[];
   categorySlug: string | null;
   categorySlugs?: string[];
   /** GET /products `q` (name search). */
@@ -76,7 +76,7 @@ async function getProductsUnder({
   const categories = categorySlugs?.length ? categorySlugs : categorySlug ? [categorySlug] : [];
   const data = await getStorefrontProducts({
     price_max: Math.floor(priceMax),
-    ...(karat ? { karat: [karat] } : {}),
+    ...(karats.length > 0 ? { karat: karats } : {}),
     ...(categories.length ? { category: categories } : {}),
     ...(search ? { q: search } : {}),
     ...(minWeight ? { weight_min: minWeight } : {}),
@@ -97,7 +97,7 @@ export async function getBullionSuggestions(
 ): Promise<BullionResult> {
   const first = await getProductsUnder({
     priceMax: query.budget,
-    karat: query.karat,
+    karats: [query.karat],
     categorySlug: query.categorySlug,
     minWeight: query.minWeight,
     sort: "price_desc",
@@ -120,7 +120,7 @@ export async function getBullionSuggestions(
     if (remaining < 1 || step === 4) break;
     const more = await getProductsUnder({
       priceMax: remaining,
-      karat: query.karat,
+      karats: [query.karat],
       categorySlug: query.categorySlug,
       minWeight: query.minWeight,
       sort: "price_desc",
@@ -162,32 +162,33 @@ export async function getShabkaSuggestions(
   let pricesAt: string | null = null;
   const pieces: ShabkaResult["pieces"] = [];
 
-  for (const { piece } of ordered) {
+  for (const { piece, karat } of ordered) {
+    const karats = karat ? [karat] : query.karats;
     const share = weightLeft > 0 ? Math.floor((remaining * piece.weight) / weightLeft) : 0;
     weightLeft -= piece.weight;
-    const ask = (karat: StorefrontKarat | null) =>
+    const ask = (searchKarats: StorefrontKarat[]) =>
       getProductsUnder({
         priceMax: share,
-        karat,
+        karats: searchKarats,
         categorySlug: piece.categorySlug,
         categorySlugs: piece.categorySlugs,
         search: piece.searchTerm,
         sort: query.priority,
         perPage: piece.excludeTerms.length > 0 ? 8 : 3,
       });
-    let response = await ask(query.karat);
+    let response = await ask(karats);
     let products = excluding(priced(response.products), piece.excludeTerms);
     let anyKarat = false;
     if (products.length === 0 && share > 0) {
       // Nothing at the chosen karat (e.g. محابس are 18K): show the closest fit in any karat.
-      response = await ask(null);
+      response = await ask([]);
       products = excluding(priced(response.products), piece.excludeTerms);
       anyKarat = products.length > 0;
     }
     pricesAt ??= response.prices_at ?? null;
     products = products.slice(0, 3);
     remaining -= products[0]?.price ?? 0;
-    pieces.push({ piece, share, products, total: response.meta?.total ?? 0, anyKarat });
+    pieces.push({ piece, share, products, total: response.meta?.total ?? 0, karats, anyKarat });
   }
 
   return { pieces, pricesAt };

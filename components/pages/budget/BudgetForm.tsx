@@ -53,8 +53,15 @@ export interface BudgetFormProps {
   digits: string;
   onDigitsChange: (digits: string) => void;
   error: string | null;
+  /** Bullion: one karat. */
   karat: StorefrontKarat;
   onKaratChange: (karat: StorefrontKarat) => void;
+  /** Shabka: one or more karats, mixed in the suggestions. */
+  shabkaKarats: StorefrontKarat[];
+  onToggleShabkaKarat: (karat: StorefrontKarat) => void;
+  /** Shabka: a fixed karat per piece; absent = any of `shabkaKarats`. */
+  pieceKarats: Partial<Record<ShabkaPieceKey, StorefrontKarat>>;
+  onPieceKaratChange: (key: ShabkaPieceKey, karat: StorefrontKarat | null) => void;
   minWeight: number;
   onMinWeightChange: (grams: number) => void;
   pieces: IBudgetPieceCategory[];
@@ -106,18 +113,34 @@ export default function BudgetForm(props: BudgetFormProps) {
         />
       </div>
 
-      <Section title="العيار">
+      <Section
+        title="العيار"
+        hint={
+          props.mode === "shabka"
+            ? "تقدر تختار أكتر من عيار، وهنمزج بينهم في الترشيحات."
+            : undefined
+        }>
         <div className="flex gap-2">
-          {karats.map((karat) => (
-            <button
-              key={karat}
-              type="button"
-              aria-pressed={props.karat === karat}
-              onClick={() => props.onKaratChange(karat)}
-              className={chip(props.karat === karat)}>
-              عيار {covertToArabicNumber(karat)}
-            </button>
-          ))}
+          {karats.map((karat) => {
+            const active =
+              props.mode === "shabka"
+                ? props.shabkaKarats.includes(karat)
+                : props.karat === karat;
+            return (
+              <button
+                key={karat}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  props.mode === "shabka"
+                    ? props.onToggleShabkaKarat(karat)
+                    : props.onKaratChange(karat)
+                }
+                className={chip(active)}>
+                عيار {covertToArabicNumber(karat)}
+              </button>
+            );
+          })}
         </div>
       </Section>
 
@@ -191,6 +214,32 @@ export default function BudgetForm(props: BudgetFormProps) {
                           </span>
                         )}
                       </label>
+                      {checked && (
+                        <div className="mb-1.5 ms-7 flex items-center gap-2">
+                          <label htmlFor={`piece-karat-${piece.key}`} className="text-[11px] text-secondary">
+                            عيار {piece.label}:
+                          </label>
+                          <select
+                            id={`piece-karat-${piece.key}`}
+                            value={props.pieceKarats[piece.key] ?? ""}
+                            onChange={(event) =>
+                              props.onPieceKaratChange(
+                                piece.key,
+                                event.target.value
+                                  ? (Number(event.target.value) as StorefrontKarat)
+                                  : null,
+                              )
+                            }
+                            className="h-7 rounded-lg border border-border bg-white px-2 text-[11px] font-bold text-textprimary outline-none focus:border-primary">
+                            <option value="">أي عيار من اللي اخترتهم</option>
+                            {shabkaKarats.map((karat) => (
+                              <option key={karat} value={karat}>
+                                عيار {covertToArabicNumber(karat)} بس
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                     </li>
                   );
                 })}

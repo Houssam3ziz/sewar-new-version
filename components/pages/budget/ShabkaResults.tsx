@@ -1,6 +1,7 @@
 "use client";
 
 import { budgetLiveNote } from "@/constants/budget";
+import type { StorefrontKarat } from "@/interfaces/services/storefront";
 import type {
   BudgetBundlePiece,
   BudgetGoldPrice,
@@ -29,8 +30,15 @@ export default function ShabkaResults({
   result: ShabkaResult;
   prices: BudgetGoldPrice[];
 }) {
-  const perGram = pricePerGramFor(prices, query.karat);
-  const karatLabel = covertToArabicNumber(query.karat);
+  // Most grams the budget can buy: the cheapest ticked karat per gram.
+  const cheapest = query.karats
+    .map((karat) => ({ karat, perGram: pricePerGramFor(prices, karat) }))
+    .filter((item): item is { karat: StorefrontKarat; perGram: number } => item.perGram !== null)
+    .sort((a, b) => a.perGram - b.perGram)[0];
+  const perGram = cheapest?.perGram ?? null;
+  const karatLabel = covertToArabicNumber(cheapest?.karat ?? query.karats[0]);
+  const karatsText = (karats: StorefrontKarat[]) =>
+    karats.map((karat) => covertToArabicNumber(karat)).join(" أو ");
   const grams = perGram ? query.budget / perGram : null;
 
   // Bundle i = the i-th best fit of every piece type.
@@ -85,7 +93,7 @@ export default function ShabkaResults({
               {missing
                 .map(
                   ({ piece, share }) =>
-                    `مفيش ${piece.label} عيار ${karatLabel} في حدود ${formatPounds(share)} ج.م`,
+                    `مفيش ${piece.label} عيار ${karatsText(result.pieces.find((p) => p.piece.key === piece.key)?.karats ?? query.karats)} في حدود ${formatPounds(share)} ج.م`,
                 )
                 .join(" · ")}
               — جرّب مبلغ أعلى أو شيلها من الباقة.
@@ -94,7 +102,7 @@ export default function ShabkaResults({
           {otherKarat.length > 0 && (
             <p className="text-xs text-secondary">
               {otherKarat
-                .map(({ piece }) => `مفيش ${piece.label} عيار ${karatLabel}، فرشّحنالك أقرب اختيار من عيار تاني`)
+                .map(({ piece, karats }) => `مفيش ${piece.label} عيار ${karatsText(karats)}، فرشّحنالك أقرب اختيار من عيار تاني`)
                 .join(" · ")}
               .
             </p>
@@ -114,12 +122,12 @@ export default function ShabkaResults({
           <div className="flex flex-wrap gap-2">
             {result.pieces
               .filter(({ total }) => total > 0)
-              .map(({ piece, share, total, anyKarat }) => (
+              .map(({ piece, share, total, anyKarat, karats }) => (
                 <SeeAllLink
                   key={piece.key}
                   href={productsHref({
                     priceMax: share,
-                    karat: anyKarat ? null : query.karat,
+                    karats: anyKarat ? [] : karats,
                     // A searched piece (محبس) links to the name search, not one category.
                     categorySlug: piece.searchTerm ? null : piece.categorySlug,
                     search: piece.searchTerm,

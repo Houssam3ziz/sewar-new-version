@@ -97,9 +97,11 @@ export interface BullionResult {
 
 export interface ShabkaQuery {
   budget: number;
-  karat: StorefrontKarat;
+  /** Karats the shopper ticked (one or more); suggestions mix them. */
+  karats: StorefrontKarat[];
   priority: ShabkaPriority;
-  pieces: { piece: IBudgetPieceCategory; share: number }[];
+  /** `karat` set = that piece only in that karat; null/absent = any of `karats`. */
+  pieces: { piece: IBudgetPieceCategory; share: number; karat?: StorefrontKarat | null }[];
 }
 
 export interface ShabkaPieceResult {
@@ -108,7 +110,9 @@ export interface ShabkaPieceResult {
   /** Best fits under the share, in `priority` order. */
   products: StorefrontProduct[];
   total: number;
-  /** Nothing at the chosen karat, so these are from any karat. */
+  /** Karats searched for this piece. */
+  karats: StorefrontKarat[];
+  /** Nothing at the chosen karat(s), so these are from any karat. */
   anyKarat?: boolean;
 }
 

@@ -57,7 +57,9 @@ export default function BudgetCalculator({
   );
   const [error, setError] = useState<string | null>(null);
   const [bullionKarat, setBullionKarat] = useState<StorefrontKarat>(24);
-  const [shabkaKarat, setShabkaKarat] = useState<StorefrontKarat>(21);
+  // Shabka: one or more karats to mix, plus an optional fixed karat per piece.
+  const [shabkaKarats, setShabkaKarats] = useState<StorefrontKarat[]>([21]);
+  const [pieceKarats, setPieceKarats] = useState<Partial<Record<ShabkaPieceKey, StorefrontKarat>>>({});
   const [minWeight, setMinWeight] = useState(1);
   const [priority, setPriority] = useState<ShabkaPriority>("weight_desc");
   const [selectedPieces, setSelectedPieces] = useState<ShabkaPieceKey[]>(() =>
@@ -102,9 +104,12 @@ export default function BudgetCalculator({
       mode,
       query: {
         budget,
-        karat: shabkaKarat,
+        karats: shabkaKarats,
         priority,
-        pieces: splitBudget(budget, chosenPieces),
+        pieces: splitBudget(budget, chosenPieces).map((entry) => ({
+          ...entry,
+          karat: pieceKarats[entry.piece.key] ?? null,
+        })),
       },
     };
   };
@@ -215,8 +220,27 @@ export default function BudgetCalculator({
             setError(null);
           }}
           error={error}
-          karat={mode === "bullion" ? bullionKarat : shabkaKarat}
-          onKaratChange={mode === "bullion" ? setBullionKarat : setShabkaKarat}
+          karat={bullionKarat}
+          onKaratChange={setBullionKarat}
+          shabkaKarats={shabkaKarats}
+          onToggleShabkaKarat={(karat) =>
+            setShabkaKarats((current) =>
+              current.includes(karat)
+                ? current.length > 1
+                  ? current.filter((item) => item !== karat)
+                  : current
+                : [...current, karat].sort((a, b) => b - a),
+            )
+          }
+          pieceKarats={pieceKarats}
+          onPieceKaratChange={(key, karat) =>
+            setPieceKarats((current) => {
+              const next = { ...current };
+              if (karat) next[key] = karat;
+              else delete next[key];
+              return next;
+            })
+          }
           minWeight={minWeight}
           onMinWeightChange={setMinWeight}
           pieces={categories.pieces}

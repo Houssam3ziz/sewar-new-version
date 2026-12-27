@@ -40,7 +40,7 @@ export default function BullionResults({
     .join(" + ");
   const href = productsHref({
     priceMax: query.budget,
-    karat: query.karat,
+    karats: [query.karat],
     categorySlug: query.categorySlug,
   });
 

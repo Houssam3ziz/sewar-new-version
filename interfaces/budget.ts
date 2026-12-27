@@ -104,7 +104,8 @@ export interface ShabkaQuery {
   karats: StorefrontKarat[];
   priority: ShabkaPriority;
   /** `karat` set = that piece only in that karat; null/absent = any of `karats`. The form always sets it. */
-  pieces: { piece: IBudgetPieceCategory; share: number; karat?: StorefrontKarat | null }[];
+  /** `karats` set = that piece only in those karats; absent/empty = any of the query's `karats`. */
+  pieces: { piece: IBudgetPieceCategory; share: number; karats?: StorefrontKarat[] }[];
 }
 
 export interface ShabkaPieceResult {

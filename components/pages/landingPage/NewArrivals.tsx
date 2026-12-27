@@ -71,7 +71,7 @@ export default function NewArrivals({
       <SectionHeading
         title="وصل حديثاً"
         dsec="أحدث ما نزل المعرض خلال الأسبوع"
-        btn={{ btntxt: "شوف الكل", link: "/products" }}
+        btn={{ btntxt: "شوف الكل", link: "/products?sort=newest" }}
       />
       <Suspense fallback={<NewArrivalsSkeleton />}>
         <NewArrivalsProducts wishlistEnabled={wishlistEnabled} />

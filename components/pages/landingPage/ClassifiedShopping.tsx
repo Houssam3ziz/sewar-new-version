@@ -22,7 +22,7 @@ export default async function ClassifiedShopping() {
       <SectionHeading
         title="تسوق حسب التصنيف"
         dsec="كل قطعة موزونة ومدموغة — اختار النوع اللي يناسبك"
-        btn={{ link: "/products", btntxt: "كل التصنيفات" }}
+        btn={{ link: "/categories", btntxt: "كل التصنيفات" }}
       />
       {categories.length === 0 ? (
         <div className="py-8 text-center text-sm text-secondary" role="status">

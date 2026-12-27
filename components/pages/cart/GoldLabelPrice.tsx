@@ -32,6 +32,7 @@ export default function GoldLabelPrice({
   if (!lock && !repricedNotice) return null;
 
   const expired = secondsRemaining === 0;
+  const isCounting = !expired && secondsRemaining !== null;
   const statusText =
     refreshStatus === "refreshing"
       ? "انتهت مهلة تثبيت السعر، بنحدّث الأسعار"
@@ -41,7 +42,7 @@ export default function GoldLabelPrice({
           ? "انتهت مهلة تثبيت السعر، بنحدّث الأسعار"
           : secondsRemaining === null
             ? "تعذر قراءة مهلة تثبيت السعر"
-            : `السعر مثبت لمدة ${formatLockCountdown(secondsRemaining)}`;
+            : "سعر الذهب متثبّت لطلبك";
 
   const retryRefresh = async () => {
     const state = useCartStore.getState();
@@ -63,25 +64,33 @@ export default function GoldLabelPrice({
     <div className="space-y-3">
       {lock && (
         <div
-          className={`${isDrawer ? "px-2" : "rounded-2xl px-4.5"} flex flex-wrap items-center justify-between gap-3 border border-[#DCA60D59] bg-[#DCA60D1A] py-3.5`}>
-          <div className="flex min-w-0 items-center gap-2">
+          className={`${
+            isDrawer
+              ? "py-3 pe-[18px] ps-[22px]"
+              : "rounded-2xl border border-primary/35 px-4.5 py-3.5"
+          } flex flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-primary/10`}>
+          <div className={`flex min-w-0 flex-1 items-center ${isDrawer ? "gap-2" : "gap-2.5"}`}>
             <Image
               alt=""
               aria-hidden="true"
               src="/icons/timer.svg"
-              width={19}
-              height={19}
+              width={isDrawer ? 16 : 19}
+              height={isDrawer ? 16 : 19}
             />
-            <div>
-              <p className="text-sm font-bold" aria-live="polite">
-                {statusText}
-              </p>
-              <p className="mt-1 text-xs text-secondary">
-                تثبيت السعر لا يعني حجز القطعة
-              </p>
-            </div>
+            <p
+              className={`min-w-0 font-bold text-textprimary ${
+                isDrawer ? "text-xs" : "text-[13px]"
+              }`}
+              aria-live="polite">
+              {statusText}
+              {isCounting && !isDrawer && (
+                <span className="hidden sm:inline">
+                  {" — بعد انتهاء الوقت الأسعار هتتحدّث تلقائياً"}
+                </span>
+              )}
+            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {onRenew && (
               <button
                 type="button"
@@ -91,9 +100,22 @@ export default function GoldLabelPrice({
                   cartStatus !== "ready" ||
                   refreshStatus === "refreshing"
                 }
-                className="rounded-full bg-white px-3 py-1 text-xs font-bold text-theme disabled:cursor-not-allowed disabled:opacity-50">
-                {mutationPending ? "جارٍ التجديد" : "تجديد تثبيت السعر"}
+                className="text-xs font-bold text-theme underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50">
+                {mutationPending
+                  ? "جارٍ التجديد"
+                  : isDrawer
+                    ? "تجديد"
+                    : "تجديد التثبيت"}
               </button>
+            )}
+            {isCounting && secondsRemaining !== null && (
+              <span
+                className={`flex items-center justify-center rounded-full bg-white px-3.5 font-black text-theme tabular-nums ${
+                  isDrawer ? "h-[23px] text-sm" : "py-1.5 text-[15px] leading-[1.1]"
+                }`}
+                aria-label={`السعر مثبت لمدة ${formatLockCountdown(secondsRemaining)}`}>
+                {formatLockCountdown(secondsRemaining)}
+              </span>
             )}
           </div>
           {refreshStatus === "error" && (
@@ -134,7 +156,7 @@ function RepricedNotice({
   return (
     <section
       aria-live="polite"
-      className={`${isDrawer ? "px-3" : "rounded-2xl px-4"} border border-[#DCA60D59] bg-[#DCA60D1A] py-3.5`}
+      className={`${isDrawer ? "px-3" : "rounded-2xl px-4"} border border-primary/35 bg-primary/10 py-3.5`}
       role="status">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

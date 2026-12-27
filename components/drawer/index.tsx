@@ -28,7 +28,9 @@ export function DrawerComp({
       swipeDirection={swipeDirection}>
       <DrawerOverlay className="bg-black/10 rounded-none backdrop-blur-none! opacity-0! " />
       <DrawerTrigger nativeButton={false} render={trigger} />
-      <DrawerContent className={`z-500! p-0 ${className}`}>
+      <DrawerContent
+        className={`z-500! p-0 ${className}`}
+        overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none">
         {children}
       </DrawerContent>
     </Drawer>

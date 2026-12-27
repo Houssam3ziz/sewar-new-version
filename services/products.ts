@@ -1,4 +1,3 @@
-import AxiosConfig from "@/config/axios";
 import { getStorefrontApiClient } from "@/config/storefrontApiClient";
 import type {
   Iproducts,
@@ -7,15 +6,13 @@ import type {
 import type { StorefrontProductsResponse } from "@/interfaces/services/storefront";
 import type { StorefrontSearchSuggestResponse } from "@/interfaces/services/storefront";
 
-const axios = AxiosConfig();
-
 export const getProducts = async (params: Iproducts) => {
   const cleanParams = Object.fromEntries(
     Object.entries(params).filter(
       ([, value]) => value !== undefined && value !== "" && value !== null,
     ),
   );
-  const res = await axios.get(`/products`, {
+  const res = await getStorefrontApiClient().get("products", {
     params: cleanParams,
   });
   return res.data;

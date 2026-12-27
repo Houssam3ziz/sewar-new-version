@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { budgetEmptyMessage } from "@/constants/budget";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Gold summary banner (Figma «Summary» 482:8367). */
 export function SummaryBanner({
@@ -10,23 +11,30 @@ export function SummaryBanner({
   value,
   unit,
   caption,
+  tone = "gold",
 }: {
   title: string;
   subtitle: string;
   value?: string | null;
   unit?: string;
   caption?: string;
+  /** Value colour: gold (bullion) or dark (shabka range, Figma 482:8371). */
+  tone?: "gold" | "dark";
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-primary/35 bg-primary/10 py-5 ps-6 pe-5.5">
-      <div className="flex min-w-0 flex-col gap-0.75 leading-[1.45]">
+    <div className="flex items-center justify-between gap-3 rounded-[20px] border border-primary/35 bg-primary/10 px-4 py-5 sm:ps-6 sm:pe-5.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.75 leading-[1.45]">
         <p className="text-[15px] font-bold text-textprimary">{title}</p>
         <p className="text-xs text-secondary">{subtitle}</p>
       </div>
       {value && (
         <div className="flex flex-col gap-0.5 whitespace-nowrap">
           <p className="flex items-baseline gap-1.5">
-            <span className="text-[26px] leading-[1.15] font-black text-theme">
+            <span
+              className={cn(
+                "text-[26px] leading-[1.15] font-black",
+                tone === "gold" ? "text-theme" : "text-textprimary",
+              )}>
               {value}
             </span>
             {unit && <span className="text-[13px] font-medium text-secondary">{unit}</span>}

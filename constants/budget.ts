@@ -40,7 +40,11 @@ export const budgetBenefits = [
 ];
 
 export const bullionKarats = [24, 21] as const;
-export const shabkaKarats = [24, 21, 18] as const;
+/** Shabka karat segments, right to left in RTL: ١٨ | ٢١ | ٢٤ (then «متنوع»). */
+export const shabkaKarats = [18, 21, 24] as const;
+export const defaultShabkaKarat = 21;
+/** «العيار» option that lets each piece keep its own karat. */
+export const shabkaMixedKaratLabel = "متنوع";
 
 /** «أصغر سبيكة تقبلها» chips → GET /products `weight_min`. */
 export const bullionMinWeights = [1, 5, 10, 20] as const;
@@ -113,7 +117,8 @@ export const bullionCategoryKeywords = ["سبائك", "سبيكة", "سبايك"
 
 export const shabkaPriorities: { value: ShabkaPriority; label: string }[] = [
   { value: "weight_desc", label: "وزن ذهب أكبر" },
-  { value: "price_desc", label: "أقرب للميزانية" },
+  // Most expensive piece inside its share = more of the price goes to work/design.
+  { value: "price_desc", label: "شغل وتصميم" },
 ];
 
 export const budgetLiveNote = "الأسعار حسب سعر الدهب دلوقتي وممكن تتغير.";

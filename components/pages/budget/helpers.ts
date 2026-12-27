@@ -189,3 +189,10 @@ export function productsHref({
 export function budgetHref(mode: BudgetMode, amount: number) {
   return `/budget?mode=${mode}&amount=${Math.floor(amount)}`;
 }
+
+/** «قطعة واحدة / قطعتين / ٣ قطع / ١١ قطعة». */
+export function piecesCount(count: number) {
+  if (count === 1) return "قطعة واحدة";
+  if (count === 2) return "قطعتين";
+  return `${covertToArabicNumber(count)} ${count <= 10 ? "قطع" : "قطعة"}`;
+}

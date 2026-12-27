@@ -1,5 +1,6 @@
 "use client";
 
+import Dropdown from "@/components/dropdown";
 import { useEffect, useState, type FormEvent } from "react";
 import { CircleAlert, CircleCheck, Loader2, MapPin, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toArabicDigits } from "@/components/account/AccountLayout";
@@ -377,7 +378,6 @@ function AddressForm({ address, isFirst, onCancel, onSaved }: { address?: Addres
     }
   };
 
-  const select = `${inputClass} appearance-none`;
   return (
     <section className={`${card} border-primary`} aria-label={address ? "تعديل العنوان" : "إضافة عنوان"}>
       <h3 className="mb-5 text-base font-bold text-textprimary">{address ? `تعديل «${address.label}»` : "عنوان جديد"}</h3>
@@ -387,33 +387,26 @@ function AddressForm({ address, isFirst, onCancel, onSaved }: { address?: Addres
           <TextField id="address-recipient-name" label="اسم المستلم" value={values.recipient_name} onChange={(v) => set("recipient_name", v)} error={errors.recipient_name} maxLength={150} autoComplete="name" />
           <TextField id="address-recipient-phone" label="موبايل المستلم" type="tel" inputMode="tel" dir="ltr" value={values.recipient_phone} onChange={(v) => set("recipient_phone", v)} error={errors.recipient_phone} autoComplete="tel" className="text-end" />
           <FieldShell id="address-governorate" label="المحافظة" error={errors.governorate_code ?? locationsError ?? undefined}>
-            <select
+            <Dropdown
               id="address-governorate"
               value={values.governorate_code}
-              onChange={(event) => setValues((current) => ({ ...current, governorate_code: event.target.value, city_code: "" }))}
+              onChange={(code) => setValues((current) => ({ ...current, governorate_code: code, city_code: "" }))}
+              options={(governorates ?? []).map((item) => ({ value: item.code, label: item.name }))}
+              placeholder={governorates ? "اختار المحافظة" : locationsError ? "—" : "جاري التحميل..."}
               disabled={!governorates}
-              aria-invalid={Boolean(errors.governorate_code)}
-              className={select}
-            >
-              <option value="">{governorates ? "اختار المحافظة" : locationsError ? "—" : "جاري التحميل..."}</option>
-              {governorates?.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.name}
-                  {item.served ? "" : " (مفيش توصيل للبيت حالياً)"}
-                </option>
-              ))}
-            </select>
+              invalid={Boolean(errors.governorate_code)}
+            />
           </FieldShell>
           {cities.length > 0 && (
             <FieldShell id="address-city" label="المدينة / المنطقة (اختياري)" error={errors.city_code}>
-              <select id="address-city" value={values.city_code} onChange={(event) => set("city_code", event.target.value)} aria-invalid={Boolean(errors.city_code)} className={select}>
-                <option value="">اختار المنطقة</option>
-                {cities.map((city) => (
-                  <option key={city.code} value={city.code}>
-                    {city.name}
-                  </option>
-                ))}
-              </select>
+              <Dropdown
+                id="address-city"
+                value={values.city_code}
+                onChange={(code) => set("city_code", code)}
+                options={cities.map((city) => ({ value: city.code, label: city.name }))}
+                placeholder="اختار المنطقة"
+                invalid={Boolean(errors.city_code)}
+              />
             </FieldShell>
           )}
           <TextField id="address-landmark" label="علامة مميزة (اختياري)" value={values.landmark} onChange={(v) => set("landmark", v)} error={errors.landmark} maxLength={190} />

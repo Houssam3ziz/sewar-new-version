@@ -485,7 +485,6 @@ function FlashPayment({ order, flash }: { order: OrderDetail; flash: FlashContro
   const { payment } = order;
   const action = payment.action;
   const failed = order.payment_status === "failed";
-  const [popupBlocked, setPopupBlocked] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState(0);
@@ -503,19 +502,6 @@ function FlashPayment({ order, flash }: { order: OrderDetail; flash: FlashContro
     return () => window.clearTimeout(timer);
   }, [deadlineMs, deadlineHit, onDeadlinePassed]);
 
-  const openFlash = () => {
-    if (!action) return;
-    // Opened from the click itself. No noopener in the features, so a blocked
-    // pop-up can be detected; the opener link is cut right away instead.
-    const tab = window.open(action.url, "_blank");
-    if (tab) {
-      tab.opener = null;
-      setPopupBlocked(false);
-    } else {
-      setPopupBlocked(true);
-    }
-  };
-
   const pay = async () => {
     if (paying || Date.now() < cooldownUntil) return;
     const attempt = attemptRef.current ?? createPayAttempt(order.number);
@@ -526,7 +512,6 @@ function FlashPayment({ order, flash }: { order: OrderDetail; flash: FlashContro
     setPaying(false);
     if (result.ok) {
       attemptRef.current = null;
-      setPopupBlocked(false);
       flash.onOrder(result.order);
       return;
     }
@@ -548,27 +533,16 @@ function FlashPayment({ order, flash }: { order: OrderDetail; flash: FlashContro
     <div className="space-y-3">
       {action && !failed && (
         <>
-          <button
-            type="button"
-            onClick={openFlash}
+          {/* A real link: a shopper's click on it is never pop-up blocked (window.open could be). */}
+          <a
+            href={action.url}
+            target="_blank"
+            rel="noopener noreferrer"
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary font-bold text-white transition hover:opacity-90"
           >
             ادفع بفلاش
             <ExternalLink className="size-4" aria-hidden="true" />
-          </button>
-          {popupBlocked && (
-            <p className="rounded-xl bg-bg px-4 py-3 text-xs leading-5 text-textprimary">
-              المتصفح منع فتح صفحة الدفع.{" "}
-              <a
-                href={action.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-primary underline"
-              >
-                اضغط هنا لفتح صفحة فلاش
-              </a>
-            </p>
-          )}
+          </a>
 
           <div className="flex flex-col items-center gap-4 rounded-2xl bg-bg p-4 md:flex-row md:items-center">
             <div className="hidden shrink-0 rounded-xl bg-white p-2 md:block">

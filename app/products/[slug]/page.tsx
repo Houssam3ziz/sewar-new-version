@@ -3,6 +3,7 @@ import { StorefrontApiError } from "@/config/storefrontApiClient";
 import ProductDetailView from "@/components/pages/productDetail/ProductDetailView";
 import { getStorefrontPage, getStorefrontProductDetail } from "@/services/storefront";
 import { getStoreOrNull } from "@/services/store";
+import { getTrustStripItems } from "@/constants/TrustBar";
 
 export default async function ProductDetailPage({
   params,
@@ -28,7 +29,7 @@ export default async function ProductDetailPage({
   return (
     <ProductDetailView
       product={product}
-      trustItems={store?.trust_items ?? []}
+      trustItems={getTrustStripItems(store)}
       wishlistEnabled={store?.features?.wishlist ?? false}
       priceLockMinutes={store?.price_lock_minutes ?? null}
       informationSections={informationSections}

@@ -119,7 +119,7 @@ function ProfileForm({ customer, saved, onSaved }: { customer: Customer; saved: 
             <TextField id="profile-email" label="البريد الإلكتروني" type="email" dir="ltr" value={email} onChange={setEmail} error={errors.email} autoComplete="email" maxLength={190} placeholder="اختياري" className="text-end placeholder:text-end" />
             <TextField id="profile-birth-date" label="تاريخ الميلاد (اختياري)" type="date" dir="ltr" value={birthDate} onChange={setBirthDate} error={errors.birth_date} autoComplete="bday" className="text-end" />
           </div>
-          <p className="text-[11px] text-secondary/80">بنستخدم تاريخ الميلاد عشان نبعتلك عرض في عيد ميلادك — مش إجباري.</p>
+          <p className="text-[11px] text-secondary/80">تاريخ الميلاد اختياري، وتقدر تسيبه فاضي.</p>
           <FormError message={errors.form} />
           {saved && !dirty && <Success message="اتحفظت التعديلات." />}
         </form>

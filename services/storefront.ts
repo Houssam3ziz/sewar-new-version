@@ -3,7 +3,12 @@ import {
   StorefrontApiError,
 } from "@/config/storefrontApiClient";
 import { getStorefrontProducts } from "@/services/products";
-import type { ProductDetail, StorefrontPage } from "@/interfaces/services/webApi";
+import type {
+  FeaturedProductsSection,
+  HomeSection,
+  ProductDetail,
+  StorefrontPage,
+} from "@/interfaces/services/webApi";
 import type {
   StorefrontCategoriesResponse,
   StorefrontHomeResponse,
@@ -98,6 +103,66 @@ function isStorefrontKaratCard(value: unknown): value is StorefrontKaratCard {
       card.highlight === null ||
       typeof card.highlight === "string")
   );
+}
+
+function isHomeSection(value: unknown): value is HomeSection {
+  if (typeof value !== "object" || value === null) return false;
+
+  const section = value as Partial<HomeSection>;
+  return (
+    typeof section.type === "string" &&
+    typeof section.id === "number" &&
+    typeof section.config === "object" &&
+    section.config !== null
+  );
+}
+
+/** GET /home — the home sections in the store's order (WEB-API § GET /home); `[]` when the endpoint is missing. */
+export async function getHomeSections(): Promise<HomeSection[]> {
+  const response = await fetchStorefront<{ sections: unknown }>("home");
+  if (!response) return [];
+
+  if (!Array.isArray(response.sections)) {
+    throw new StorefrontApiError({
+      message: "الصفحة الرئيسية رجعت بيانات مش مفهومة.",
+      responseBody: response,
+    });
+  }
+
+  return response.sections.filter(isHomeSection);
+}
+
+/** The `featured_products` sections of GET /home («منتجات مختارة», FRONTEND-CHANGES-2026-12-24), empty ones left out. */
+export function getFeaturedProductsSections(
+  sections: HomeSection[],
+): FeaturedProductsSection[] {
+  return sections.flatMap((section) => {
+    if (section.type !== "featured_products") return [];
+
+    const { products, subtitle } = section.config;
+    const cards = Array.isArray(products)
+      ? products.filter(
+          (product): product is FeaturedProductsSection["config"]["products"][number] =>
+            typeof product === "object" &&
+            product !== null &&
+            typeof (product as { id?: unknown }).id === "number",
+        )
+      : [];
+    if (cards.length === 0) return [];
+
+    return [
+      {
+        ...section,
+        type: "featured_products" as const,
+        config: {
+          products: cards,
+          ...(typeof subtitle === "string" && subtitle.trim()
+            ? { subtitle }
+            : {}),
+        },
+      },
+    ];
+  });
 }
 
 export async function getStorefrontKaratCards() {

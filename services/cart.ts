@@ -210,6 +210,26 @@ export function renewCartLock(): Promise<CartResponse> {
   );
 }
 
+/** POST /cart/coupon — applies one coupon to the cart (WEB-API §10.3); returns the cart. */
+export function applyCartCoupon(code: string): Promise<CartResponse> {
+  return mutateCart((token) =>
+    getStorefrontApiClient().post<unknown>(
+      "cart/coupon",
+      { code },
+      { headers: token ? { "X-Cart-Token": token } : undefined },
+    ),
+  );
+}
+
+/** DELETE /cart/coupon — removes the cart's coupon (WEB-API §10.3); returns the cart. */
+export function removeCartCoupon(): Promise<CartResponse> {
+  return mutateCart((token) =>
+    getStorefrontApiClient().delete<unknown>("cart/coupon", {
+      headers: token ? { "X-Cart-Token": token } : undefined,
+    }),
+  );
+}
+
 export const guestCartTokenStorage = {
   clear: clearGuestCartToken,
   get: getStoredGuestCartToken,

@@ -15,6 +15,8 @@ export default async function CheckoutPage() {
   return (
     <Checkout
       guestCheckoutEnabled={store?.features?.guest_checkout === true}
+      couponsEnabled={store?.features?.coupons === true}
+      policies={store?.policies ?? []}
       pickupNotices={pickupNotices}
     />
   );

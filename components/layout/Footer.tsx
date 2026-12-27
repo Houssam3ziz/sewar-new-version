@@ -169,7 +169,7 @@ export default async function Footer({
   );
 
   return (
-    <footer className="bg-bDeep px-5 pb-7 pt-8 sm:px-8 sm:pb-8.5 sm:pt-10 lg:px-20 lg:pt-14">
+    <footer className="mt-auto bg-bDeep px-5 pb-7 pt-8 sm:px-8 sm:pb-8.5 sm:pt-10 lg:px-20 lg:pt-14">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 sm:gap-8.5">
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-15">
           <div className="mb-2 flex flex-col items-start gap-3 sm:mb-0 sm:gap-3.5">

@@ -113,7 +113,8 @@ export default function BullionResults({
       )}
 
       <BudgetNote>
-        {budgetLiveNote} كل سبيكة بتتضاف للسلة لوحدها من زرار السلة اللي جنبها.
+        {budgetLiveNote} تقدر تضيف التركيبة كلها للسلة مرة واحدة، أو كل سبيكة لوحدها
+        من الكارت بتاعها.
       </BudgetNote>
     </div>
   );

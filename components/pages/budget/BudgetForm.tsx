@@ -1,6 +1,5 @@
 "use client";
 
-import Dropdown from "@/components/dropdown";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import {
@@ -8,11 +7,13 @@ import {
   bullionKarats,
   bullionMinWeights,
   shabkaKarats,
+  shabkaMixedKaratLabel,
   shabkaPriorities,
 } from "@/constants/budget";
 import type {
   BudgetMode,
   IBudgetPieceCategory,
+  ShabkaKaratMode,
   ShabkaPieceKey,
   ShabkaPriority,
 } from "@/interfaces/budget";
@@ -37,7 +38,9 @@ function Section({
       <p aria-hidden="true" className="text-[13.5px] leading-[1.45] font-bold text-textprimary">
         {title}
       </p>
-      {hint && <p className="text-[11px] text-secondary">{hint}</p>}
+      {hint && (
+        <p className="mt-1 text-[11.5px] leading-4.5 text-secondary">{hint}</p>
+      )}
       <div className="mt-2.5">{children}</div>
     </fieldset>
   );
@@ -49,6 +52,60 @@ const chip = (active: boolean) =>
     active ? "bg-primary text-white" : "bg-bg text-textprimary hover:bg-border",
   );
 
+/** Figma «Karat picker» (3554:47383 / 3552:47387): segmented, one choice. */
+function Segments<T extends string | number>({
+  options,
+  value,
+  onChange,
+  size = "md",
+  label,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  /** md = the form-wide control (dark when on), sm = inside a piece card (gold). */
+  size?: "md" | "sm";
+  label: string;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn(
+        "flex gap-1 border border-border p-0.75",
+        size === "md" ? "rounded-xl bg-bg" : "rounded-[10px] bg-white",
+      )}>
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "min-w-0 flex-1 text-xs leading-4.5 font-bold whitespace-nowrap transition-colors",
+              size === "md" ? "rounded-[9px] py-2" : "rounded-lg py-1.5",
+              active
+                ? size === "md"
+                  ? "bg-textprimary text-white"
+                  : "bg-primary text-white"
+                : "text-textprimary/70 hover:text-textprimary",
+            )}>
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const karatOptions = shabkaKarats.map((karat) => ({
+  value: karat as StorefrontKarat,
+  label: `عيار ${covertToArabicNumber(karat)}`,
+}));
+
 export interface BudgetFormProps {
   mode: BudgetMode;
   digits: string;
@@ -57,12 +114,12 @@ export interface BudgetFormProps {
   /** Bullion: one karat. */
   karat: StorefrontKarat;
   onKaratChange: (karat: StorefrontKarat) => void;
-  /** Shabka: one or more karats, mixed in the suggestions. */
-  shabkaKarats: StorefrontKarat[];
-  onToggleShabkaKarat: (karat: StorefrontKarat) => void;
-  /** Shabka: a fixed karat per piece; absent = any of `shabkaKarats`. */
-  pieceKarats: Partial<Record<ShabkaPieceKey, StorefrontKarat>>;
-  onPieceKaratChange: (key: ShabkaPieceKey, karat: StorefrontKarat | null) => void;
+  /** Shabka: one karat for every piece, or «متنوع». */
+  karatMode: ShabkaKaratMode;
+  onKaratModeChange: (mode: ShabkaKaratMode) => void;
+  /** Shabka: each piece's karat (follows `karatMode` unless «متنوع»). */
+  pieceKarats: Record<ShabkaPieceKey, StorefrontKarat>;
+  onPieceKaratChange: (key: ShabkaPieceKey, karat: StorefrontKarat) => void;
   minWeight: number;
   onMinWeightChange: (grams: number) => void;
   pieces: IBudgetPieceCategory[];
@@ -78,16 +135,16 @@ export interface BudgetFormProps {
 /** Figma «Budget Form» (482:8526 shabka / 482:7989 bullion). */
 export default function BudgetForm(props: BudgetFormProps) {
   const amount = props.digits ? Number(props.digits) : null;
-  const karats = props.mode === "bullion" ? bullionKarats : shabkaKarats;
 
   return (
     <form
+      id="budget-form"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         props.onSubmit();
       }}
-      className="flex w-full flex-col rounded-[22px] border border-border bg-white p-5 shadow-[0px_6px_22px_0px_rgba(41,33,26,0.06)] lg:sticky lg:top-6 lg:w-85 lg:shrink-0">
+      className="flex w-full flex-col rounded-[22px] border border-border bg-white p-5 shadow-[0px_6px_22px_0px_rgba(41,33,26,0.06)] scroll-mt-4 lg:sticky lg:top-6 lg:w-85 lg:shrink-0">
       <label
         htmlFor="budget-amount"
         className="text-[17px] leading-[1.45] font-black text-textprimary">
@@ -114,36 +171,33 @@ export default function BudgetForm(props: BudgetFormProps) {
         />
       </div>
 
-      <Section
-        title="العيار"
-        hint={
-          props.mode === "shabka"
-            ? "تقدر تختار أكتر من عيار، وهنمزج بينهم في الترشيحات."
-            : undefined
-        }>
-        <div className="flex gap-2">
-          {karats.map((karat) => {
-            const active =
-              props.mode === "shabka"
-                ? props.shabkaKarats.includes(karat)
-                : props.karat === karat;
-            return (
+      {props.mode === "bullion" ? (
+        <Section title="العيار">
+          <div className="flex gap-2">
+            {bullionKarats.map((karat) => (
               <button
                 key={karat}
                 type="button"
-                aria-pressed={active}
-                onClick={() =>
-                  props.mode === "shabka"
-                    ? props.onToggleShabkaKarat(karat)
-                    : props.onKaratChange(karat)
-                }
-                className={chip(active)}>
+                aria-pressed={props.karat === karat}
+                onClick={() => props.onKaratChange(karat)}
+                className={chip(props.karat === karat)}>
                 عيار {covertToArabicNumber(karat)}
               </button>
-            );
-          })}
-        </div>
-      </Section>
+            ))}
+          </div>
+        </Section>
+      ) : (
+        <Section
+          title="العيار"
+          hint={`عيار واحد لكل القطع، أو «${shabkaMixedKaratLabel}» وحدّد عيار كل قطعة تحت`}>
+          <Segments<ShabkaKaratMode>
+            label="العيار"
+            options={[...karatOptions, { value: "mixed", label: shabkaMixedKaratLabel }]}
+            value={props.karatMode}
+            onChange={props.onKaratModeChange}
+          />
+        </Section>
+      )}
 
       {props.mode === "bullion" ? (
         <Section title="أصغر سبيكة تقبلها" hint="السبايك الأصغر مصنعيتها على الجرام أعلى.">
@@ -166,14 +220,22 @@ export default function BudgetForm(props: BudgetFormProps) {
       ) : (
         <>
           {props.pieces.length > 0 && (
-            <Section title="عايز الشبكة تحتوي على (بالترتيب ده)">
-              <ul className="flex flex-col">
+            <Section
+              title="عايز الشبكة تحتوي على"
+              hint="علّم القطع اللي عايزها، وتقدر تغيّر عيار أي قطعة لوحدها">
+              {/* Our priority order (ring, mahbas, …), not the mock's. */}
+              <ul className="flex flex-col gap-2">
                 {props.pieces.map((piece) => {
                   const checked = props.selectedPieces.includes(piece.key);
                   const share = props.shares[piece.key];
                   return (
-                    <li key={piece.key}>
-                      <label className="flex cursor-pointer items-center gap-2.25 py-1.25">
+                    <li
+                      key={piece.key}
+                      className={cn(
+                        "flex flex-col gap-2.5 rounded-[14px] border bg-white px-3.5 py-3 transition-colors",
+                        checked ? "border-primary" : "border-border",
+                      )}>
+                      <label className="flex cursor-pointer items-center gap-2.5">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -183,10 +245,10 @@ export default function BudgetForm(props: BudgetFormProps) {
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "flex size-4.75 shrink-0 items-center justify-center rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40",
+                            "flex size-5 shrink-0 items-center justify-center rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40",
                             checked
                               ? "bg-primary"
-                              : "border-[1.4px] border-border bg-white",
+                              : "border-[1.5px] border-secondary/45 bg-white",
                           )}>
                           {checked && (
                             <Image
@@ -199,46 +261,30 @@ export default function BudgetForm(props: BudgetFormProps) {
                         </span>
                         <span
                           className={cn(
-                            "flex-1 text-[12.5px] font-medium",
-                            checked ? "text-textprimary" : "text-secondary",
+                            "flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13.5px] leading-5",
+                            checked ? "font-bold text-textprimary" : "font-medium text-secondary",
                           )}>
                           {piece.label}
                           {piece.priority <= 2 && (
-                            <span className="ms-1.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-theme">
+                            <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] leading-none font-bold text-theme">
                               {piece.priority === 1 ? "الأولوية الأولى" : "الأولوية التانية"}
                             </span>
                           )}
                         </span>
                         {checked && share !== undefined && (
-                          <span className="text-[11px] text-secondary">
+                          <span className="shrink-0 text-[11px] text-secondary">
                             لحد {formatPounds(share)} ج.م
                           </span>
                         )}
                       </label>
                       {checked && (
-                        <div className="mb-1.5 ms-7 flex items-center gap-2">
-                          <label htmlFor={`piece-karat-${piece.key}`} className="text-[11px] text-secondary">
-                            عيار {piece.label}:
-                          </label>
-                          <Dropdown
-                            id={`piece-karat-${piece.key}`}
-                            variant="mini"
-                            value={props.pieceKarats[piece.key] ? String(props.pieceKarats[piece.key]) : "any"}
-                            onChange={(next) =>
-                              props.onPieceKaratChange(
-                                piece.key,
-                                next && next !== "any" ? (Number(next) as StorefrontKarat) : null,
-                              )
-                            }
-                            options={[
-                              { value: "any", label: "أي عيار من اللي اخترتهم" },
-                              ...shabkaKarats.map((karat) => ({
-                                value: String(karat),
-                                label: `عيار ${covertToArabicNumber(karat)} بس`,
-                              })),
-                            ]}
-                          />
-                        </div>
+                        <Segments<StorefrontKarat>
+                          size="sm"
+                          label={`عيار ${piece.label}`}
+                          options={karatOptions}
+                          value={props.pieceKarats[piece.key]}
+                          onChange={(karat) => props.onPieceKaratChange(piece.key, karat)}
+                        />
                       )}
                     </li>
                   );

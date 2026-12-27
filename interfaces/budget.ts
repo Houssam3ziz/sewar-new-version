@@ -9,6 +9,9 @@ export type BudgetMode = "shabka" | "bullion";
 /** Piece types the shabka tab can include (matched to GET /categories by name). */
 export type ShabkaPieceKey = "ring" | "mahbas" | "bracelet" | "chain" | "set" | "earring";
 
+/** «العيار»: one karat for every piece, or «متنوع» (each piece its own). */
+export type ShabkaKaratMode = StorefrontKarat | "mixed";
+
 /** «الأولوية عندك» → GET /products `sort`. */
 export type ShabkaPriority = "price_desc" | "weight_desc";
 
@@ -97,10 +100,10 @@ export interface BullionResult {
 
 export interface ShabkaQuery {
   budget: number;
-  /** Karats the shopper ticked (one or more); suggestions mix them. */
+  /** Distinct karats across the pieces (one unless «متنوع»). */
   karats: StorefrontKarat[];
   priority: ShabkaPriority;
-  /** `karat` set = that piece only in that karat; null/absent = any of `karats`. */
+  /** `karat` set = that piece only in that karat; null/absent = any of `karats`. The form always sets it. */
   pieces: { piece: IBudgetPieceCategory; share: number; karat?: StorefrontKarat | null }[];
 }
 

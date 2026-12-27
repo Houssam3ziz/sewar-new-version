@@ -24,3 +24,8 @@ export async function addToWishlist(slug: string): Promise<WishlistResponse> {
 export async function removeFromWishlist(slug: string): Promise<void> {
   await getStorefrontApiClient().delete(`me/wishlist/${encodeURIComponent(slug)}`);
 }
+
+/** DELETE /me/wishlist — clears all, 204 (WEB-API §10.9). */
+export async function clearWishlist(): Promise<void> {
+  await getStorefrontApiClient().delete("me/wishlist");
+}

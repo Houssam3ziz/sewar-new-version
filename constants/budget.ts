@@ -46,24 +46,38 @@ export const shabkaKarats = [24, 21, 18] as const;
 export const bullionMinWeights = [1, 5, 10, 20] as const;
 
 /**
- * Shabka piece types. Shares are fixed (no split is drawn in the design):
- * the budget is divided by `weight` over the pieces the shopper ticks.
+ * Shabka piece types, in priority order: «خاتم أو دبلة» first, «محبس» second.
+ * Pieces are filled in that order; each takes a `weight` share of what is
+ * left, and what it doesn't spend rolls down to the next piece.
  */
 export const shabkaPieceTypes: IShabkaPieceType[] = [
-  {
-    key: "bracelet",
-    label: "غويشة",
-    plural: "الغوايش",
-    keywords: ["غوايش", "غويشة", "أساور", "اساور", "ghoaysh", "bracelet"],
-    weight: 45,
-    defaultSelected: true,
-  },
   {
     key: "ring",
     label: "خاتم أو دبلة",
     plural: "الخواتم",
     keywords: ["خواتم", "خاتم", "دبل", "khoatm", "ring"],
-    weight: 20,
+    weight: 35,
+    priority: 1,
+    excludeTerms: ["محبس", "محابس"],
+    defaultSelected: true,
+  },
+  {
+    key: "mahbas",
+    label: "محبس",
+    plural: "المحابس",
+    keywords: ["محابس", "محبس", "mahbas", "mhabs"],
+    weight: 25,
+    priority: 2,
+    searchTerm: "محبس",
+    defaultSelected: true,
+  },
+  {
+    key: "bracelet",
+    label: "غويشة",
+    plural: "الغوايش",
+    keywords: ["غوايش", "غويشة", "أساور", "اساور", "ghoaysh", "bracelet"],
+    weight: 25,
+    priority: 3,
     defaultSelected: true,
   },
   {
@@ -71,15 +85,17 @@ export const shabkaPieceTypes: IShabkaPieceType[] = [
     label: "سلسلة",
     plural: "السلاسل",
     keywords: ["سلاسل", "سلسلة", "slasl", "chain"],
-    weight: 35,
-    defaultSelected: true,
+    weight: 20,
+    priority: 4,
+    defaultSelected: false,
   },
   {
     key: "set",
     label: "طقم كامل",
     plural: "الأطقم",
     keywords: ["أطقم", "اطقم", "طقم", "set"],
-    weight: 60,
+    weight: 40,
+    priority: 5,
     defaultSelected: false,
   },
   {
@@ -87,7 +103,8 @@ export const shabkaPieceTypes: IShabkaPieceType[] = [
     label: "حلق",
     plural: "الحلقان",
     keywords: ["حلق", "أقراط", "earring"],
-    weight: 15,
+    weight: 12,
+    priority: 6,
     defaultSelected: false,
   },
 ];

@@ -7,7 +7,7 @@ import type {
 export type BudgetMode = "shabka" | "bullion";
 
 /** Piece types the shabka tab can include (matched to GET /categories by name). */
-export type ShabkaPieceKey = "bracelet" | "ring" | "chain" | "set" | "earring";
+export type ShabkaPieceKey = "ring" | "mahbas" | "bracelet" | "chain" | "set" | "earring";
 
 /** «الأولوية عندك» → GET /products `sort`. */
 export type ShabkaPriority = "price_desc" | "weight_desc";
@@ -35,6 +35,12 @@ export interface IShabkaPieceType {
   keywords: string[];
   /** Fixed share weight; shares are normalised over the selected pieces. */
   weight: number;
+  /** 1 = filled first; unspent budget rolls down to the next piece. */
+  priority: number;
+  /** No dedicated category: search this word across every non-bullion category. */
+  searchTerm?: string;
+  /** Names containing these are left out (e.g. محبس out of «خاتم أو دبلة»). */
+  excludeTerms?: string[];
   defaultSelected: boolean;
 }
 
@@ -44,9 +50,15 @@ export interface IBudgetPieceCategory {
   label: string;
   plural: string;
   weight: number;
+  priority: number;
   defaultSelected: boolean;
+  /** The piece's own category, or the first of `categorySlugs` for links. */
   categorySlug: string;
   categoryName: string;
+  /** Categories searched (never the bullion one). */
+  categorySlugs: string[];
+  searchTerm: string | null;
+  excludeTerms: string[];
 }
 
 /** Category slugs resolved on the server from GET /categories. */
@@ -96,6 +108,8 @@ export interface ShabkaPieceResult {
   /** Best fits under the share, in `priority` order. */
   products: StorefrontProduct[];
   total: number;
+  /** Nothing at the chosen karat, so these are from any karat. */
+  anyKarat?: boolean;
 }
 
 export interface ShabkaResult {

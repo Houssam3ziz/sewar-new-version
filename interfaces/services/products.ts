@@ -24,6 +24,8 @@ export interface StorefrontProductsParams {
     | "weight_asc"
     | "weight_desc"
     | "best_selling";
+  /** Name search (WEB-API §10.2). */
+  q?: string;
   page: number;
   per_page: number;
   /** «خصائص» toggles (WEB-API §10.2). */

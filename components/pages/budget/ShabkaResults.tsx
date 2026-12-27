@@ -42,6 +42,7 @@ export default function ShabkaResults({
     )
     .filter((pieces) => pieces.length > 0);
   const missing = result.pieces.filter(({ products }) => products.length === 0);
+  const otherKarat = result.pieces.filter(({ anyKarat }) => anyKarat);
   const subtitle =
     query.priority === "weight_desc"
       ? "أكبر وزن دهب في حدود نصيب كل قطعة"
@@ -90,6 +91,14 @@ export default function ShabkaResults({
               — جرّب مبلغ أعلى أو شيلها من الباقة.
             </p>
           )}
+          {otherKarat.length > 0 && (
+            <p className="text-xs text-secondary">
+              {otherKarat
+                .map(({ piece }) => `مفيش ${piece.label} عيار ${karatLabel}، فرشّحنالك أقرب اختيار من عيار تاني`)
+                .join(" · ")}
+              .
+            </p>
+          )}
           {bundles.map((pieces, index) => (
             <BundleCard
               key={index}
@@ -105,13 +114,15 @@ export default function ShabkaResults({
           <div className="flex flex-wrap gap-2">
             {result.pieces
               .filter(({ total }) => total > 0)
-              .map(({ piece, share, total }) => (
+              .map(({ piece, share, total, anyKarat }) => (
                 <SeeAllLink
                   key={piece.key}
                   href={productsHref({
                     priceMax: share,
-                    karat: query.karat,
-                    categorySlug: piece.categorySlug,
+                    karat: anyKarat ? null : query.karat,
+                    // A searched piece (محبس) links to the name search, not one category.
+                    categorySlug: piece.searchTerm ? null : piece.categorySlug,
+                    search: piece.searchTerm,
                   })}
                   label={`شوف كل ${piece.plural} (${covertToArabicNumber(total)})`}
                 />

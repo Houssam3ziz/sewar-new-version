@@ -1,8 +1,6 @@
-import AxiosConfig from "@/config/axios";
-
-const axios = AxiosConfig();
+import { getStorefrontApiClient } from "@/config/storefrontApiClient";
 
 export const getCategories = async () => {
-  const res = await axios.get("categories/");
+  const res = await getStorefrontApiClient().get("categories");
   return res.data;
 };

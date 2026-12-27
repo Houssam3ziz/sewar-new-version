@@ -1,6 +1,4 @@
-import AxiosConfig from "@/config/axios";
-
-const axios = AxiosConfig();
+import { getStorefrontApiClient } from "@/config/storefrontApiClient";
 
 export interface GoldPriceItem {
   karat: 18 | 21 | 24;
@@ -15,6 +13,8 @@ export interface GoldPrices {
 }
 
 export const getGoldPrice = async (): Promise<GoldPrices> => {
-  const res = await axios.get<{ gold_prices: GoldPrices }>("/gold-prices");
+  const res = await getStorefrontApiClient().get<{ gold_prices: GoldPrices }>(
+    "gold-prices",
+  );
   return res.data.gold_prices;
 };

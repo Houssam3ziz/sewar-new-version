@@ -1,5 +1,3 @@
-import { isAxiosError } from "axios";
-import AxiosConfig from "@/config/axios";
 import {
   getStorefrontApiClient,
   StorefrontApiError,
@@ -12,16 +10,12 @@ import type {
   StorefrontKaratCard,
 } from "@/interfaces/services/storefront";
 
-const axios = AxiosConfig();
-
 async function fetchStorefront<T>(path: string): Promise<T | null> {
   try {
-    const response = await axios.get<T>(path, {
-      headers: { Accept: "application/json" },
-    });
+    const response = await getStorefrontApiClient().get<T>(path);
     return response.data;
   } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 404) {
+    if (error instanceof StorefrontApiError && error.status === 404) {
       console.warn(`Storefront endpoint "${path}" was not found.`);
       return null;
     }

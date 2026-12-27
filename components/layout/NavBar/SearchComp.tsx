@@ -10,6 +10,7 @@ import { TextField } from "@/components/TextField";
 import { getStorefrontSearchSuggestions } from "@/services/products";
 import type { StorefrontSearchSuggestion } from "@/interfaces/services/storefront";
 import { covertToArabicNumber } from "@/utils/formatters";
+import { useMobileNavPanel } from "./mobilePanel";
 
 export default function SearchComp() {
   const router = useRouter();
@@ -20,7 +21,11 @@ export default function SearchComp() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const isMobileSearchOpen = useMobileNavPanel(
+    (state) => state.activePanel === "search",
+  );
+  const togglePanel = useMobileNavPanel((state) => state.toggle);
+  const closePanel = useMobileNavPanel((state) => state.close);
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -94,7 +99,7 @@ export default function SearchComp() {
     params.set("page", "1");
     router.push(`/products?${params.toString()}`);
     setIsOpen(false);
-    setIsMobileSearchOpen(false);
+    closePanel();
     setActiveIndex(-1);
     inputRef.current?.blur();
   };
@@ -130,13 +135,13 @@ export default function SearchComp() {
   };
 
   return (
-    <div className="relative w-auto min-w-0 xl:w-full">
+    <div className="w-auto min-w-0 xl:relative xl:w-full">
       <button
         type="button"
         aria-label="البحث عن المنتجات"
         aria-expanded={isMobileSearchOpen}
         onClick={() => {
-          setIsMobileSearchOpen((open) => !open);
+          togglePanel("search");
           setIsOpen(false);
         }}
         className="flex size-10 items-center justify-center rounded-full bg-bg xl:hidden">
@@ -151,7 +156,7 @@ export default function SearchComp() {
       <div
         className={`${
           isMobileSearchOpen
-            ? "absolute inset-e-0 top-full z-50 mt-2 block w-max rounded-2xl bg-white p-3 shadow-xl"
+            ? "absolute inset-x-4 top-full z-50 mt-2 block rounded-2xl bg-white p-3 shadow-xl sm:inset-x-8 xl:inset-auto"
             : "hidden"
         } xl:relative xl:mt-0 xl:block xl:w-full xl:bg-transparent xl:p-0 xl:shadow-none`}>
         <form

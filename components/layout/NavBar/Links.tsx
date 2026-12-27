@@ -4,7 +4,8 @@ import { navlinks } from "@/constants/navLinks";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutGrid, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
+import { useMobileNavPanel } from "./mobilePanel";
 
 export default function Links() {
   const currentPath = usePathname();
@@ -24,13 +25,20 @@ export default function Links() {
           </Link>
         ))}
       </nav>
-      <MobileLinks key={currentPath} currentPath={currentPath} />
+      <MobileLinks currentPath={currentPath} />
     </>
   );
 }
 
 function MobileLinks({ currentPath }: { currentPath: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const isOpen = useMobileNavPanel((state) => state.activePanel === "menu");
+  const toggle = useMobileNavPanel((state) => state.toggle);
+  const close = useMobileNavPanel((state) => state.close);
+
+  // Any navigation (menu link, search, back button) closes the open panel.
+  useEffect(() => {
+    close();
+  }, [currentPath, close]);
 
   return (
     <div className="relative col-start-1 row-start-1 justify-self-start xl:order-2 xl:hidden">
@@ -39,7 +47,7 @@ function MobileLinks({ currentPath }: { currentPath: string }) {
         aria-label={isOpen ? "إغلاق القائمة" : "فتح القائمة"}
         aria-expanded={isOpen}
         aria-controls="mobile-storefront-navigation"
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => toggle("menu")}
         className="flex size-10 items-center justify-center rounded-full bg-bg">
         {isOpen ? (
           <X aria-hidden="true" size={19} />
@@ -61,7 +69,7 @@ function MobileLinks({ currentPath }: { currentPath: string }) {
               }`}
               href={link.link}
               key={link.link}
-              onClick={() => setIsOpen(false)}>
+              onClick={close}>
               {link.name}
             </Link>
           ))}

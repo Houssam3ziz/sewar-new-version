@@ -3,7 +3,11 @@ import {
   getStorefrontApiClient,
   StorefrontApiError,
 } from "@/config/storefrontApiClient";
-import type { StoreConfig, StoreResponse } from "@/interfaces/services/webApi";
+import type {
+  StoreBranch,
+  StoreConfig,
+  StoreResponse,
+} from "@/interfaces/services/webApi";
 
 function isStoreResponse(value: unknown): value is StoreResponse {
   if (typeof value !== "object" || value === null) return false;
@@ -16,7 +20,8 @@ function isStoreResponse(value: unknown): value is StoreResponse {
   );
 }
 
-async function fetchStore(): Promise<StoreConfig> {
+/** GET /store — `store` plus its sibling `stores[]` (branches with pickup notices). */
+async function fetchStore(): Promise<{ store: StoreConfig; stores: StoreBranch[] }> {
   try {
     const response =
       await getStorefrontApiClient().get<StoreResponse>("store");
@@ -29,7 +34,10 @@ async function fetchStore(): Promise<StoreConfig> {
       });
     }
 
-    return response.data.store;
+    return {
+      store: response.data.store,
+      stores: Array.isArray(response.data.stores) ? response.data.stores : [],
+    };
   } catch (error) {
     if (error instanceof StorefrontApiError) throw error;
 
@@ -43,7 +51,7 @@ async function fetchStore(): Promise<StoreConfig> {
 const getCachedStore = unstable_cache(
   fetchStore,
   [
-    "store-config",
+    "store-config-v2",
     process.env.NEXT_PUBLIC_BASE_URL ?? "",
     process.env.NEXT_PUBLIC_STORE_HANDLE ?? "",
   ],
@@ -51,7 +59,16 @@ const getCachedStore = unstable_cache(
 );
 
 export async function getStore(): Promise<StoreConfig> {
-  return getCachedStore();
+  return (await getCachedStore()).store;
+}
+
+export async function getStoreBranchesOrNull(): Promise<StoreBranch[] | null> {
+  try {
+    return (await getCachedStore()).stores;
+  } catch (error) {
+    console.error("Failed to load store branches:", error);
+    return null;
+  }
 }
 
 export async function getStoreOrNull(): Promise<StoreConfig | null> {

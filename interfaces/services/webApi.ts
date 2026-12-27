@@ -89,7 +89,8 @@ export interface StoreConfig {
     title: string;
     links: {
       label: string;
-      type: "page" | "category" | "route" | "url";
+      /** `url` may be absolute or a relative "/…" path. */
+      type: "page" | "category" | "product" | "route" | "url";
       target: string;
     }[];
   }[];
@@ -111,6 +112,50 @@ export interface StoreConfig {
     og_image: string | null;
   };
   policies: { slug: string; title: string }[];
+  /** Enabled badges only, in display order (FRONTEND-CHANGES-2026-12-24). The returns label already holds the window. */
+  trust_badges?: TrustBadge[];
+  /** Return policy (FRONTEND-CHANGES-2026-12-24). `enabled` is false when `window_days` is 0. */
+  returns?: StoreReturns;
+}
+
+export interface TrustBadge {
+  key: "hallmark" | "returns" | "insured_shipping" | "tax_invoice" | "cod";
+  label: string;
+  icon: "hallmark" | "returns" | "shipping" | "certificate" | "secure";
+}
+
+export interface StoreReturns {
+  enabled: boolean;
+  window_days: number;
+  refunds_making: boolean;
+  shipping_paid_by: "customer" | "store";
+  excludes_engraved: boolean;
+  excludes_bullion: boolean;
+  note: string | null;
+}
+
+/** A branch paused now or scheduled to pause. A branch paused now is left out of GET /shipping/methods. */
+export interface PickupNotice {
+  /** Matches the pickup shipping method `code`. */
+  code: string;
+  name: string;
+  message: string;
+  from: ISODate | null;
+  until: ISODate | null;
+}
+
+/** `stores[]`, a sibling of `store` in GET /store. */
+export interface StoreBranch {
+  id: number;
+  name: string;
+  city: string | null;
+  pickup_points: {
+    code: string;
+    name: string;
+    address: string | null;
+    hours: string | null;
+  }[];
+  pickup_notices: PickupNotice[];
 }
 
 export interface GoldPrices {
@@ -141,6 +186,12 @@ export interface HomeSection {
   id: number;
   title: string | null;
   config: Record<string, unknown>;
+}
+
+/** GET /home section «منتجات مختارة»: up to 12 cards in the team's order. */
+export interface FeaturedProductsSection extends HomeSection {
+  type: "featured_products";
+  config: { products: ProductCard[]; subtitle?: string };
 }
 
 export interface Offer {
@@ -268,7 +319,10 @@ export interface Totals {
   gold_subtotal: Money;
   making_subtotal: Money;
   stones_subtotal: Money;
+  /** offer_discount + coupon_discount = discount_total. */
   discount_total: Money;
+  offer_discount?: Money;
+  coupon_discount?: Money;
   shipping_fee: Money | null;
   total: Money;
 }
@@ -293,6 +347,8 @@ export interface Cart {
     code: string;
     making_discount_pct: number;
     description: string;
+    /** EGP taken off by the coupon. */
+    discount_amount?: Money;
   } | null;
   totals: Totals;
   issues: {
@@ -314,6 +370,7 @@ export interface CartResponse extends Envelope {
 
 export interface StoreResponse extends Envelope {
   store: StoreConfig;
+  stores?: StoreBranch[];
 }
 
 export interface ApiErrorResponse {

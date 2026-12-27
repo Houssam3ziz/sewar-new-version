@@ -42,13 +42,26 @@ Checkout ──POST /orders──► 201 {status: pending_payment, payment.actio
 
 | Field | Meaning |
 |---|---|
-| `available` | `false` when the store has Flash switched off or the platform is not configured. Then `unavailable_reason` (Arabic text) is present. Render the method disabled, or hide it. |
-| `provider` | Always `"flash"` for now. Use it to pick the logo. |
+| `available` | `false` when the store has Flash switched off or has not connected its own Flash account yet (each store enters its own Flash keys on the dashboard, D37 2026-12-23). Then `unavailable_reason` (Arabic text, e.g. «الدفع بفلاش مش متاح في المتجر ده دلوقتي») is present. Render the method disabled, or hide it. Nothing else changes for the storefront. |
+| `provider` | `"flash"`, or `"paymob"` / `"fawry"` / `"kashier"` when the store selected a gateway that is not integrated yet (see below). Use it to pick the logo. |
 | `brands` | Logos to show under the option, in this order. |
 | `min_amount` | EGP. Flash refuses payments below 5 EGP, so hide or disable the option when the amount due (`quote.amount_due`, i.e. after store credit) is below it. |
 | `payment_window_minutes` | How long the shopper has to pay after placing the order (the order expires after that). Shown as «عندك ٣٠ دقيقة تدفع». |
 
 Valid with both `door` and `pickup` shipping.
+
+A store has ONE active gateway (D37). When it selected a Paymob / Fawry / Kashier account that is not integrated for checkout yet, the entry is that gateway, always `available: false`:
+
+```json
+{ "code": "gateway", "name": "الدفع أونلاين — باي موب", "available": false,
+  "unavailable_reason": "الدفع بـباي موب هيتاح قريب",
+  "provider": "paymob",
+  "allowed_shipping_types": ["door", "pickup"],
+  "brands": ["visa", "mastercard", "meeza", "wallets"],
+  "payment_window_minutes": 30 }
+```
+
+No `min_amount` and no `description` then. Show it disabled with `unavailable_reason` («قريباً»), or hide it; placing it is refused with `payment_method_unavailable`, `reason: gateway_disabled`.
 
 ---
 
@@ -141,8 +154,8 @@ While the order page shows "waiting for payment":
 |---|---|---|---|
 | `pending_payment` | `unpaid` | object | «مستني الدفع»: the Flash button, the QR on desktop, the countdown to `expires_at`, polling |
 | `pending_payment` | `unpaid` | `null`, `can_pay: true` | «ادفع دلوقتي» → `POST /orders/{number}/pay` |
-| `pending_payment` | `failed` | object or `null`, `can_pay: true` | «الدفع منجحش»: «جرّب تاني» → `POST /orders/{number}/pay` |
-| `confirmed` (and later) | `paid` | `null` | Normal order tracking. `card_last4` may be filled when Flash sends it |
+| `pending_payment` | `failed` | object or `null`, `can_pay: true` | «الدفع منجحش»: «جرّب تاني» → `POST /orders/{number}/pay`, «أو اختار الدفع عند الاستلام» → `POST /orders/{number}/payment-method` (§5b) |
+| `confirmed` (and later) | `paid` | `null` | Normal order tracking. «بطاقة تنتهي بـ {card_last4}» only when `payment.card_last4` is not `null` (Flash sent a card number; wallets never have one), else `payment.method_label` |
 | `expired` | `unpaid` | `null` | «انتهت مهلة الدفع»: pieces released, nothing charged |
 | `cancelled` | `unpaid` | `null` | «اتلغى الطلب» |
 | `cancelled` | `refund_pending` / `refunded` | `null` | «جاري استرداد المبلغ» / «اترد المبلغ»: the money goes back to the same Flash wallet or card |
@@ -168,6 +181,29 @@ Opens a **new** Flash payment for the order and cancels the previous unpaid one.
 
 Each «جرّب تاني» press gets a **new** Idempotency-Key. Network retries of the same press reuse it.
 
+### 5b. Switching to another method: `POST /orders/{number}/payment-method` (new, D38)
+
+The ف٤ب «البطاقة اترفضت» screen's «أو اختار الدفع عند الاستلام» (CHECKOUT-3-STEPS-GAPS.md G13): the order already exists, so the shopper switches it instead of placing a new one. Offer it while `can_pay` is `true` (failed, or still unpaid after closing the Flash tab).
+
+Owner (bearer) or key (`X-Order-Access`). **`Idempotency-Key` required.** Body:
+
+```json
+{ "method": "cod", "transfer_channel": null, "expected_total": 33755 }
+```
+
+- `method`: `cod` (door orders), `pickup` (pickup orders), or `transfer` with `transfer_channel` (`instaPay` | `vodafoneCash` | `bank`, from `GET /payment-methods`).
+- `expected_total`: needed only when the store has a COD fee («مصاريف التحصيل») or a card discount («خصم الدفع بالبطاقة»), since dropping the discount / adding the fee changes the total. The cart is already converted, so there is no quote to take it from: send the switch without it, and on `409 price_changed` show `error.quote.total` («الإجمالي هيبقى X ج.م») and confirm with `expected_total = error.quote.total` and a **new** key.
+- The server asks Flash first. If the payment actually went through, it is applied and the switch is refused (`409 order_state_conflict`, the order is now `paid`: show «تم الدفع ✓»). Otherwise the open Flash payment is cancelled, so the old Flash tab can no longer take money. If Flash cannot confirm that right now → `502 gateway_unavailable`: retry with the **same** key after a few seconds.
+- **200** `{ "order": Order }`: `payment.method` is the new one, `can_pay: false`, `action: null`. COD / pickup → `awaiting_confirmation` («هنكلمك نأكد الطلب»); transfer → `pending_payment` with `transfer_account` and a new `due_at`. The pieces stay held; the hold time restarts by the new method.
+
+| HTTP | `error.code` | When | UI |
+|---|---|---|---|
+| 409 | `order_state_conflict` | Paid meanwhile, expired, cancelled, or not a gateway order | Refresh the order and show its real state |
+| 409 | `price_changed` | The COD fee / card discount moves the total (`quote`, `reasons: ["payment_changed"]`) | Show the new total, confirm with `expected_total` + new key |
+| 422 | `payment_method_unavailable` | Method off, wrong for the shipping type (COD on pickup, pickup on door), or COD limits (`reason` `cod_max_order_total` / `cod_governorate`) | Hide that option; keep «جرّب تاني» |
+| 422 | `transfer_channel_required` | `transfer` without an enabled channel | Ask for the channel |
+| 502 | `gateway_unavailable` | Flash could not confirm the open payment is closed (`retryable: true`) | Retry with the same key |
+
 ---
 
 ## 6. Cancel and refunds
@@ -185,10 +221,10 @@ type PaymentMethodCode = 'cod' | 'transfer' | 'pickup' | 'gateway';
 
 interface GatewayPaymentMethod {
   code: 'gateway'; name: string; available: boolean; unavailable_reason?: string;
-  provider: 'flash';
+  provider: 'flash' | 'paymob' | 'fawry' | 'kashier'; // non-flash: always available: false («قريباً»)
   allowed_shipping_types: ShippingType[];
-  brands: Array<'flash' | 'meeza' | 'visa' | 'mastercard'>;
-  min_amount: number;               // EGP
+  brands: Array<'flash' | 'meeza' | 'visa' | 'mastercard' | 'wallets'>;
+  min_amount?: number;              // EGP; Flash only
   payment_window_minutes: number;
   description?: string;
 }
@@ -204,7 +240,7 @@ interface OrderPayment {            // existing fields kept; new ones marked
   provider: 'flash' | null;         // new: 'flash' for gateway orders
   transfer_channel: string | null; transfer_account: object | null; proof_uploaded: boolean;
   due_at: ISODateTime | null;       // now also set for gateway orders
-  card_last4: string | null;
+  card_last4: string | null;       // D38 (B6): filled only when Flash's notification carries a card number
   can_pay: boolean;                 // new: show «ادفع دلوقتي / جرّب تاني» → POST /orders/{number}/pay
   action: PaymentAction | null;     // new content: filled for an unpaid gateway order with an open Flash payment
 }
@@ -212,7 +248,9 @@ interface OrderPayment {            // existing fields kept; new ones marked
 
 New error codes for the catalog: `gateway_unavailable` (502, retryable), `part_cancel_not_allowed` (422), plus the `payment_method_unavailable` reasons `gateway_disabled`, `gateway_min_amount`, `nothing_due`.
 
-New endpoint for the index: `POST /orders/{number}/pay`, owner/key, `Idempotency-Key` required.
+New endpoints for the index: `POST /orders/{number}/pay` and `POST /orders/{number}/payment-method` (§5b, D38), owner/key, `Idempotency-Key` required.
+
+D38 additions on `GET /payment-methods`: the gateway entry has `discount: {amount, label} | null` («خصم الدفع بالبطاقة», off the making) and every entry `fee` (COD «مصاريف التحصيل»); quote with `payment.method: "gateway"` to get `payment_discount` inside `total`.
 
 ---
 

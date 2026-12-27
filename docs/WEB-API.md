@@ -4,8 +4,9 @@
 
 - Interactive reference (same endpoints, request/response schemas, try-it): `/docs/api/web` («Web Storefront API» tab; staff login required). Raw OpenAPI: `/docs/api/web.json`. This file: `/docs/api/web.md`.
 - If anything here disagrees with the running API, the running API wins; tell the backend team.
+- **Paying online with Flash** (wallet or Meeza / Visa / Mastercard, `payment.method = "gateway"`): the full storefront guide — states, polling, copy, test cards — is [FLASH-STOREFRONT.md](FLASH-STOREFRONT.md). This file carries the same fields and endpoints (§10.4, §10.5, §11.4a).
 
-Contents: [1 Mental model](#1-mental-model) · [2 Base URL](#2-base-url-versioning-handle) · [3 Headers](#3-headers) · [4 Responses](#4-responses-envelope-numbers-dates-pagination) · [5 Errors](#5-errors) · [6 Rate limits](#6-rate-limits) · [7 CORS](#7-cors-and-hosting) · [8 Credentials](#8-credentials-the-client-keeps) · [9 Data models](#9-data-models-typescript) · [10 Endpoints](#10-endpoints) · [11 Flows](#11-end-to-end-flows) · [12 UI rules](#12-ui-rules) · [13 Statuses](#13-status-values) · [14 Gotchas](#14-gotchas) · [15 Deferred](#15-not-in-v1-hide-in-the-ui) · [16 Endpoint index](#16-endpoint-index-51)
+Contents: [1 Mental model](#1-mental-model) · [2 Base URL](#2-base-url-versioning-handle) · [3 Headers](#3-headers) · [4 Responses](#4-responses-envelope-numbers-dates-pagination) · [5 Errors](#5-errors) · [6 Rate limits](#6-rate-limits) · [7 CORS](#7-cors-and-hosting) · [8 Credentials](#8-credentials-the-client-keeps) · [9 Data models](#9-data-models-typescript) · [10 Endpoints](#10-endpoints) · [11 Flows](#11-end-to-end-flows) · [12 UI rules](#12-ui-rules) · [13 Statuses](#13-status-values) · [14 Gotchas](#14-gotchas) · [15 Deferred](#15-not-in-v1-hide-in-the-ui) · [16 Endpoint index](#16-endpoint-index-58) · Flash payments: [FLASH-STOREFRONT.md](FLASH-STOREFRONT.md)
 
 ---
 
@@ -19,7 +20,8 @@ Read this before writing code; most mistakes come from treating this like a gene
 4. **Adding to cart reserves nothing.** Another shopper can buy the same piece. The piece is **held only when the order is placed** (`POST /orders`); if it was sold or held meanwhile, placement answers `409 item_unavailable` / `item_held`.
 5. **Orders are confirmed by staff.** COD / pay-at-pickup orders start `awaiting_confirmation` (staff call to confirm); transfer orders start `pending_payment` (customer transfers and uploads proof). Holds expire if nobody confirms (24 h for customers, 6 h for guests, 48 h for unpaid transfers) → order `expired`, piece back on sale.
 6. **The ERP sale is booked on delivery + payment.** The order turns `completed` once delivered and the money is confirmed; the order's prices are final from placement (they never follow later gold moves).
-7. **One store per handle.** Every path is under `/{handle}`; customer tokens are valid only on their own store.
+7. **One storefront per handle — possibly several stores.** Every path is under `/{handle}`, which names a **storefront**: an organization's (every branch that joined it) or a standalone store's. Customer accounts and tokens belong to the storefront (valid on every store of it, `401` elsewhere). Products carry their `store{id, name}`.
+9. **A multi-store cart becomes one order with parts.** Checkout picks a shipping method **per store** (`shipping.parts[]`); placement creates one order (the number the customer sees, `WEB-1042`) split into one **part** per store (`WEB-1042-1`, `WEB-1042-2`), each confirmed, shipped and invoiced by its own store. Order status/payment are aggregated (`partial: true` while parts differ); one-store orders look exactly as before (§10.5).
 8. **Arabic only, Egyptian pounds only.** All user-facing strings (names, labels, error messages) are Arabic; money is EGP.
 
 ## 2. Base URL, versioning, handle
@@ -28,8 +30,8 @@ Read this before writing code; most mistakes come from treating this like a gene
 https://<api-host>/api/v1/ecommerce/{handle}/...
 ```
 
-- `{handle}`: the store's storefront handle — lowercase `a-z`, `0-9`, `-`; 3–60 chars. Configure it per deployment (e.g. `VITE_STORE_HANDLE=sewar`). Unknown handle, storefront switched off, or store suspended → `404 store_not_found` on every path (same answer for all three).
-- All paths in this file are relative to `/api/v1/ecommerce/{handle}` unless they start with `/api`. The only path outside the handle is the payment webhook `/api/v1/ecommerce/webhooks/{provider}/{handle}` (not for the frontend).
+- `{handle}`: the storefront handle — lowercase `a-z`, `0-9`, `-`; 3–60 chars. Configure it per deployment (e.g. `VITE_STORE_HANDLE=sewar`). Unknown handle, storefront not granted / revoked by the platform, switched off, organization or store suspended, or no store taking part → `404 store_not_found` on every path (same answer for all).
+- All paths in this file are relative to `/api/v1/ecommerce/{handle}` unless they start with `/api`. The only paths outside the handle are the payment webhooks `/api/v1/ecommerce/webhooks/flash` and `/api/v1/ecommerce/webhooks/{provider}/{handle}` (server-to-server, not for the frontend).
 - Versioning is in the path (`v1`). Additive changes (new fields, new endpoints, new enum values) do not bump it: **ignore unknown fields, and treat unknown enum values gracefully** (unknown home section type → skip; unknown order status → show `status_label`).
 - Custom domains are not routed in v1.
 
@@ -43,7 +45,7 @@ https://<api-host>/api/v1/ecommerce/{handle}/...
 | `Authorization: Bearer <token>` | the shopper is signed in | Token from `auth.token` (login/register). Required on `/me*`, `/auth/logout`, `/cart/merge`, `POST /reviews`; optional elsewhere (cart, checkout, orders, products for `is_wishlisted`). An invalid/expired token on an optional route is **not ignored**: it answers `401 unauthenticated` — drop it and retry as a guest or re-login. |
 | `X-Cart-Token: <40 chars>` | guest with a cart | Issued once by the first cart write (`cart.token` in the body **and** the `X-Cart-Token` response header). Send on every cart, shipping-methods, quote and `POST /orders` call while a guest. On `/auth/login` and `/auth/register` it merges the guest cart into the account. On `/cart/merge` it is required. When a valid bearer is sent, cart reads use the customer's cart. |
 | `X-Order-Access: <32 chars>` | guest reading or acting on its order | `order.access_key` from the `POST /orders` response (returned once). Used by `GET /orders/{number}`, `/payment-proof`, `/cancel`, `/return-request`, and optionally `/orders/track` (to reveal the pickup code). Owners send the bearer instead. |
-| `Idempotency-Key: <uuid>` | `POST /orders` (**required**); optional on `/payment-proof`, `/cancel`, `/return-request`, `POST /reviews` | 1–100 chars, UUID v4 recommended. Generate one per user action («تأكيد الطلب» press); reuse it on network retries and on `503 retry_same_request`; generate a **new** one after a `409 price_changed` / `price_lock_expired` (the body changes). Scope: the customer, else the cart token (a guest without `X-Cart-Token` gets no idempotency). |
+| `Idempotency-Key: <uuid>` | `POST /orders`, `POST /orders/{number}/pay` and `POST /orders/{number}/payment-method` (**required**); optional on `/payment-proof`, `/cancel`, `/return-request`, `POST /reviews` | 1–100 printable ASCII chars (else `422 idempotency_key_invalid`), UUID v4 recommended. Generate one per user action («تأكيد الطلب» press); reuse it on network retries and on `503 retry_same_request`; generate a **new** one after a `409 price_changed` / `price_lock_expired` (the body changes). Scope: the customer, else the cart token (a guest without `X-Cart-Token` gets no idempotency). |
 
 Response headers worth reading: `X-Cart-Token` (new guest cart), `Idempotent-Replayed: true` (a replayed answer), `Retry-After` / `X-RateLimit-Limit` / `X-RateLimit-Remaining` (429), `Retry-After: 600` (503 maintenance), `Content-Language: ar`. All are CORS-exposed (§7).
 
@@ -110,23 +112,23 @@ Other shapes you may meet: framework `404 {"message": "..."}` for a path that do
 
 | HTTP | `error.code` | When | Extra keys | What the UI should do |
 |---|---|---|---|---|
-| 401 | `unauthenticated` | Customer route without a valid token; token expired/revoked/other store; account disabled; a bad token on an optional route; a guest placing an order while `features.guest_checkout` is false | — | Drop the token, show login (keep the cart token). For guest checkout off: ask to sign in. |
+| 401 | `unauthenticated` | Customer route without a valid token; token expired/revoked/of another storefront; account disabled; a bad token on an optional route; a guest placing an order while `features.guest_checkout` is false | — | Drop the token, show login (keep the cart token). For guest checkout off: ask to sign in. |
 | 403 | `feature_disabled` | Any `/me/wishlist*` call while `features.wishlist` is off; `POST /reviews` while `features.reviews` is off | — | Hide the feature (read `store.features`). |
-| 404 | `store_not_found` | Unknown handle, storefront off, store suspended | — | Full-page "store unavailable". |
+| 404 | `store_not_found` | Unknown handle, storefront off / not granted / revoked, suspended | — | Full-page "store unavailable". |
 | 404 | `product_not_found` | Unknown slug, hidden/draft product, sold piece set to hide; `product=` filter on reviews with an unknown slug | — | 404 page; remove from local wishlist. |
 | 404 | `page_not_found` | Unknown or hidden page slug | — | 404 page / hide the link. |
 | 404 | `cart_not_found` | `X-Cart-Token` unknown, already converted to an order, abandoned or merged | — | Delete the stored cart token, call `GET /cart` again (empty cart). |
 | 404 | `cart_item_not_found` | Line id not in this cart | — | Re-fetch the cart. |
 | 404 | `address_not_found` | Address id not the customer's (also on `POST /orders` with `shipping.address_id`) | — | Re-fetch addresses. |
 | 404 | `order_not_found` | Unknown number; another customer's order; a guest order without its valid `X-Order-Access`; tracking number/digits mismatch (same answer for all, never 403) | — | "Order not found"; for tracking: "check the number and last 4 digits". |
-| 404 | `provider_not_found` | Webhook for a gateway that is not configured (always in v1) | — | Not a frontend call. |
+| 404 | `provider_not_found` | Per-store webhook for a gateway that is not configured | — | Not a frontend call. |
 | 409 | `item_unavailable` | `POST /cart/items` for a sold / unpublished / switched-off product; `POST /orders` when a piece was sold meanwhile | `items[]` `{product_slug, reason}` (on placement) | Show which piece, offer to remove it from the cart. |
 | 409 | `item_held` | The piece is held by another shopper's order (add to cart, or the placement race) | `items[]` `{product_slug}` | "Reserved right now" — suggest similar products. |
 | 409 | `price_lock_expired` | `POST /orders` after `cart.lock.expires_at`. The cart was re-locked at current prices; nothing was created | `cart` (full Cart) | Replace the cart with `error.cart`, show the new totals, re-quote, ask to confirm again with a **new** Idempotency-Key. |
-| 409 | `price_changed` | `POST /orders` with `expected_total` ≠ the server total (coupon dropped, shipping fee changed, product edited…) | `cart`, `quote`, `reasons[]` ∈ `coupon_removed`, `shipping_changed`, `product_changed` | Show `error.quote.total`, explain by `reasons`, confirm again with `expected_total = error.quote.total` (re-check credit) and a **new** key. |
+| 409 | `price_changed` | `POST /orders` with `expected_total` ≠ the server total (coupon dropped, shipping fee changed, product edited, the payment method's fee / discount not in the quote…); `POST /orders/{number}/payment-method` when the new method's fee / discount moves the total | `cart` (not on payment-method), `quote`, `reasons[]` ∈ `coupon_removed`, `shipping_changed`, `product_changed`, `payment_changed` | Show `error.quote.total`, explain by `reasons`, confirm again with `expected_total = error.quote.total` (re-check credit) and a **new** key. |
 | 409 | `credit_changed` | `POST /orders` with `expected_credit` ≠ the credit the order would take now | `credit{available, applied}` | Re-quote with `use_credit`, show the new amount due, confirm again. |
-| 409 | `cart_already_ordered` | The cart was already turned into an order (double submit with a new key) | `order_number` | Go to that order; drop the cart token. |
-| 409 | `order_state_conflict` | Cancel when not allowed; proof on an order that is not awaiting a transfer; delete account with an open order | `status`, `payment_status` (cancel/proof) | Refresh the order; hide the action. |
+| 409 | `cart_already_ordered` | The cart was already turned into an order (double submit with a new key — guest or signed-in, the latter within 15 minutes of placing) | `order_number` | Go to that order; drop the cart token. |
+| 409 | `order_state_conflict` | Cancel when not allowed; proof on an order that is not awaiting a transfer; `POST /orders/{number}/pay` or `/payment-method` on an order that is paid (Flash re-checked first), expired, cancelled or not a gateway order; delete account with an open order | `status`, `payment_status` (cancel/proof/pay) | Refresh the order and show its real state; hide the action. |
 | 409 | `review_exists` | The customer already reviewed this product | — | Show "already reviewed". |
 | 409 | `return_exists` | The order already has a live (not rejected) return | — | Refresh the order (`return` block). |
 | 409 | `idempotency_key_reused` | Same `Idempotency-Key` with a different body or path | — | Bug: generate a new key per action. |
@@ -137,21 +139,26 @@ Other shapes you may meet: framework `404 {"message": "..."}` for a path that do
 | 422 | `idempotency_key_invalid` | Key longer than 100 chars | — | Bug. |
 | 422 | `invalid_credentials` | Login phone/password wrong (one code for both) | — | Show `message`. |
 | 422 | `account_disabled` | Login to a disabled account | — | Show `message` + WhatsApp contact. |
-| 422 | `phone_already_registered` | Register with a phone that already has an account in this store | — | Offer login. |
+| 409 | `part_not_cancellable` | Cancel on a multi-part order: no part / not every named part can still be cancelled (also when they are all already cancelled) | `parts[] {number, store_id, status}` | Reload the order; show which parts are already on their way. |
+| 422 | `part_invalid`, `part_required` | `parts[]` / `part` names a number not in the order; a return request on a multi-part order without `part` | `field` | Ask which store's part. |
+| 422 | `phone_already_registered` | Register with a phone that already has an account in this storefront (any of its stores) | — | Offer login. |
 | 422 | `current_password_incorrect` | Change password / delete account with a wrong current password | — | Field error on current password. |
 | 422 | `terms_not_accepted` | Register or place order without `terms_accepted: true` | — | Highlight the checkbox. |
 | 422 | `coupon_invalid` | Unknown, inactive, not started, expired, used up, coupons switched off, or a segment coupon the customer is not in (one answer for all) | — | "Invalid code". |
 | 422 | `coupon_min_subtotal` | Cart below the coupon minimum | `min_subtotal` | "Needs a total of at least X". |
+| 422 | `coupon_min_weight` | Cart's gross grams below the coupon minimum | `min_weight_grams` | "Needs at least X g". |
 | 422 | `coupon_usage_limit` | The customer (or guest phone) used it the maximum times | — | Show `message`. |
 | 422 | `coupon_not_applicable` | The cart has no making charges to discount | — | Show `message`. |
 | 422 | `cart_empty` | Quote / lock / place order / coupon on an empty cart (or no cart) | — | Send to the cart page. |
 | 422 | `cart_has_issues` | `POST /orders` while a line is not purchasable | `issues[]` (as `cart.issues`) | Show the issues; ask to remove those lines. |
-| 422 | `qty_not_allowed` | `qty` > 1 on a piece, or > `max_qty` on made-to-order | `max_qty` | Clamp the stepper. |
+| 422 | `qty_not_allowed` | `qty` > 1 on a piece, or > `max_qty` on made-to-order (all its size lines together) | `max_qty` | Clamp the stepper. |
 | 422 | `option_required` | Made-to-order product with `size_options` added without `options.size` | `allowed[]` | Ask for a size. |
 | 422 | `option_invalid` | `options.size` not in the product's `size_options` | `allowed[]` | Ask for a valid size. |
 | 422 | `market_price_unavailable` | No gold price has ever been seen; nothing can be priced | — | "Prices unavailable, try later". |
 | 422 | `shipping_not_available` | Method inactive / unknown, door without `governorate_code`, or the governorate is not served | — | Ask for another method/governorate. |
-| 422 | `payment_method_unavailable` | Method disabled, `gateway` (v1), or not allowed with the shipping type (§10.4 combinations) | — | Re-render payment options. |
+| 422 | `payment_method_unavailable` | Method disabled, or not allowed with the shipping type (§10.4 combinations). For COD and Flash, `error.reason` says why: `cod_max_order_total`, `cod_governorate`, `gateway_disabled` (store switched Flash off meanwhile), `gateway_min_amount` (amount due < 5 EGP), `nothing_due` (store credit covers everything) | `reason` | Re-render payment options. `gateway_disabled`: refresh `/payment-methods` and ask to choose again; `gateway_min_amount`: «أقل مبلغ للدفع بفلاش ٥ جنيه», offer another method; `nothing_due`: place it with another method. |
+| 422 | `part_cancel_not_allowed` | Cancel with `parts[]` on an **unpaid** multi-store Flash order (it is cancelled whole until paid) | — | Hide per-part cancel buttons until the order is paid. |
+| 502 | `gateway_unavailable` | `POST /orders/{number}/pay`: Flash cannot be reached right now; `POST /orders/{number}/payment-method`: Flash could not confirm the open payment is closed | `retryable: true` | «فلاش مش متاح دلوقتي، جرّب كمان شوية»; retry with the **same** Idempotency-Key after a few seconds. |
 | 422 | `transfer_channel_required` | `payment.method = transfer` without an enabled `transfer_channel` | — | Ask for a channel. |
 | 422 | `credit_unavailable` | `use_credit: true` from a guest, an account not linked to the store, or with no credit | `field: "use_credit"` | Hide the credit toggle. |
 | 422 | `customer_unavailable` | Placing an order for a disabled/deleted account | — | Sign out. |
@@ -160,29 +167,29 @@ Other shapes you may meet: framework `404 {"message": "..."}` for a path that do
 | 422 | `return_not_allowed` | Returns switched off in the store, or the order is not `delivered`/`completed` | `status` (when status is the reason) | Hide the return button (`can_request_return`). |
 | 422 | `return_window_closed` | After the return window (default 14 days from delivery) | `window_days` | "Return window closed". |
 | 422 | `return_reason_invalid` | `reason_code` not in the list | `field` | Bug. |
-| 422 | `too_many_open_orders` | This phone/customer already has 2, or this IP 3, orders not yet confirmed by staff | — | "You already have orders being confirmed; contact us on WhatsApp". |
+| 422 | `too_many_open_orders` | This signed-in customer (by account) / this guest phone (guest orders only) already has 2, or this IP 3, orders not yet confirmed by staff | — | "You already have orders being confirmed; contact us on WhatsApp". |
 | 429 | `rate_limited` | A limiter was hit (§6) | `retry_after` (seconds) + header `Retry-After` | Disable the action for `retry_after` seconds; for the visit beacon just drop it. |
 | 503 | `store_maintenance` | The store is in maintenance mode (every storefront route) | header `Retry-After: 600`; `message` = the store's maintenance text | Full-page maintenance screen with `message`; retry later. |
 | 503 | `retry_same_request` | A database deadlock survived every retry; nothing was saved | `retryable: true` | Resend the **same** request (same Idempotency-Key) after `Retry-After`. |
 
 ## 6. Rate limits
 
-Every limit answers `429 rate_limited` with `error.retry_after` and the `Retry-After` header.
+Every limit answers `429 rate_limited` with `error.retry_after` and the `Retry-After` header. Every key starts with the storefront id: all stores of an organization's storefront share one budget, so «per store» below means per storefront.
 
 | Limiter | Applies to | Limit |
 |---|---|---|
-| `ecommerce` | every storefront route | 300/min per store + IP |
-| `ecommerce-auth` | `POST /auth/login`, `/auth/register` | 5/min per store + phone + IP, and 20/min per store + IP |
-| `ecommerce-checkout` | `POST /orders`, `/checkout/quote`, `/cart/coupon`, `/orders/{number}/return-request` | 10/min per cart (bearer token, else `X-Cart-Token`, else IP) |
-| `ecommerce-order` | `POST /orders` | 5 **placed** orders/hour per store + IP (refusals and replays don't count) |
+| `ecommerce` | every storefront route | 300/min per storefront + IP («per store» below = per storefront) |
+| `ecommerce-auth` | `POST /auth/login`, `/auth/register` | 5/min per store + phone + IP, and 20/min per store + IP (login/register) |
+| `ecommerce-checkout` | `POST /orders`, `/checkout/quote`, `/cart/coupon`, `/orders/{number}/return-request`, `/orders/{number}/pay`, `/orders/{number}/payment-method` | 10/min per store + cart (bearer token, else `X-Cart-Token`, else IP) |
+| `ecommerce-order` | `POST /orders` | 5 **placed** orders/hour per store + IP, whatever cart token is sent (a slot is taken before placing and given back if placement fails, so refusals and replays don't count and parallel requests cannot overshoot it) |
 | `ecommerce-coupon` | `POST /cart/coupon` | 20 per 10 min per store + IP |
-| `ecommerce-track` | `POST /orders/track` | 10/min per store + IP; plus 5 failed tries/hour per order number |
-| `ecommerce-reviews` | `POST /reviews` | 5/hour per customer |
+| `ecommerce-track` | `POST /orders/track` | 10/min per store + IP; plus 5 failed tries/hour per store + IP (whatever number; not per order number); the miss limit never blocks or counts a request with the owner's bearer or the order's `X-Order-Access` |
+| `ecommerce-reviews` | `POST /reviews` | 5/hour per store + customer |
 | `ecommerce-upload` | `POST /orders/{number}/payment-proof` | 10/hour per order + IP (only requests that passed the access check) |
-| `ecommerce-account` | `PUT /me/password`, `DELETE /me` | 10/hour per customer |
+| `ecommerce-account` | `PUT /me/password`, `DELETE /me` | 10/hour per store + customer |
 | `ecommerce-visit` | `POST /visits` | 60/min per store + IP |
 
-Not a rate limit but similar: **open-order caps** — at most 2 unconfirmed open orders per phone (and per signed-in customer) and 3 per IP → `422 too_many_open_orders`.
+Not a rate limit but similar: **open-order caps** — at most 2 unconfirmed open orders per signed-in customer (by account; guest orders with the same phone don't count) or per guest phone (guest orders), and 3 per IP → `422 too_many_open_orders`. One client's placements run one after the other; one stuck behind another for over 10 s gets `503 retry_same_request` (resend the same request).
 
 ## 7. CORS and hosting
 
@@ -190,7 +197,7 @@ Not a rate limit but similar: **open-order caps** — at most 2 unconfirmed open
 - **No cookies / credentials**: `supports_credentials` is false. Authenticate with the `Authorization` header only; never `credentials: 'include'`.
 - Exposed response headers: `X-Cart-Token`, `Idempotent-Replayed`, `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `Content-Language`.
 - The receipt is an HTML page on the API host (`receipt_url`); open it in a new tab.
-- The webhook route is server-to-server; never call it from the browser.
+- The webhook routes are server-to-server; never call them from the browser.
 
 ## 8. Credentials the client keeps
 
@@ -232,7 +239,8 @@ interface StoreConfig {
   contacts: { phone: string | null; email: string | null; website: string | null; whatsapp: string | null };
   social: { facebook: string | null; instagram: string | null; tiktok: string | null; youtube: string | null; x: string | null };
   showrooms: { name: string; address: string; hours: string | null; phone: string | null; geo: { lat: number; lng: number } | null }[];
-  footer_columns: { title: string; links: { label: string; type: 'page'|'category'|'route'|'url'; target: string }[] }[];
+  trust_badges: { key: 'hallmark'|'returns'|'insured_shipping'|'tax_invoice'|'cod'; label: string; icon: string }[];  // enabled only
+  footer_columns: { title: string; links: { label: string; type: 'page'|'category'|'product'|'route'|'url'; target: string }[] }[];
   payment_labels: string[];          // derived from enabled payment methods
   price_lock_minutes: number;        // 15
   default_sort: ProductSort; per_page: number;
@@ -272,6 +280,8 @@ interface ProductCard {
   rating: { average: number; count: number };
   is_wishlisted: boolean;              // false for guests
   offer: Offer | null;
+  store: { id: number; name: string }; // the store holding the piece (org storefronts span several)
+  pickup_available: boolean;           // that store has a pickup method
 }
 
 interface PriceBreakdown {
@@ -320,6 +330,7 @@ interface CartLine {
 interface Totals {
   item_count: number; gross_grams: Grams; net_grams: Grams;
   gold_subtotal: Money; making_subtotal: Money; stones_subtotal: Money; discount_total: Money;
+  offer_discount: Money; coupon_discount: Money; // discount_total split: product % / automatic offer + the cart coupon (B2)
   shipping_fee: Money | null;          // always null in the cart
   total: Money;                        // goods only in the cart
 }
@@ -330,15 +341,25 @@ interface Cart {
           remaining_seconds: number; status: 'active' | 'renewed' } | null;   // null on an empty cart
   repriced: { previous_total: Money; new_total: Money; lines: { id: number; previous: Money; current: Money }[] } | null;
   lines: CartLine[];
-  coupon: { code: string; making_discount_pct: number; description: string } | null;
+  coupon: { code: string; making_discount_pct: number; free_shipping: boolean; description: string;
+            discount_amount: Money } | null;   // discount_amount = the coupon's making discount in EGP (= totals.coupon_discount); 0 for a free-shipping-only code
   totals: Totals;
-  issues: { line_id: number | null; code: 'item_unavailable' | 'item_held' | 'sold_out' | 'unavailable' | 'coupon_removed'; message_ar: string }[];
+  issues: { line_id: number | null; code: 'item_unavailable' | 'item_held' | 'sold_out' | 'unavailable' | 'store_unavailable' | 'coupon_removed'; message_ar: string }[];
   can_checkout: boolean;
+  parts: { store: { id: number; name: string }; lines: CartLine[]; goods_subtotal: Money; totals: Totals; shipping_methods: ShippingMethod[] }[]; // one per store, by store id
 }
+
+// A store's active method; in cart parts its fee is priced on that part's goods with no governorate (door = base fee, 0 over the free threshold).
+// GET /shipping/methods adds `store: { id: number; name: string }` to each.
+interface ShippingMethod { code: string; type: 'door' | 'pickup'; name: string; eta_text: string | null; insured: boolean; insurance_text: string | null;
+  fee: Money; available: boolean; unavailable_reason?: string; pickup_location: { name: string; address: string | null; hours: string | null } | null }
 
 interface Quote {
   gold_subtotal: Money; making_subtotal: Money; stones_subtotal: Money; discount_total: Money;
-  shipping_fee: Money; total: Money;                    // send `total` as expected_total
+  offer_discount: Money; coupon_discount: Money;         // = discount_total (B2)
+  shipping_fee: Money;
+  payment_fee: Money; payment_discount: Money;           // the quoted payment.method's fee / discount (B1); 0 without payment.method
+  total: Money;                                          // goods + shipping + payment_fee − payment_discount; send it as expected_total
   lock: { expires_at: ISODateTime; remaining_seconds: number } | null;
   credit_applied: Money; amount_due: Money;              // amount_due = total − credit_applied
   credit: { available: Money; applied: Money };
@@ -361,7 +382,7 @@ interface Order {
   contact: { name: string; phone: string; email: string | null };
   shipping: {
     type: 'door' | 'pickup'; method_code: string; method_name: string; eta_text: string | null; fee: Money; insured: boolean;
-    address: OrderAddress | null;      // door only
+    address: OrderAddress | null;      // door only; several parts: the shared door address when any part is door
     pickup_location: { name: string; address: string | null; hours: string | null } | null;
     carrier: string | null; waybill: string | null; shipped_at: ISODateTime | null; delivered_at: ISODateTime | null;
     tracking_url: string | null; tracking_events: { text: string; at: ISODateTime }[];
@@ -369,14 +390,19 @@ interface Order {
   pickup: { code: string; ready: boolean } | null;  // ready_for_pickup orders, owner/key holder only
   payment: {
     method: 'cod' | 'transfer' | 'pickup' | 'gateway'; method_label: string;
+    provider: 'flash' | null;          // 'flash' for gateway orders
     transfer_channel: 'instaPay' | 'vodafoneCash' | 'bank' | null;
     transfer_account: Record<string, string> | null; // the channel's account block (handle / wallet_number / bank_name, account_name, iban)
-    proof_uploaded: boolean; due_at: ISODateTime | null; card_last4: null; action: null;
+    proof_uploaded: boolean;
+    due_at: ISODateTime | null;        // transfer and gateway orders: pay before it or the order expires
+    card_last4: string | null;         // the paying card's last 4 digits when Flash reported a card (B6); null for wallets / when Flash sends none
+    can_pay: boolean;                  // show «ادفع دلوقتي» / «جرّب تاني» → POST /orders/{number}/pay
+    action: { type: 'redirect'; url: string; expires_at: ISODateTime } | null; // open Flash payment page (new tab + QR on desktop)
   };
   lines: { product_slug: string | null; name: string; sku: string | null; image: string | null; type: 'piece' | 'made_to_order';
     qty: number; options: { size?: string } | null; karat: Karat; gross_grams: Grams; net_grams: Grams; price_per_gram: Money;
     gold_amount: Money; making_amount: Money; making_discount_amount: Money; stones_amount: Money; line_total: Money; can_review: boolean }[];
-  totals: Omit<Totals, 'shipping_fee'> & { shipping_fee: Money; credit_applied: Money; amount_due: Money };
+  totals: Omit<Totals, 'shipping_fee'> & { shipping_fee: Money; payment_fee: Money; payment_discount: Money; credit_applied: Money; amount_due: Money };
   coupon_code: string | null; prices_locked_at: ISODateTime | null;
   timeline: TimelineStep[];
   can_cancel: boolean; cancel_reason: string | null;
@@ -386,6 +412,24 @@ interface Order {
   receipt_url: string;                 // signed, 24 h, regenerated on each read
   support_whatsapp: string | null;
   access_key?: string | null;          // only in the POST /orders response; non-null for guests
+  partial: boolean; part_count: number; // several stores: one part per store
+  parts: OrderPart[];                  // lines also carry part_number
+}
+
+interface OrderPart {
+  number: string;                      // "WEB-1042-1" (a one-part order: the order number)
+  store: { id: number; name: string };
+  status: OrderStatus; status_label: string; payment_status: PaymentStatus; payment_status_label: string;
+  items: Order['lines'];
+  shipping: { method: string; method_name: string; type: 'door' | 'pickup'; eta_text: string | null; fee: Money;
+    address: OrderAddress | null;      // door parts: the shared delivery address; pickup: null
+    carrier: string | null;
+    waybill: string | null; tracking_url: string | null; tracking_events: { text: string; at: ISODateTime }[];
+    shipped_at: ISODateTime | null; delivered_at: ISODateTime | null };
+  pickup_location: Order['shipping']['pickup_location']; pickup: Order['pickup'];
+  payment: { status: PaymentStatus; amount_due: Money };
+  totals: Order['totals']; timeline: TimelineStep[];
+  can_cancel: boolean; cancel_reason: string | null; return: Order['return']; can_request_return: boolean;
 }
 
 interface OrderSummary { number: string; placed_at: ISODateTime; status: OrderStatus; status_label: string; payment_status: PaymentStatus;
@@ -401,7 +445,9 @@ interface Tracking { number: string; status: OrderStatus; status_label: string; 
 
 // ── Customer ─────────────────────────────────────────────────────────
 interface Customer { id: number; name: string; phone: string; phone_verified: false; email: string | null; birth_date: ISODate | null;
-  member_since: ISODate; stats: { orders_count: number; total_spent: Money; grams_bought: Grams } }
+  member_since: ISODate; stats: { orders_count: number; total_spent: Money; grams_bought: Grams };
+  must_change_password: boolean;  // true after a staff-issued temporary password, until PUT /me/password; ask for a new password after sign-in
+  credit_by_store?: { store: { id: number; name: string }; available: Money }[] }  // always on GET/PATCH /me ([] when no store party is linked), absent from Auth.customer; one entry per linked store, by store id
 interface Auth { token: string; token_expires_at: ISODateTime; customer: Customer }
 interface Address { id: number; label: string; recipient_name: string; recipient_phone: string; governorate_code: string; governorate: string | null;
   city_code: string | null; city: string | null; details: string; landmark: string | null; is_default: boolean }
@@ -424,7 +470,7 @@ Sample data: store «سوار» (`handle = sewar`); board 24K 7,579 · 21K 6,631
 ### 10.1 Store & content
 
 #### `GET /store` — public
-Store config for every page. Cache ~5 minutes client-side.
+Store config for every page. Cache ~5 minutes client-side. Beside `store`, the response has top-level `stores[] = {id, name, city, pickup_points[{code, name, address, hours}]}` — the stores taking part in the storefront, by id (`store.name` is the organization's name when there are several). `city` is a string or null; `pickup_points` lists the store's active pickup methods (`[]` when none): `code` = the method code (the `method_code` to send), `name` = the showroom name (else the method name), `address` / `hours` string or null. Each `stores[]` entry also has `pickup_notices[{code, name, message, from, until}]`: a paused (or soon paused) pickup branch's message for the customer (`from` / `until` `YYYY-MM-DD` or null). `store.returns = {enabled, window_days, refunds_making, shipping_paid_by: "customer" | "store", excludes_engraved, excludes_bullion, note}` is the returns policy to show on the product page and the returns page.
 
 ```json
 {
@@ -451,7 +497,10 @@ Store config for every page. Cache ~5 minutes client-side.
 }
 ```
 
-- `footer_columns[].links[].type`: `page` (target = page slug → `/pages/{slug}`), `category` (slug), `route` (`track`, `contact`, `account` — your own routes), `url` (absolute).
+- `footer_columns[].links[].type`: `page` (target = page slug → `/pages/{slug}`), `category` (slug), `product` (slug), `route` (same keys as `GET /menus`), `url` (absolute `https://…` or a site path `/…`).
+- `footer_columns` is the only footer (2026-12-24): edited on «الفوتر والثقة والفروع»; the old «الفوتر» menu was retired and copied into the columns. Links to draft pages, hidden categories and unpublished products are left out, and so is a column left with no links. `GET /menus` → `footer` serves the same columns as group headings.
+- `trust_badges` (2026-12-24): the badges the store switched on, shown under «أضف للسلة» and in the footer, in this order: `hallmark` «دهب مدموغ من مصلحة الدمغة», `returns` «استرجاع خلال ١٤ يوم» (the store's return window), `insured_shipping` «شحن مؤمّن لحد باب البيت», `tax_invoice` «فاتورة ضريبية مع كل قطعة», `cod` «الدفع عند الاستلام». `icon` uses the `trust_items` icon keys.
+- `showrooms` leaves out the branches the store hid.
 - Empty `trust_items` / `showrooms` / `footer_columns` = not filled in by the store: fall back to categories, `policies` and `contacts`.
 - `features` drive the UI: hide wishlist / coupon box / reviews when false; with `guest_checkout: false`, require login before checkout.
 - `theme.palette` may lack `secondary` / `text` (stores never saved in the panel) — default them (§12).
@@ -498,7 +547,12 @@ Visible home sections, in order, within their schedule window.
 }
 ```
 
-- `type` ∈ `hero`, `categories`, `karats`, `best_sellers`, `new_arrivals`, `formula`, `promo`, `showroom`, `reviews`, `banner` (may grow — **skip unknown types**). Config keys a store did not fill are absent; code defensively.
+- `type` ∈ `announcement`, `hero`, `gold_strip`, `trust`, `categories`, `karats`, `best_sellers`, `new_arrivals`, `featured_products`, `formula`, `promo`, `showroom`, `reviews`, `banner` (may grow — **skip unknown types**). The store orders them freely (an `announcement` bar is normally first).
+- `hero.config.background`: `image` (default; use `config.image`) or `video` — then `config.video = { url, mime ("video/mp4"|"video/webm"), size, duration (seconds|null), poster (first-frame image URL|null) }`. Play it `muted loop autoplay playsinline`; on phones show `poster` (fall back to `config.image`) instead of downloading the video.
+- `announcement.config`: `text` (one short line), optional `link` (same link shape).
+- `gold_strip.config`: `prices[{ karat, price_per_gram }]` (24/21/18, board sell price, may be empty when there is no price) and `priced_at` (ISO or null). Refresh it with `GET /gold-prices`.
+- `trust.config.items[{ icon, title, subtitle }]` — the same list as `store.trust_items` (when the store left that empty: its `trust_badges` as `{ icon, title }`), placed where the store put the section.
+- `featured_products.config` (2026-12-24, «منتجات مختارة»): `products` = up to 12 product cards the store picked, in its order (unpublished ones left out), optional `subtitle`. Config keys a store did not fill are absent; code defensively.
 - `link.type`: `listing` (`query` = `GET /products` params), `category` (`target` slug), `product` (slug), `page` (slug), `url` (absolute).
 - Product sections hold up to 8 cards. Best-seller chips filter with `GET /products?category[]=…&sort=best_selling`. `showroom_index` indexes `store.showrooms`.
 
@@ -529,6 +583,31 @@ Conventional slugs (a store may not have all — link only to existing ones): `s
 { "page": { "slug": "shipping", "title": "الشحن والتوصيل", "body_html": "<p>بنشحن لكل المحافظات خلال ٢–٤ أيام.</p>", "updated_at": "2026-12-01T10:00:00+00:00" }, "server_time": "..." }
 ```
 `body_html` is sanitised server-side (p, h2–h4, ul/ol/li, strong, em, br, a, img, table…) — render it as HTML. Errors: `404 page_not_found`.
+
+#### `GET /menus` — public
+The store's navigation, edited in the dashboard («القوائم»). Cache like `GET /store`.
+
+```json
+{
+  "menus": {
+    "main": [
+      { "label": "الرئيسية", "link": { "type": "route", "target": "home" }, "children": [] },
+      { "label": "التصنيفات", "link": { "type": "route", "target": "categories" }, "children": [
+        { "label": "خواتم ودبل", "link": { "type": "category", "target": "khawatem" }, "children": [] } ] },
+      { "label": "تسوّق بالعيار", "link": { "type": "route", "target": "karats" }, "children": [] }
+    ],
+    "header": [{ "label": "تتبع الطلب", "link": { "type": "route", "target": "track" }, "children": [] }],
+    "footer": [{ "label": "خدمة العملاء", "link": null, "children": [
+      { "label": "الشحن والتوصيل", "link": { "type": "page", "target": "shipping" }, "children": [] } ] }]
+  },
+  "server_time": "..."
+}
+```
+
+- `main` = the header navigation (also the mobile drawer: top items open their `children`), `header` = the small links beside the search, `footer` = groups of links (since 2026-12-24 built from `store.footer_columns`: one group per column). A menu with nothing to show is `null` — fall back to categories / `store.footer_columns`.
+- Two levels at most. `link: null` = a group heading (footer); a group with no links left is not sent.
+- `link.type`: `page` (slug → `/pages/{slug}`), `category` (slug), `product` (slug), `url` (absolute `https://…` or a path on your site starting with `/`), `route` (`home`, `categories`, `products`, `karats`, `new`, `offers`, `track`, `contact`, `account`, `wishlist` — your own routes).
+- Links to draft pages, hidden categories and unpublished products are left out.
 
 ### 10.2 Catalog
 
@@ -649,7 +728,7 @@ Cart example (guest, two pieces, 15 % making discount on the bracelet):
     ],
     "coupon": null,
     "totals": { "item_count": 2, "gross_grams": 15.65, "net_grams": 15.6, "gold_subtotal": 100413.2, "making_subtotal": 6824.5, "stones_subtotal": 4581,
-                "discount_total": 706.8, "shipping_fee": null, "total": 111111.9 },
+                "discount_total": 706.8, "offer_discount": 706.8, "coupon_discount": 0, "shipping_fee": null, "total": 111111.9 },
     "issues": [], "can_checkout": true
   },
   "server_time": "2026-12-12T08:25:40+00:00"
@@ -661,6 +740,7 @@ Cart example (guest, two pieces, 15 % making discount on the bracelet):
 - `totals.shipping_fee` is always `null` in the cart («يتحدد في الخطوة الجاية»); `totals.total` excludes shipping. Get the fee from `/checkout/quote`.
 - `issues[]`: a line that cannot be bought (`item_unavailable`, `item_held`, `sold_out`, `unavailable`) has `purchasable: false`, is excluded from `totals`, and `can_checkout` is `false` until the shopper removes it. Lines are never removed silently. `{"line_id": null, "code": "coupon_removed"}` is informational (the coupon stopped applying and was dropped).
 - `making_discount_pct` per line = product/offer % + coupon %, capped at 100.
+- `totals.offer_discount` + `totals.coupon_discount` = `totals.discount_total` (additive): the products' own % / automatic offers, and what the cart coupon added on top. Show «لقد وفرت» from `offer_discount` and the coupon row («كود X −…») from `coupon_discount` / `coupon.discount_amount`.
 - Empty cart: `lines: []`, `lock: null`, all totals `0`, `can_checkout: false`.
 
 #### `GET /cart` — optional
@@ -671,7 +751,7 @@ Body: `{"product_slug": "khatem-solitaire-18", "qty": 1, "options": {"size": "16
 
 - `201` when this call created the cart (guest: read `cart.token`), else `200`.
 - The first item of an empty cart starts the lock; later adds reuse it and **do not extend** it.
-- Adding a piece already in the cart: no change (200). A made-to-order product already in the cart: qty increases (capped at `max_qty`).
+- Adding a piece already in the cart: no change (200). A made-to-order product already in the cart with the same `options`: that line's qty increases (capped at `max_qty`); another size → a separate line. `max_qty` counts all the product's lines (no room for a new size → `422 qty_not_allowed`). PATCHing a line to a size already in the cart merges it into that line.
 - Does not reserve the piece.
 - Errors: `404 product_not_found`, `409 item_unavailable`, `409 item_held`, `422 qty_not_allowed` (`max_qty`), `option_required` / `option_invalid` (`allowed[]`), `market_price_unavailable`, validation.
 
@@ -688,10 +768,13 @@ No body. Re-locks the whole cart at **current** board prices for a fresh `price_
 Body: `{"code": "GOLD15"}` (trimmed, case-insensitive, ≤ 40). One coupon per cart; a new code replaces the old. Coupons discount **making only** — the coupon shows as a making percentage even when the store set a fixed amount.
 
 ```json
-{ "cart": { "...": "...", "coupon": { "code": "GOLD15", "making_discount_pct": 15, "description": "خصم 15٪ على المصنعية" }, "...": "..." }, "server_time": "..." }
+{ "cart": { "...": "...", "coupon": { "code": "GOLD15", "making_discount_pct": 15, "free_shipping": false, "description": "خصم 15٪ على المصنعية", "discount_amount": 706.8 }, "...": "..." }, "server_time": "..." }
 ```
 
-Errors: `422 coupon_invalid`, `coupon_min_subtotal` (`min_subtotal`), `coupon_usage_limit`, `coupon_not_applicable`, `cart_empty`, `429`. The coupon is re-checked on every cart read and at placement (dropped → `issues[]` `coupon_removed`).
+- `coupon.discount_amount` (EGP, additive): the coupon's making discount on the purchasable lines, = `totals.coupon_discount` («الكود اتفعّل — خصم X ج.م على المصنعية»). It is the amount on top of the products' own discounts (capped at 100% of making).
+- `coupon.free_shipping: true`: a free-shipping code. It has no making discount (`making_discount_pct: 0`, `discount_amount: 0`); it sets the shipping fee to 0 in the quote and the order («شحن مجاني بالكود»).
+
+Errors: `422 coupon_invalid`, `coupon_min_subtotal` (`min_subtotal`), `coupon_min_weight` (`min_weight_grams`), `coupon_usage_limit`, `coupon_not_applicable`, `cart_empty`, `429`. The coupon is re-checked on every cart read and at placement (dropped → `issues[]` `coupon_removed`).
 
 #### `DELETE /cart/coupon` — optional
 Returns the cart.
@@ -715,7 +798,7 @@ All 27 governorates; cities only for Cairo, Giza, Alexandria (elsewhere `city_co
 Codes are ISO 3166-2:EG suffixes (`C`, `GZ`, `ALX`, …); city codes `{gov}-{SLUG}`. `served: false` = no door method delivers there (pickup still possible).
 
 #### `GET /shipping/methods` — optional (+ `X-Cart-Token`)
-Param `governorate_code` (optional). The fee uses the current cart's goods total for free shipping.
+Params `governorate_code` (optional) and `city_code` (optional, a city of that governorate from `/shipping/locations`: a shipping zone can price a city apart from its governorate — send it whenever the shopper picked «المنطقة»). The fee uses the current cart's goods total for free shipping.
 
 ```json
 { "shipping_methods": [
@@ -725,49 +808,70 @@ Param `governorate_code` (optional). The fee uses the current cart's goods total
   ], "server_time": "..." }
 ```
 
-Door `fee` = the governorate's rate (else the base fee); `0` once the cart reaches the method's free-shipping threshold. A governorate not served → `available: false` + `unavailable_reason`. Without `governorate_code` the door fee is the base fee.
+Each method also carries `store {id, name}`, and the response has top-level `stores[] = {store, shipping_methods}` (one entry per store of the storefront): for a multi-store cart show one method picker per cart part. Door `fee` = the governorate's rate (else the base fee); `0` once the cart reaches the method's free-shipping threshold. A governorate not served → `available: false` + `unavailable_reason`. Without `governorate_code` the door fee is the base fee.
 
 #### `GET /payment-methods` — public
 
 ```json
 { "payment_methods": [
-    { "code": "cod", "name": "الدفع عند الاستلام", "available": true, "allowed_shipping_types": ["door"], "description": "ادفع كاش للمندوب وقت الاستلام" },
-    { "code": "transfer", "name": "تحويل (انستا باي / محفظة / بنك)", "available": true, "allowed_shipping_types": ["door", "pickup"], "payment_window_hours": 48,
+    { "code": "cod", "name": "الدفع عند الاستلام", "available": true, "allowed_shipping_types": ["door"], "description": "ادفع كاش للمندوب وقت الاستلام", "max_order_total": 50000, "governorates": ["C", "GZ"] },
+    { "code": "transfer", "name": "تحويل (انستا باي / محفظة / بنك)", "available": true, "allowed_shipping_types": ["door", "pickup"], "payment_window_hours": 48, "proof_required": false,
       "channels": [
         { "code": "instaPay", "name": "انستا باي", "account": { "handle": "sewar@instapay" } },
         { "code": "vodafoneCash", "name": "فودافون كاش", "account": { "wallet_number": "01033283368" } },
         { "code": "bank", "name": "تحويل بنكي", "account": { "bank_name": "البنك الأهلي المصري", "account_name": "سوار للمجوهرات", "iban": "EG380019000500000000263180002" } } ] },
     { "code": "pickup", "name": "الدفع في المعرض", "available": true, "allowed_shipping_types": ["pickup"], "description": "ادفع وقت استلام القطعة من المعرض" },
-    { "code": "gateway", "name": "بطاقة بنكية", "available": false, "unavailable_reason": "الدفع بالبطاقة هيتاح قريب", "allowed_shipping_types": ["door", "pickup"], "brands": ["visa", "mastercard"] }
+    { "code": "gateway", "name": "فلاش (محفظة / كارت)", "available": true, "provider": "flash", "allowed_shipping_types": ["door", "pickup"],
+      "brands": ["flash", "meeza", "visa", "mastercard"], "min_amount": 5, "payment_window_minutes": 30,
+      "description": "ادفع بمحفظة فلاش أو أي كارت ميزة / فيزا / ماستركارد" }
   ], "server_time": "..." }
 ```
 
-Methods the store disabled are omitted, except `gateway` (always listed, `available: false` in v1 — render it disabled or hide it). Only enabled transfer channels are listed.
+Methods the store disabled are omitted, except `gateway` (always listed). Only enabled transfer channels are listed.
+
+Payment price adjustments (additive, B1): every method has `fee` (EGP; COD «مصاريف التحصيل», else `0`) and `discount` (`{"amount": 200, "label": "خصم 200 ج.م من المصنعية"}` on `gateway` — «خصم الدفع بالبطاقة», taken off the making — else `null`). Both are `0` / `null` unless the store set them. Show the COD badge «+50 ج.م» from `fee` and the card line from `discount.label`; the real figures come from the quote with `payment.method` (the discount never exceeds the making left after other discounts).
+
+`gateway` is **Flash** ([FLASH-STOREFRONT.md](FLASH-STOREFRONT.md) §2): `available: false` (with `unavailable_reason`) when the store has Flash switched off or the platform is not configured — render it disabled, or hide it. `provider` is `"flash"` (pick the logo by it), or `"paymob"` / `"fawry"` / `"kashier"` when the store selected a gateway that is not integrated yet — then always `available: false` with `unavailable_reason` «الدفع بـ… هيتاح قريب», `name` «الدفع أونلاين — …», no `min_amount` / `description`: show it disabled, or hide it; `brands` are the logos under the option, in this order; `min_amount` (EGP): hide or disable the option when `quote.amount_due` (after store credit) is below it; `payment_window_minutes`: how long the shopper has to pay after placing («عندك ٣٠ دقيقة تدفع»). Valid with `door` and `pickup`.
+
+COD limits (additive): `max_order_total` (EGP, `null` = no limit) and `governorates` (codes; `[]` = every governorate). Placing a COD order above the limit or to a governorate outside the list answers `422 payment_method_unavailable` with `error.reason` `cod_max_order_total` / `cod_governorate` — hide COD (or explain) in those cases. Transfer `proof_required: true` means staff confirm the transfer only after the shopper uploads the proof (`POST /orders/{number}/payment-proof`): make the upload step mandatory in the UI.
 
 **Valid combinations** (`allowed_shipping_types`):
 
 | Shipping \ Payment | `cod` | `transfer` | `pickup` | `gateway` |
 |---|---|---|---|---|
-| `door` | yes | yes | no | v1: unavailable |
-| `pickup` | no | yes | yes | v1: unavailable |
+| `door` | yes | yes | no | yes (Flash) |
+| `pickup` | no | yes | yes | yes (Flash) |
 
 Anything else → `422 payment_method_unavailable`.
+
+#### Multi-store carts: `shipping.parts[]`
+When the cart has lines from more than one store (`cart.parts.length > 1`), quote and place send one shipping choice per store instead of `shipping.method_code`:
+
+```json
+{ "shipping": { "parts": [ {"store_id": 3, "method_code": "door_insured"}, {"store_id": 7, "method_code": "pickup_main"} ],
+                "governorate_code": "C" } }
+```
+
+`store_id` distinct, `method_code` from that store's `GET /shipping/methods` list (`stores[]`). One door address serves every door part; each part may be picked up at a different branch; the door fee is per part. `shipping.method_code` alone is accepted only for a one-store cart (else `422` on `shipping.parts`). The quote adds `parts[] {store, method_code, shipping_type, subtotals, shipping_fee, total, credit_applied}`; its top-level figures are the whole order (send `quote.total` as `expected_total`). Store credit applies per store (each part uses its own store's credit).
 
 #### `POST /checkout/quote` — optional (+ `X-Cart-Token`)
 Prices the cart with a shipping choice; creates nothing. Call it whenever the method, governorate or credit toggle changes.
 
-Body: `{"shipping": {"method_code": "door_insured", "governorate_code": "C"}, "use_credit": false}` — `method_code` required (≤ 30); `governorate_code` required for door methods (else `422 shipping_not_available`); `use_credit` optional (signed-in customers only).
+Body: `{"shipping": {"method_code": "door_insured", "governorate_code": "C", "city_code": "C-NASR"}, "payment": {"method": "cod"}, "use_credit": false}` — `method_code` required (≤ 30); `governorate_code` required for door methods (else `422 shipping_not_available`); `city_code` optional (≤ 16; zones may price a city apart from its governorate, as `GET /shipping/methods`); `payment.method` optional (`cod` | `transfer` | `pickup` | `gateway`: adds that method's `payment_fee` / `payment_discount`; omitted → both 0); `use_credit` optional (signed-in customers only).
 
 ```json
-{ "quote": { "gold_subtotal": 100413.2, "making_subtotal": 6824.5, "stones_subtotal": 4581, "discount_total": 706.8, "shipping_fee": 0, "total": 111111.9,
+{ "quote": { "gold_subtotal": 100413.2, "making_subtotal": 6824.5, "stones_subtotal": 4581, "discount_total": 706.8, "offer_discount": 706.8, "coupon_discount": 0,
+             "shipping_fee": 0, "payment_fee": 0, "payment_discount": 0, "total": 111111.9,
              "lock": { "expires_at": "2026-12-12T08:38:00+00:00", "remaining_seconds": 610 },
              "credit_applied": 0, "amount_due": 111111.9, "credit": { "available": 0, "applied": 0 } },
   "server_time": "..." }
 ```
 
-- **Send `quote.total` as `expected_total`** when placing the order.
-- Store credit: `credit.available` > 0 → offer «استخدم رصيدك (X ج.م)». With `use_credit: true`, `credit.applied` = min(available, goods total) and `amount_due = total − credit_applied` (what COD collects / what to transfer). Send `credit.applied` as `expected_credit`.
-- Errors: `422 cart_empty`, `404 cart_not_found`, `422 shipping_not_available`, `422 credit_unavailable`, validation.
+- **Send `quote.total` as `expected_total`** when placing the order. Re-quote with `payment.method` whenever the shopper changes the payment option: with a store COD fee or card discount the total depends on it, and a quote without the chosen method answers `409 price_changed` (`reasons: ["payment_changed"]`) at placement.
+- `payment_fee` / `payment_discount` (B1): the chosen method's «مصاريف التحصيل» / «خصم الدفع بالبطاقة», inside `total` (`total = goods + shipping_fee + payment_fee − payment_discount`). A multi-store order is charged one fee / given one discount, split over `parts[]` (fee by goods, discount by making left; each part's `payment_fee` / `payment_discount` / `total` include its share).
+- `offer_discount` + `coupon_discount` = `discount_total` (B2).
+- Store credit: `credit.available` > 0 → offer «استخدم رصيدك (X ج.م)». With `use_credit: true`, `credit.applied` = min(available, goods total less `payment_discount`; never the shipping or payment fee) and `amount_due = total − credit_applied` (what COD collects / what to transfer). Send `credit.applied` as `expected_credit`.
+- Errors: `422 cart_empty`, `422 cart_has_issues` (no line can be bought; `issues[]`), `404 cart_not_found`, `422 shipping_not_available`, `422 credit_unavailable`, validation.
 
 #### `POST /orders` — optional (+ `X-Cart-Token` for guests) — `Idempotency-Key` **required**
 Places the order from the cart.
@@ -777,16 +881,17 @@ Places the order from the cart.
 | `contact.name` | string | required, 3–150 |
 | `contact.phone` | string | required, Egyptian mobile (§4) |
 | `contact.email` | string | optional, email, ≤ 190 |
-| `shipping.method_code` | string | required |
+| `shipping.method_code` | string | required unless `shipping.parts` is sent (one-store carts only) |
+| `shipping.parts[]` | array | `{store_id, method_code}` per store of the cart (see «Multi-store carts») |
 | `shipping.address_id` | int | door, signed-in: a saved address. Cannot be sent with `shipping.address` |
 | `shipping.address.recipient_name` | string | optional (defaults to contact name), ≤ 150 |
 | `shipping.address.recipient_phone` | string | optional mobile (defaults to contact phone) |
 | `shipping.address.governorate_code` | string | required with `address`; a served governorate |
 | `shipping.address.city_code` | string | optional (must belong to the governorate) |
 | `shipping.address.details` | string | required with `address`, 10–500 |
-| `shipping.address.landmark` | string | optional, ≤ 150 |
+| `shipping.address.landmark` | string | optional, ≤ 190 (as a saved address) |
 | `shipping.save_address` | bool | signed-in only: also save the inline address (label «عنوان جديد») |
-| `payment.method` | enum | `cod` \| `transfer` \| `pickup` \| `gateway`; available and allowed with the shipping type |
+| `payment.method` | enum | `cod` \| `transfer` \| `pickup` \| `gateway`; available and allowed with the shipping type. Its fee / discount (B1) is part of the total compared with `expected_total` |
 | `payment.transfer_channel` | enum | required for `transfer`: `instaPay` \| `vodafoneCash` \| `bank` (enabled) |
 | `note` | string | optional, ≤ 500 |
 | `expected_total` | number | required, ≥ 0: the quote's `total` the shopper saw |
@@ -810,7 +915,7 @@ Example body (guest, COD, door):
 }
 ```
 
-Server order of checks: cart (`cart_empty`, `cart_already_ordered`) → lock (`409 price_lock_expired` + `cart`, cart re-locked) → lines (`422 cart_has_issues`) → shipping / payment / credit → total vs `expected_total` (`409 price_changed` + `cart`, `quote`, `reasons`) → atomically hold every piece (`409 item_unavailable` / `item_held`; the cart is kept) → create the order, convert the cart.
+Server order of checks: cart (`cart_empty`, `cart_already_ordered`) → lock (`409 price_lock_expired` + `cart`, cart re-locked) → lines (`422 cart_has_issues`, a line held by another order included) → shipping / payment / credit → total vs `expected_total` (`409 price_changed` + `cart`, `quote` (Quote shape, credit keys included), `reasons`) → atomically hold every piece (`409 item_unavailable` / `item_held`; the cart is kept) → create the order, convert the cart.
 
 Response **`201`** — the full Order object plus the guest access key:
 
@@ -836,7 +941,8 @@ Response **`201`** — the full Order object plus the guest access key:
         "making_discount_amount": 0, "stones_amount": 4581, "line_total": 24882.3, "can_review": false }
     ],
     "totals": { "item_count": 2, "gross_grams": 15.65, "net_grams": 15.6, "gold_subtotal": 100413.2, "making_subtotal": 6824.5, "stones_subtotal": 4581,
-                "discount_total": 706.8, "shipping_fee": 0, "total": 111111.9, "credit_applied": 0, "amount_due": 111111.9 },
+                "discount_total": 706.8, "offer_discount": 706.8, "coupon_discount": 0, "shipping_fee": 0, "payment_fee": 0, "payment_discount": 0,
+                "total": 111111.9, "credit_applied": 0, "amount_due": 111111.9 },
     "coupon_code": null, "prices_locked_at": "2026-12-12T08:23:00+00:00",
     "timeline": [
       { "key": "placed", "label": "اتسجّل الطلب", "at": "2026-12-12T08:31:12+00:00", "state": "done" },
@@ -856,9 +962,9 @@ Response **`201`** — the full Order object plus the guest access key:
 ```
 
 - `order.access_key`: guests only (`null` for customers), only in this response. **Store it now** with the order number (§8). The top-level `access_key` repeats it.
-- Initial state: `cod` / `pickup` → `awaiting_confirmation` + `unpaid`; `transfer` → `pending_payment` + `unpaid` + `payment.due_at` (+48 h) + `payment.transfer_account` (where to pay).
-- A retry with the same key returns this same 201 with `Idempotent-Replayed: true`.
-- Errors: everything in the check order above plus `401 unauthenticated` (guest while guest checkout is off), `404 address_not_found`, `422 payment_method_unavailable`, `transfer_channel_required`, `terms_not_accepted`, `credit_unavailable`, `too_many_open_orders`, `market_price_unavailable`, `idempotency_key_required`, `409 idempotency_*`, `409 credit_changed`, `429`, validation.
+- Initial state: `cod` / `pickup` → `awaiting_confirmation` + `unpaid`; `transfer` → `pending_payment` + `unpaid` + `payment.due_at` (+48 h) + `payment.transfer_account` (where to pay); `gateway` (Flash) → `pending_payment` + `unpaid` + `payment.due_at` (+`payment_window_minutes`) + `payment.provider: "flash"`, `payment.can_pay: true` and `payment.action = {type: "redirect", url, expires_at}` (the Flash payment page; §11.4a). `payment.action` can be `null` on a 201 when Flash could not be reached at that moment: show «ادفع دلوقتي» → `POST /orders/{number}/pay`. One Flash payment covers the whole order (every store part) for `totals.amount_due`.
+- A retry with the same key returns this same 201 with `Idempotent-Replayed: true` (for Flash: the server opens **one** Flash payment per key, so a retry never charges twice).
+- Errors: everything in the check order above plus `401 unauthenticated` (guest while guest checkout is off), `404 address_not_found`, `422 payment_method_unavailable` (Flash reasons `gateway_disabled` / `gateway_min_amount` / `nothing_due`), `transfer_channel_required`, `terms_not_accepted`, `credit_unavailable`, `too_many_open_orders`, `market_price_unavailable`, `idempotency_key_required`, `409 idempotency_*`, `409 credit_changed`, `429`, validation.
 
 ### 10.5 Orders & tracking
 
@@ -867,15 +973,18 @@ The full Order object (as above, without `access_key`). Used by the confirmation
 
 - `pickup`: `{"code": "482913", "ready": true}` while a pickup order is `ready_for_pickup` (show it big: «كود الاستلام»), else `null`.
 - `shipping.tracking_url` (carrier page) and `tracking_events[]` (route steps typed by staff, oldest first) appear once shipped.
-- `payment.due_at`: transfer orders — pay and upload proof before it, or the order expires.
+- `payment.due_at`: transfer orders — pay and upload proof before it, or the order expires; Flash orders — pay before it (same moment as `payment.action.expires_at`).
+- Flash orders: poll this every 4 s while waiting for the payment (§11.4a). While a Flash payment is open, a read also asks Flash itself (at most every 15 s per order), so a poll can turn `paid` even when Flash's callback is late; polling faster than every 3 s gains nothing.
 - `lines[].can_review`: `true` for the owner once delivered/completed and not yet reviewed.
 - `receipt_url`: signed, valid 24 h, new on each read.
+- **Several stores** (`part_count > 1`): the top level is the whole order (`number`, aggregate `status`/`payment_status` — `refund_pending` whenever any part, even a cancelled one, awaits a refund — `totals`, all `lines` with `part_number`); `partial: true` while parts differ. Show `parts[]` per store (status, items, shipping/tracking, pickup code, `can_cancel`, `can_request_return`). Top-level `shipping` keeps only what every part agrees on (`fee` = total shipping); `pickup` and `return` are per part (top level `null`). One-part orders: `parts[0]` mirrors the top level.
 
 #### `POST /orders/{number}/payment-proof` — owner/key (optional `Idempotency-Key`)
 `multipart/form-data`: `file` (required; jpeg/png/webp/pdf, ≤ 5 MB), `reference` (optional transfer reference, ≤ 80), `paid_at` (optional date-time).
 
 - Only for `payment.method = transfer`, order `pending_payment`, `payment_status` `unpaid`, `pending` (re-upload replaces the file) or `failed` (staff rejected the last proof), before `payment.due_at`.
 - Sets `payment_status: "pending"` («بنراجع الدفع»), `payment.proof_uploaded: true`. The first proof extends `due_at` to at least 24 h from now. Staff then confirm (→ `awaiting_confirmation` / `confirmed`, `paid`) or reject (`failed`).
+- One upload covers the whole order: the proof goes to every part still waiting for the transfer, and staff confirm it once for all parts.
 - Returns `200 {"order": Order}`. Errors: `409 order_state_conflict`, `422 upload_invalid`, `404 order_not_found`, `429` (`ecommerce-upload`).
 
 ```js
@@ -886,8 +995,27 @@ await fetch(`${base}/orders/${number}/payment-proof`, { method: 'POST', body: fd
   headers: { Accept: 'application/json', 'X-Order-Access': accessKey, 'Idempotency-Key': crypto.randomUUID() } }); // no Content-Type: the browser sets the boundary
 ```
 
+#### `POST /orders/{number}/pay` — owner/key — `Idempotency-Key` **required**
+Flash orders only. No body. Opens a **new** Flash payment for the order (all its parts) and cancels the previous unpaid one. Use it when `payment.can_pay` is `true` and the shopper presses «ادفع دلوقتي» (`action` is `null`) or «جرّب تاني» (`payment_status: "failed"`, or the previous link stopped working).
+
+- Allowed while `status = pending_payment`, `payment_status` is `unpaid` or `failed`, and `payment.due_at` has not passed. The new link expires at the same `due_at` (retrying never extends the time).
+- **`200`** `{"order": Order, "server_time": "..."}` with a fresh `payment.action`.
+- Errors: `409 order_state_conflict` (already paid, expired, cancelled, or not a gateway order; `status`, `payment_status` in the body) → refresh and show the real state; `502 gateway_unavailable` (`retryable: true`) → «فلاش مش متاح دلوقتي، جرّب كمان شوية», retry with the **same** key after a few seconds; `404 order_not_found`; `429` (`ecommerce-checkout`, 10/min).
+- Each «جرّب تاني» press gets a **new** Idempotency-Key; network retries of the same press reuse it.
+
+#### `POST /orders/{number}/payment-method` — owner/key — `Idempotency-Key` **required**
+Switches an unpaid Flash order to another method — the «أو اختار الدفع عند الاستلام» path after a failed (or abandoned) Flash payment ([FLASH-STOREFRONT.md](FLASH-STOREFRONT.md) §5b). The pieces stay held; nothing is re-placed.
+
+Body: `{"method": "cod", "transfer_channel": null, "expected_total": 111161.9}` — `method` required: `cod` | `transfer` | `pickup`; `transfer_channel` for `transfer` (`instaPay` | `vodafoneCash` | `bank`, enabled); `expected_total` optional — **required** when the store has a COD fee / card discount that moves the total (the cart is converted, so there is no quote: send the switch without it and confirm with `error.quote.total` from the `409 price_changed`).
+
+- Allowed on the same orders as `/pay`: `payment.method = gateway`, `status = pending_payment`, `payment_status` `unpaid` or `failed`, before `payment.due_at` (i.e. while `payment.can_pay`).
+- The server first asks Flash: a payment that already went through is applied and the switch refused (`409 order_state_conflict`, the order now `paid`); otherwise the open Flash payment is cancelled (if Flash cannot confirm that, `502 gateway_unavailable`, retry with the **same** key). Then the method's usual rules apply (shipping type, transfer channel, COD limits on the new total).
+- **`200`** `{"order": Order}`: `cod` / `pickup` → `awaiting_confirmation` (staff call to confirm); `transfer` → `pending_payment` with a new `due_at` (the transfer window) and `transfer_account`. `payment.can_pay` becomes `false`; `due_at` / the hold time restart from now by the new method; `totals.payment_fee` / `payment_discount` / `total` are re-priced (the card discount is dropped, a COD fee added).
+- Errors: `409 order_state_conflict` (`status`, `payment_status`), `409 price_changed` (`quote`, `reasons: ["payment_changed"]` — confirm with `expected_total = error.quote.total` and a **new** key), `422 payment_method_unavailable` (`reason` `cod_max_order_total` / `cod_governorate`, or the method / shipping combination), `422 transfer_channel_required`, `502 gateway_unavailable` (`retryable`), `404 order_not_found`, `429` (`ecommerce-checkout`), validation.
+
 #### `POST /orders/{number}/cancel` — owner/key (optional `Idempotency-Key`)
-Body: `{"reason": "غيّرت رأيي"}` (optional, ≤ 300). Allowed while `can_cancel` (`pending_payment` / `awaiting_confirmation`). Releases the pieces; a paid transfer becomes `refund_pending`. Returns the order (`status: "cancelled"`, `cancel_reason`, timeline ending with `cancelled`). Errors: `409 order_state_conflict` (`status`, `payment_status`).
+Body: `{"reason": "غيّرت رأيي"}` (optional, ≤ 300). Allowed while `can_cancel` (`pending_payment` / `awaiting_confirmation`). Releases the pieces; a paid transfer becomes `refund_pending`. A Flash order's open payment is cancelled at Flash; if the shopper had already paid, the order becomes `refund_pending` and the store refunds to the same Flash wallet or card from the dashboard. Returns the order (`status: "cancelled"`, `cancel_reason`, timeline ending with `cancelled`). Errors: `409 order_state_conflict` (`status`, `payment_status`).
+Multi-part orders: cancels every part that can still be cancelled (a shipped part keeps going; `partial: true`); optional `"parts": ["WEB-1042-2"]` cancels only those, all-or-nothing. `409 part_not_cancellable` (`error.parts[] {number, store_id, status}`) when none / not every named part can be cancelled (all already cancelled included); `422 part_invalid` for a number not in the order; `422 part_cancel_not_allowed` for `parts[]` on an **unpaid** Flash order (cancelled whole until paid — hide per-part cancel buttons). A one-part order already cancelled → `409 order_state_conflict` «الطلب ده اتلغى خلاص.».
 
 #### `GET /orders/{number}/receipt` — signed
 Printable HTML receipt (RTL, `text/html`). Open `order.receipt_url` in a new tab («تحميل الفاتورة»); never build the URL. Expired/bad signature → `403 {"message": "Invalid signature."}` → re-read the order for a fresh URL.
@@ -911,7 +1039,7 @@ Body: `{"number": "WEB-1042", "phone_last4": "7789"}` — `number` ≤ 32 (case-
 }
 ```
 
-No contact, address or payment details (the caller proved only 4 digits). `pickup` is filled only when the request also carries the owner's bearer or the order's `X-Order-Access`. Wrong number or digits → `404 order_not_found`; 5 misses/hour on one number → `429`.
+No contact, address or payment details (the caller proved only 4 digits). `pickup` is filled only when the request also carries the owner's bearer or the order's `X-Order-Access`. Wrong number or digits → `404 order_not_found`; 5 misses/hour from one IP (any numbers) → `429` with `Retry-After` — never for a request with the owner's bearer or `X-Order-Access`.
 
 #### `GET /me/orders` — customer
 Params: `status` = `all` (default) | `active` (not delivered/finished) | `delivered` (delivered or completed); `page`; `per_page` (10, max 50). Newest first.
@@ -923,12 +1051,12 @@ Params: `status` = `all` (default) | `active` (not delivered/finished) | `delive
   "meta": { "current_page": 1, "per_page": 10, "last_page": 1, "total": 7 }, "server_time": "..." }
 ```
 
-Detail: `GET /orders/{number}` with the bearer.
+Rows are orders (groups) with `partial`, `part_count` and `parts[]`. Detail: `GET /orders/{number}` with the bearer (a part number opens its order).
 
 ### 10.6 Returns
 
 #### `POST /orders/{number}/return-request` — owner/key (optional `Idempotency-Key`)
-Whole-order return (no partial returns). Body: `{"reason_code": "wrong_size", "note": "المقاس صغير"}` — `reason_code` ∈ `wrong_size` («المقاس مش مظبوط»), `not_as_described` («مش زي الصور أو الوصف»), `damaged` («القطعة فيها عيب»), `changed_mind` («غيرت رأيي»), `other` («سبب تاني»); `note` optional ≤ 500.
+Whole-**part** return (no partial returns of a part). An order with several parts needs `"part": "WEB-1042-1"` (`422 part_required` / `part_invalid`); each store handles its own part. Body: `{"reason_code": "wrong_size", "note": "المقاس صغير"}` — `reason_code` ∈ `wrong_size` («المقاس مش مظبوط»), `not_as_described` («مش زي الصور أو الوصف»), `damaged` («القطعة فيها عيب»), `changed_mind` («غيرت رأيي»), `other` («سبب تاني»); `note` optional ≤ 500.
 
 - Allowed when `can_request_return` is `true` (returns on in the store, order `delivered`/`completed`, inside the window — default 14 days from delivery — no live return).
 - `201 {"order": Order}` with `return` filled: `{"status": "requested", "status_label": "طلب استرجاع", "requested_at": "...", "refund_amount": null, "refund_method": null, "rejection_reason": null}` and `can_request_return: false`.
@@ -1071,8 +1199,11 @@ Page-view beacon for the store dashboard. Body: `{"session_id": "8b0d3a5e-3f0e-4
 
 ### 10.12 Webhooks
 
+#### `POST /api/v1/ecommerce/webhooks/flash` — Flash signature
+The Flash callback (one URL for every storefront; each store sends `https://<api-host>/api/v1/ecommerce/webhooks/flash` to Flash, as shown on its «بوابة الدفع» page). Server-to-server, not the frontend. The payment is found by Flash's `aggregatorOrderId` (no session → `unknown_payment`), then the `signature` header is checked against that store's own HMAC secret over the raw body (D37 per-store keys), and a "paid" callback is re-checked with Flash's API before the order is marked paid. Answers `200 {"received": true, "result": "..."}`, `200 {"received": true, "duplicate": true}`, `401 webhook_signature_invalid`, `422 webhook_payload_invalid`. Limiter 600/min. Details: [03-api-contract.md](03-api-contract.md) §2.11.
+
 #### `POST /api/v1/ecommerce/webhooks/{provider}/{handle}` — provider signature
-For payment gateways, not the frontend. No gateway exists in v1: every call answers `404 provider_not_found`.
+For per-store payment gateways, not the frontend. None is registered: every call answers `404 provider_not_found`.
 
 ## 11. End-to-end flows
 
@@ -1097,12 +1228,12 @@ For payment gateways, not the frontend. No gateway exists in v1: every call answ
 2. Each second: `remaining = expiresAt − (Date.now() + offsetMs)`; render `mm:ss`.
 3. At 0: `POST /cart/lock` (or `GET /cart`, which renews automatically). If `lock.status === "renewed"` and `repriced` is set, show «الأسعار اتحدّثت» with `previous_total → new_total` and the changed lines. Then re-quote if on checkout.
 
-### 11.4 Checkout → place order (COD / transfer / pickup)
+### 11.4 Checkout → place order (COD / transfer / pickup / Flash)
 1. `GET /cart` — block checkout unless `can_checkout`; list `issues[]` with a «شيل» button (`DELETE /cart/items/{line}`).
 2. If `store.features.guest_checkout` is false and no token → login first (§11.6).
 3. `GET /shipping/locations` (cache 24 h), `GET /payment-methods`, `GET /shipping/methods?governorate_code=C`.
 4. Signed-in: `GET /me/addresses` → pick one (`shipping.address_id`) or enter a new one.
-5. On every change of method/governorate/credit: `POST /checkout/quote {"shipping": {"method_code": "...", "governorate_code": "C"}, "use_credit": false}` → show `quote.total` (and `amount_due`). Filter payment methods by `allowed_shipping_types` of the chosen method's `type`.
+5. On every change of method/governorate/credit: `POST /checkout/quote {"shipping": {"method_code": "...", "governorate_code": "C"}, "use_credit": false}` → show `quote.total` (and `amount_due`). Filter payment methods by `allowed_shipping_types` of the chosen method's `type`. A cart with several `parts[]` (stores) picks a method per part and sends `shipping.parts[]` instead of `method_code` (§10.4 «Multi-store carts»).
 6. On «تأكيد الطلب»: `key = crypto.randomUUID()`; `POST /orders` with `Idempotency-Key: key`, body as §10.4 and `expected_total = quote.total` (`expected_credit = quote.credit.applied` when using credit).
 7. Network error / timeout / `503 retry_same_request` / `409 idempotency_request_in_progress` → resend the **same body with the same key**.
 8. `409 price_lock_expired` → replace the cart with `error.cart`, re-quote, show the new total, wait for a new press → **new key**.
@@ -1111,10 +1242,20 @@ For payment gateways, not the frontend. No gateway exists in v1: every call answ
 11. `201` → read `order.number` and (guest) `order.access_key`: save `{number: access_key}` in `localStorage`; delete the cart token (the cart is converted); route to `/orders/{number}` (confirmation), passing the order object to avoid a re-fetch.
 12. Transfer orders: the confirmation shows `payment.transfer_account` (where to pay), `totals.amount_due`, and the deadline `payment.due_at`, with an «ارفع إيصال التحويل» action (§11.7).
 13. Pickup orders: show `shipping.pickup_location`; once `ready_for_pickup`, `pickup.code` appears on the order page.
+14. Flash orders (`payment.method = "gateway"`): continue with §11.4a.
+
+### 11.4a Paying with Flash (open the link, poll, retry)
+Full guide with the order-page states and Arabic copy: [FLASH-STOREFRONT.md](FLASH-STOREFRONT.md).
+1. Offer `gateway` only when `available` and `quote.amount_due >= min_amount`. Place the order as in §11.4 with `"payment": {"method": "gateway"}`; store the guest `access_key` at once.
+2. 201 with `payment.action.type === "redirect"`: open `action.url` in a **new tab** (`window.open(url, '_blank', 'noopener')`). Desktop: also show it as a QR code and a countdown to `action.expires_at`. Mobile: if the pop-up is blocked, show a big «ادفع بفلاش» button. Never navigate the storefront tab away: **Flash does not redirect back**.
+3. While waiting: `GET /orders/{number}` every **4 s** while the tab is visible, and once immediately on `visibilitychange` back to visible. Stop when `payment_status === "paid"` («تم الدفع ✓ — الطلب اتأكد», status is now `confirmed`), when `status` is `expired` / `cancelled`, or when `payment_status === "failed"` («الدفع منجحش»). When `payment.due_at` passes, poll once more, then show expired.
+4. `payment.action === null` with `can_pay: true` («ادفع دلوقتي»), or `payment_status: "failed"` («جرّب تاني»): `POST /orders/{number}/pay` with a **new** Idempotency-Key per press → a fresh `payment.action`; go back to step 2. `502 gateway_unavailable` → wait a few seconds and retry with the same key; `409 order_state_conflict` → refresh the order.
+4b. «أو اختار الدفع عند الاستلام» (while `can_pay: true`): `POST /orders/{number}/payment-method {"method": "cod"}` (or `transfer` + `transfer_channel`, `pickup` for pickup orders) with a new key → the order is now a COD / transfer / pickup order (§10.5). With a store COD fee / card discount, the first call answers `409 price_changed`: show `error.quote.total` and confirm with it as `expected_total` and a new key.
+5. Returning from the Flash tab proves nothing: only `payment_status: "paid"` from this API means paid.
 
 ### 11.5 Confirmation & tracking
 1. Confirmation / order page: `GET /orders/{number}` with the bearer (owner) or `X-Order-Access: <stored key>` (guest). Render `timeline`, `status_label`, `payment_status_label`, `lines`, `totals`, `receipt_url`, `support_whatsapp` (link `https://wa.me/<digits>`).
-2. Cancel button only when `can_cancel`: `POST /orders/{number}/cancel {"reason": "..."}`.
+2. Cancel button only when `can_cancel`: `POST /orders/{number}/cancel {"reason": "..."}`. With several parts, show each part (`parts[]`) with its own store, status, tracking and pickup code.
 3. Guest without the key (other device): «تتبع الطلب» form → `POST /orders/track {"number", "phone_last4"}`.
 4. Signed-in list: `GET /me/orders?status=active`.
 
@@ -1150,6 +1291,19 @@ For payment gateways, not the frontend. No gateway exists in v1: every call answ
 ### 11.11 Visits beacon
 `fetch(BASE + '/visits', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify({session_id, path: location.pathname, referrer: document.referrer || null})}).catch(() => {})` on each route change.
 
+### 11.12 SEO: redirects, 404 report, sitemap (SEO round 2)
+- **Before rendering your 404 page**, call `GET /redirects/resolve?path=/old-link` (query strings and a trailing `/` are ignored).
+  `200 {redirect: {from: "/faqs", to: "/pages/faq", status: 301, type: "page"|"category"|"product"|"home"}, server_time}`
+  → answer the browser with a **301** to `redirect.to` (server-side if you SSR; `location.replace` otherwise). Each call counts one visit
+  for the panel's «دخول آخر ٢٨ يوم». `404 redirect_not_found` → render your 404 and report it:
+- `POST /not-found` `{path, referrer?}` → `204` (throttled like `/visits`; fire-and-forget with `keepalive`). Paths that open a live page or
+  are already redirected are ignored. These feed the panel's «لينكات مش بتفتح».
+- `GET /sitemap.xml` → `application/xml` (published products, visible categories, visible pages, home; `lastmod` = last update).
+  Serve it at your own `/sitemap.xml` (proxy or copy) and list it in `robots.txt`. `404 sitemap_unavailable` while the storefront has no
+  domain/base URL. `GET /sitemap` returns the same as JSON: `{sitemap: {base_url, count, urls: [{type, path, loc, lastmod}]}}`.
+- Google descriptions written in the panel (by hand or with the AI writer) arrive through the existing `seo.title` / `seo.description`
+  fields of products and categories; nothing new to read.
+
 ## 12. UI rules
 
 - **RTL & Arabic.** `<html dir="rtl" lang="ar">` from `store.direction` / `store.locale`. Use logical CSS properties (`margin-inline-start`, `inset-inline-end`). Wrap phone numbers, order numbers, SKUs, IBANs and waybills in `<bdi>` (or `unicode-bidi: isolate`). Show server messages (`message`, labels) as they are.
@@ -1184,7 +1338,7 @@ root.style.setProperty('--font-family', `'${store.theme.font}', system-ui, sans-
 - **Countdowns** always from `server_time` offsets, never raw device time.
 - **Quantity stepper** disabled for pieces (`max_qty: 1`); made-to-order up to `max_qty`.
 - **Unknown values:** skip unknown home section types; show `status_label` for unknown statuses; ignore unknown fields.
-- **Payment card tile:** `gateway` is always `available: false` in v1 — show it disabled with `unavailable_reason`, or hide it. Never collect card data.
+- **Flash tile (`gateway`):** show the Flash logo and `brands`; disabled (with `unavailable_reason`) when `available` is false, and disabled with «أقل مبلغ للدفع بفلاش ٥ جنيه» when `quote.amount_due < min_amount`. Never collect card data: the shopper pays on Flash's page (§11.4a).
 
 ## 13. Status values
 
@@ -1192,7 +1346,7 @@ root.style.setProperty('--font-family', `'${store.theme.font}', system-ui, sans-
 
 | Value | `status_label` | Meaning for the shopper | Next |
 |---|---|---|---|
-| `pending_payment` | مستني الدفع | Transfer order: pay and upload proof before `payment.due_at` | `awaiting_confirmation`/`confirmed` (staff), `cancelled`, `expired` |
+| `pending_payment` | مستني الدفع | Transfer order: pay and upload proof before `payment.due_at`. Flash order: pay on `payment.action.url` before `payment.due_at` | `awaiting_confirmation`/`confirmed` (staff; Flash paid → `confirmed`), `cancelled`, `expired` |
 | `awaiting_confirmation` | مستني التأكيد | We will call to confirm | `confirmed`, `cancelled`, `expired` |
 | `confirmed` | اتأكد | Confirmed; the piece is reserved | `preparing`, `cancelled` (staff) |
 | `preparing` | بيتجهّز | Being prepared | `shipped` / `ready_for_pickup`, `cancelled` (staff) |
@@ -1205,9 +1359,9 @@ root.style.setProperty('--font-family', `'${store.theme.font}', system-ui, sans-
 
 Timeline keys: `placed`, `confirmed`, `preparing`, `shipped` (door) or `ready_for_pickup` (pickup), `delivered`; a cancelled/expired order ends with `cancelled` («اتلغى») / `expired` («انتهت المهلة»). `state`: `done` | `current` | `upcoming`.
 
-**`payment_status`:** `unpaid` («لسه مدفعش»), `pending` («بنراجع الدفع» — proof uploaded), `paid` («مدفوع»), `failed` («الدفع فشل» — proof rejected; re-upload while `pending_payment`), `refund_pending` («جاري استرداد المبلغ»), `refunded` («اترد المبلغ»).
+**`payment_status`:** `unpaid` («لسه مدفعش»), `pending` («بنراجع الدفع» — proof uploaded), `paid` («مدفوع»), `failed` («الدفع فشل» — proof rejected, re-upload while `pending_payment`; or a Flash payment failed, «جرّب تاني» while `can_pay`), `refund_pending` («جاري استرداد المبلغ»), `refunded` («اترد المبلغ»). On a multi-part order the top-level `payment_status` is `refund_pending` whenever **any** part awaits a refund, a cancelled part included.
 
-**Holds (how long a placed order keeps the piece unconfirmed):** transfer without confirmed payment → `payment.due_at` (48 h; the first proof extends it to ≥ 24 h from upload); COD/pickup by a customer → 24 h; COD/pickup by a guest → 6 h; confirmed pickup → +3 days to collect; confirmed door orders → until delivered or cancelled. Then `expired`.
+**Holds (how long a placed order keeps the piece unconfirmed):** transfer without confirmed payment → `payment.due_at` (48 h; the first proof extends it to ≥ 24 h from upload); Flash unpaid → `payment.due_at` (`payment_window_minutes`, 30 by default); COD/pickup by a customer → 24 h; COD/pickup by a guest → 6 h; confirmed pickup → +3 days to collect; confirmed door orders → until delivered or cancelled. Then `expired`.
 
 ## 14. Gotchas
 
@@ -1231,6 +1385,7 @@ Timeline keys: `placed`, `confirmed`, `preparing`, `shipped` (door) or `ready_fo
 18. **Multipart uploads**: don't set `Content-Type` manually; the browser adds the boundary.
 19. **CORS without credentials**: bearer header only, no cookies.
 20. **Rate limits**: debounce search suggestions; disable buttons while a request is in flight (especially coupon, quote and place order).
+21. **Never treat returning from Flash as paid.** Flash does not redirect back; poll `GET /orders/{number}` until `payment_status` is `paid` (§11.4a).
 
 ## 15. Not in v1 (hide in the UI)
 
@@ -1239,17 +1394,17 @@ Timeline keys: `placed`, `confirmed`, `preparing`, `shipped` (door) or `ready_fo
 | OTP / SMS (register verification, OTP login, SMS password reset, phone change) | `phone_verified` is always `false`; register logs in directly |
 | Self-service password reset | WhatsApp the store; staff set a temporary password |
 | Google / Apple login | — |
-| Card payment gateway | `gateway` always unavailable; `payment.action` / `card_last4` always `null`; no `POST /orders/{number}/pay` |
+| InstaPay through Flash, other card gateways | `gateway` is Flash wallet + cards only ([FLASH-STOREFRONT.md](FLASH-STOREFRONT.md)) |
 | Budget calculator, `POST /cart/bundle` | `features.budget_calculator` always false |
 | Price-drop / gold-price alerts, notifications feed | wishlist has no alerts |
 | Newsletter / daily price email | home never returns `newsletter` / `budget_teaser` |
 | Reorder («اطلبه تاني») | unique pieces |
 | English / LTR | `Accept-Language` ignored |
-| Partial cancellation / partial returns / exchanges online | whole-order return only; exchange in-store |
+| Partial returns within a part / exchanges online | a return covers a whole part (one store's share); exchange in-store |
 | Custom domains | handle URLs only |
 | ETA e-receipt for online orders | the receipt is a printable HTML page |
 
-## 16. Endpoint index (51)
+## 16. Endpoint index (58)
 
 | # | Method | Path | Auth | Tag |
 |---|---|---|---|---|
@@ -1259,6 +1414,7 @@ Timeline keys: `placed`, `confirmed`, `preparing`, `shipped` (door) or `ready_fo
 | 4 | GET | `/categories` | public | Store & content |
 | 5 | GET | `/pages` | public | Store & content |
 | 6 | GET | `/pages/{slug}` | public | Store & content |
+| 6a | GET | `/menus` | public | Store & content |
 | 7 | GET | `/products` | optional | Catalog |
 | 8 | GET | `/products/{slug}` | optional | Catalog |
 | 9 | GET | `/search` | optional | Catalog |
@@ -1304,3 +1460,9 @@ Timeline keys: `placed`, `confirmed`, `preparing`, `shipped` (door) or `ready_fo
 | 49 | POST | `/reviews` | customer | Reviews |
 | 50 | POST | `/visits` | public | Analytics |
 | 51 | POST | `/api/v1/ecommerce/webhooks/{provider}/{handle}` | provider | Webhooks |
+| 52 | GET | `/redirects/resolve` | public | SEO (§11.12) |
+| 53 | POST | `/not-found` | public | SEO (§11.12) |
+| 54 | GET | `/sitemap` | public | SEO (§11.12) |
+| 55 | GET | `/sitemap.xml` | public | SEO (§11.12) |
+| 56 | POST | `/orders/{number}/pay` | owner/key + Idempotency-Key | Orders & tracking (Flash) |
+| 57 | POST | `/api/v1/ecommerce/webhooks/flash` | Flash signature | Webhooks |

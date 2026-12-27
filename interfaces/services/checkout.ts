@@ -60,8 +60,17 @@ export interface ShippingLocationsResponse extends Envelope {
   governorates: Governorate[];
 }
 
+/** Shown as drawn; neither gift option is selectable yet. */
+export interface ShippingPackaging {
+  default: { name: string; note: string | null };
+  /** price 0 means free. */
+  gift_box: { name: string; note: string | null; price: Money; selectable: false } | null;
+  gift_card: { max_length: number; selectable: false } | null;
+}
+
 export interface ShippingMethodsResponse extends Envelope {
   shipping_methods: ShippingMethod[];
+  stores?: { store: unknown; shipping_methods: ShippingMethod[]; packaging: ShippingPackaging | null }[];
 }
 
 export interface PaymentMethodsResponse extends Envelope {

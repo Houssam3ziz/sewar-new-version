@@ -29,7 +29,7 @@ export default async function HeroSection({ store }: { store: StoreConfig | null
   const poster = hero ? (hero.video?.poster ?? hero.image ?? undefined) : "/thumb.jpg";
 
   return (
-    <section className="relative flex h-[68vh] min-h-[430px] max-h-[680px] w-full items-end justify-start overflow-hidden transform-3d sm:h-[88vh] sm:min-h-125 sm:max-h-[710px] sm:items-center">
+    <section className="relative flex h-[80vh] min-h-[520px] max-h-[760px] w-full items-end justify-start overflow-hidden transform-3d sm:h-[92vh] sm:min-h-[600px] sm:max-h-[860px] sm:items-center">
       {hero && !hero.video ? (
         hero.image ? (
           // eslint-disable-next-line @next/next/no-img-element -- store-uploaded image on the API host

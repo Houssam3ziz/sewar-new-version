@@ -162,8 +162,8 @@ export async function getShabkaSuggestions(
   let pricesAt: string | null = null;
   const pieces: ShabkaResult["pieces"] = [];
 
-  for (const { piece, karat } of ordered) {
-    const karats = karat ? [karat] : query.karats;
+  for (const { piece, karats: pieceKarats } of ordered) {
+    const karats = pieceKarats?.length ? pieceKarats : query.karats;
     const share = weightLeft > 0 ? Math.floor((remaining * piece.weight) / weightLeft) : 0;
     weightLeft -= piece.weight;
     const ask = (searchKarats: StorefrontKarat[]) =>

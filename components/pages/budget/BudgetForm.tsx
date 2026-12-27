@@ -52,37 +52,43 @@ const chip = (active: boolean) =>
     active ? "bg-primary text-white" : "bg-bg text-textprimary hover:bg-border",
   );
 
-/** Figma «Karat picker» (3554:47383 / 3552:47387): segmented, one choice. */
+/**
+ * Figma «Karat picker» (3554:47383 / 3552:47387): segmented. One choice, or
+ * several with `multiple` (each segment toggles; `onChange` gets the toggled value).
+ */
 function Segments<T extends string | number>({
   options,
   value,
   onChange,
   size = "md",
   label,
+  multiple = false,
 }: {
   options: { value: T; label: string }[];
-  value: T;
+  value: T | T[];
   onChange: (value: T) => void;
   /** md = the form-wide control (dark when on), sm = inside a piece card (gold). */
   size?: "md" | "sm";
   label: string;
+  multiple?: boolean;
 }) {
   return (
     <div
-      role="radiogroup"
+      role={multiple ? "group" : "radiogroup"}
       aria-label={label}
       className={cn(
         "flex gap-1 border border-border p-0.75",
         size === "md" ? "rounded-xl bg-bg" : "rounded-[10px] bg-white",
       )}>
       {options.map((option) => {
-        const active = option.value === value;
+        const active = Array.isArray(value) ? value.includes(option.value) : option.value === value;
         return (
           <button
             key={option.value}
             type="button"
-            role="radio"
-            aria-checked={active}
+            role={multiple ? undefined : "radio"}
+            aria-checked={multiple ? undefined : active}
+            aria-pressed={multiple ? active : undefined}
             onClick={() => onChange(option.value)}
             className={cn(
               "min-w-0 flex-1 text-xs leading-4.5 font-bold whitespace-nowrap transition-colors",
@@ -117,9 +123,9 @@ export interface BudgetFormProps {
   /** Shabka: one karat for every piece, or «متنوع». */
   karatMode: ShabkaKaratMode;
   onKaratModeChange: (mode: ShabkaKaratMode) => void;
-  /** Shabka: each piece's karat (follows `karatMode` unless «متنوع»). */
-  pieceKarats: Record<ShabkaPieceKey, StorefrontKarat>;
-  onPieceKaratChange: (key: ShabkaPieceKey, karat: StorefrontKarat) => void;
+  /** Shabka: each piece's karat(s) — multi-select; follows `karatMode` unless «متنوع». */
+  pieceKarats: Record<ShabkaPieceKey, StorefrontKarat[]>;
+  onPieceKaratToggle: (key: ShabkaPieceKey, karat: StorefrontKarat) => void;
   minWeight: number;
   onMinWeightChange: (grams: number) => void;
   pieces: IBudgetPieceCategory[];
@@ -222,7 +228,7 @@ export default function BudgetForm(props: BudgetFormProps) {
           {props.pieces.length > 0 && (
             <Section
               title="عايز الشبكة تحتوي على"
-              hint="علّم القطع اللي عايزها، وتقدر تغيّر عيار أي قطعة لوحدها">
+              hint="علّم القطع اللي عايزها، وتقدر تختار عيار أو أكتر لكل قطعة لوحدها">
               {/* Our priority order (ring, mahbas, …), not the mock's. */}
               <ul className="flex flex-col gap-2">
                 {props.pieces.map((piece) => {
@@ -280,10 +286,11 @@ export default function BudgetForm(props: BudgetFormProps) {
                       {checked && (
                         <Segments<StorefrontKarat>
                           size="sm"
-                          label={`عيار ${piece.label}`}
+                          multiple
+                          label={`عيار ${piece.label} (تقدر تختار أكتر من عيار)`}
                           options={karatOptions}
-                          value={props.pieceKarats[piece.key]}
-                          onChange={(karat) => props.onPieceKaratChange(piece.key, karat)}
+                          value={props.pieceKarats[piece.key] ?? []}
+                          onChange={(karat) => props.onPieceKaratToggle(piece.key, karat)}
                         />
                       )}
                     </li>

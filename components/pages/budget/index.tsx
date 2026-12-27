@@ -60,11 +60,12 @@ export default function BudgetCalculator({
   const [bullionKarat, setBullionKarat] = useState<StorefrontKarat>(24);
   // Shabka: one karat for every piece, or «متنوع» with a karat per piece.
   const [karatMode, setKaratMode] = useState<ShabkaKaratMode>(defaultShabkaKarat);
-  const [pieceKarats, setPieceKarats] = useState<Record<ShabkaPieceKey, StorefrontKarat>>(
+  // Each piece can take one or more karats (multi-select inside its card).
+  const [pieceKarats, setPieceKarats] = useState<Record<ShabkaPieceKey, StorefrontKarat[]>>(
     () =>
       Object.fromEntries(
-        categories.pieces.map((piece) => [piece.key, defaultShabkaKarat]),
-      ) as Record<ShabkaPieceKey, StorefrontKarat>,
+        categories.pieces.map((piece) => [piece.key, [defaultShabkaKarat]]),
+      ) as Record<ShabkaPieceKey, StorefrontKarat[]>,
   );
   const [minWeight, setMinWeight] = useState(1);
   const [priority, setPriority] = useState<ShabkaPriority>("weight_desc");
@@ -106,19 +107,19 @@ export default function BudgetCalculator({
       };
     }
     if (chosenPieces.length === 0) return "اختار قطعة واحدة على الأقل للشبكة.";
-    // One karat → every piece in it; «متنوع» → each piece in its own karat.
+    // One karat → every piece in it; «متنوع» → each piece in its own karat(s).
     const pieces = splitBudget(budget, chosenPieces).map((entry) => ({
       ...entry,
-      karat:
+      karats: (
         karatMode === "mixed"
-          ? (pieceKarats[entry.piece.key] ?? defaultShabkaKarat)
-          : karatMode,
+          ? (pieceKarats[entry.piece.key]?.length ? pieceKarats[entry.piece.key] : [defaultShabkaKarat])
+          : [karatMode]) as StorefrontKarat[],
     }));
     return {
       mode,
       query: {
         budget,
-        karats: [...new Set(pieces.map((entry) => entry.karat))].sort((a, b) => b - a),
+        karats: [...new Set(pieces.flatMap((entry) => entry.karats))].sort((a, b) => b - a),
         priority,
         pieces,
       },
@@ -258,16 +259,22 @@ export default function BudgetCalculator({
               setPieceKarats(
                 (current) =>
                   Object.fromEntries(
-                    Object.keys(current).map((key) => [key, next]),
-                  ) as Record<ShabkaPieceKey, StorefrontKarat>,
+                    Object.keys(current).map((key) => [key, [next]]),
+                  ) as Record<ShabkaPieceKey, StorefrontKarat[]>,
               );
             }
           }}
           pieceKarats={pieceKarats}
-          onPieceKaratChange={(key, karat) => {
-            setPieceKarats((current) => ({ ...current, [key]: karat }));
-            // Changing one piece away from the shared karat means «متنوع».
-            if (karatMode !== karat) setKaratMode("mixed");
+          onPieceKaratToggle={(key, karat) => {
+            const current = pieceKarats[key] ?? [defaultShabkaKarat];
+            const next = current.includes(karat)
+              ? current.length > 1
+                ? current.filter((item) => item !== karat)
+                : current // a piece keeps at least one karat
+              : [...current, karat].sort((a, b) => a - b);
+            setPieceKarats((all) => ({ ...all, [key]: next }));
+            // Anything other than exactly the shared karat counts as «متنوع».
+            if (!(next.length === 1 && next[0] === karatMode)) setKaratMode("mixed");
           }}
           minWeight={minWeight}
           onMinWeightChange={setMinWeight}

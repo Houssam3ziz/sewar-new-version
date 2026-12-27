@@ -163,6 +163,8 @@ export interface OrderLine {
   gross_grams: number;
   net_grams: number;
   line_total: Money;
+  /** Owner only: delivered/completed and not reviewed yet (WEB-API §10.5). */
+  can_review?: boolean;
 }
 
 export interface OrderDetail extends Omit<PlacedOrder, "payment" | "totals" | "access_key"> {

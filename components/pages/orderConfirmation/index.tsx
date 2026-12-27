@@ -36,6 +36,7 @@ import {
   type ReturnRequestAttempt,
 } from "@/services/orders";
 import { covertToArabicNumber } from "@/utils/formatters";
+import WriteReview, { ReviewSentNote } from "./WriteReview";
 
 type LoadState =
   | { kind: "loading" }
@@ -50,10 +51,13 @@ const ar = covertToArabicNumber;
 export default function OrderConfirmation({
   orderNumber,
   returnsPolicy = null,
+  reviewsEnabled = false,
 }: {
   orderNumber: string;
   /** `store.returns` from GET /store; null when the store config could not load. */
   returnsPolicy?: StoreReturns | null;
+  /** `store.features.reviews`: «اكتب تقييم» on lines with `can_review`. */
+  reviewsEnabled?: boolean;
 }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [reload, setReload] = useState(0);
@@ -147,6 +151,7 @@ export default function OrderConfirmation({
       order={state.order}
       flash={{ deadlineHit, onDeadlinePassed, onOrder, refresh }}
       returnsPolicy={returnsPolicy}
+      reviewsEnabled={reviewsEnabled}
     />
   );
 }
@@ -163,11 +168,15 @@ function OrderView({
   order,
   flash,
   returnsPolicy,
+  reviewsEnabled,
 }: {
   order: OrderDetail;
   flash: FlashControls;
   returnsPolicy: StoreReturns | null;
+  reviewsEnabled: boolean;
 }) {
+  // Lines reviewed in this visit (slug → already reviewed before), kept after the re-read hides the form.
+  const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
   // The due time passed and the server still says pending: show expired.
   const expiredLocally = flash.deadlineHit && isAwaitingFlashPayment(order);
   const hero = heroFor(order, expiredLocally);
@@ -218,31 +227,54 @@ function OrderView({
             </Card>
           )}
 
-          <Card title="ملخص الطلب">
+          <Card title="ملخص الطلب" id="reviews">
             <ul>
               {order.lines.map((line, index) => (
                 <li
                   key={`${line.sku ?? line.name}-${index}`}
-                  className="flex items-center gap-3.5 border-b border-border py-3 first:pt-0 last:pb-4"
+                  className="border-b border-border py-3 first:pt-0 last:pb-4"
                 >
-                  <div className="relative size-[62px] shrink-0 overflow-hidden rounded-[14px] bg-bg">
-                    {line.image ? (
-                      <Image src={line.image} alt="" fill unoptimized className="object-cover" />
+                  <div className="flex items-center gap-3.5">
+                    <div className="relative size-[62px] shrink-0 overflow-hidden rounded-[14px] bg-bg">
+                      {line.image ? (
+                        <Image src={line.image} alt="" fill unoptimized className="object-cover" />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-[10px] text-secondary">
+                          صورة
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold leading-[1.45] text-textprimary">{line.name}</p>
+                      <p className="mt-0.5 text-[11.5px] leading-[1.45] text-secondary">
+                        عيار {ar(line.karat)} — {ar(line.gross_grams)} جم
+                        {line.qty > 1 && ` · الكمية ${ar(line.qty)}`}
+                        {line.options?.size && ` · مقاس ${ar(line.options.size)}`}
+                      </p>
+                    </div>
+                    <Price value={line.line_total} />
+                  </div>
+                  {/* Full row width below the line, so the form isn't squeezed on mobile. */}
+                  <div className="sm:ps-[76px]">
+                    {line.product_slug && line.product_slug in reviewed ? (
+                      <ReviewSentNote alreadyReviewed={reviewed[line.product_slug]} />
                     ) : (
-                      <span className="flex h-full items-center justify-center text-[10px] text-secondary">
-                        صورة
-                      </span>
+                      reviewsEnabled &&
+                      line.can_review &&
+                      line.product_slug && (
+                        <WriteReview
+                          orderNumber={order.number}
+                          productSlug={line.product_slug}
+                          productName={line.name}
+                          onReviewed={(alreadyReviewed) => {
+                            const slug = line.product_slug as string;
+                            setReviewed((current) => ({ ...current, [slug]: alreadyReviewed }));
+                            flash.refresh();
+                          }}
+                        />
+                      )
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold leading-[1.45] text-textprimary">{line.name}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-[1.45] text-secondary">
-                      عيار {ar(line.karat)} — {ar(line.gross_grams)} جم
-                      {line.qty > 1 && ` · الكمية ${ar(line.qty)}`}
-                      {line.options?.size && ` · مقاس ${ar(line.options.size)}`}
-                    </p>
-                  </div>
-                  <Price value={line.line_total} />
                 </li>
               ))}
             </ul>
@@ -1158,9 +1190,9 @@ function AddressBlock({ order }: { order: OrderDetail }) {
 }
 
 // ── Building blocks ──────────────────────────────────────────────────
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section className="rounded-[20px] border border-border bg-white px-4 py-5 sm:px-[22px]">
+    <section id={id} className="scroll-mt-28 rounded-[20px] border border-border bg-white px-4 py-5 sm:px-[22px]">
       <h2 className="mb-4 text-base font-bold text-textprimary">{title}</h2>
       {children}
     </section>

@@ -148,7 +148,7 @@ export interface OrderPlacementAttempt {
   readonly bodyJson: string;
 }
 
-function createIdempotencyKey(): string {
+export function createIdempotencyKey(): string {
   const cryptoApi = globalThis.crypto;
   if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
   const bytes = cryptoApi.getRandomValues(new Uint8Array(16));

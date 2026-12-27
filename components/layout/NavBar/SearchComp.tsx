@@ -135,7 +135,7 @@ export default function SearchComp() {
   };
 
   return (
-    <div className="w-auto min-w-0 xl:relative xl:w-full">
+    <div className="w-auto min-w-0 xl:relative xl:w-95 xl:shrink">
       <button
         type="button"
         aria-label="البحث عن المنتجات"
@@ -166,8 +166,8 @@ export default function SearchComp() {
             navigateToSearch();
           }}>
           <TextField
-            parent_classname="bg-bg! rounded-2xl pr-3"
-            className="grow py-3 pr-10"
+            parent_classname="bg-bg! rounded-[14px] pr-3"
+            className="grow py-3 pr-10 text-[13.5px]"
             onChange={(event) => {
               const nextQuery = event.target.value;
               setQuery(nextQuery);

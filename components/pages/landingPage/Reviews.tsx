@@ -52,8 +52,7 @@ export default async function Reviews() {
         </p>
       ) : (
         <>
-          <section className="relative mt-5 overflow-hidden rounded-2xl bg-[#120f0d] px-4 py-5 text-white dir-rtl sm:px-8 sm:py-6">
-            <div className="pointer-events-none absolute -bottom-32 -right-32 h-100 w-100 rounded-full bg-[#d4af37]/10 blur-2xl" />
+          <section className="relative mt-5 overflow-hidden rounded-2xl bg-linear-[166deg] from-bDeep from-10% via-bDeep via-87% to-primary px-4 py-5 text-white sm:rounded-[22px] sm:ps-8 sm:pe-7 sm:py-6">
             <div className={`grid w-full grid-cols-2 items-center gap-3 ${desktopColumns} lg:place-items-center lg:justify-between`}>
               <div className="col-span-2 flex items-center gap-3 justify-self-start lg:col-span-1 lg:gap-5">
                 <h2 className="text-3xl font-black sm:text-[44px]">{oneDecimal.format(summary.average)}</h2>
@@ -65,15 +64,15 @@ export default async function Reviews() {
                       </div>
                     ))}
                   </div>
-                  <p className="text-xs font-medium">من {covertToArabicNumber(summary.count)} تقييم موثّق</p>
+                  <p className="text-xs font-medium text-white/80">من {covertToArabicNumber(summary.count)} تقييم موثّق</p>
                 </div>
               </div>
               {stats.map((stat) => (
                 <div
                   key={stat.label}
                   className="col-span-1 flex w-full grow flex-col items-center justify-center border-e border-e-white/16 lg:col-span-1">
-                  <h3 className="font-bold text-[20px]">{stat.value}</h3>
-                  <p className="text-[12px] font-medium text-secondary">{stat.label}</p>
+                  <h3 className="font-bold text-[20px] leading-[1.2]">{stat.value}</h3>
+                  <p className="text-[12px] font-medium text-white/80">{stat.label}</p>
                 </div>
               ))}
               {/* Writing a review needs a delivered order (POST /reviews): not built yet. */}
@@ -91,7 +90,7 @@ export default async function Reviews() {
               {reviews.map((review) => (
                 <div
                   key={review.id}
-                  className="border border-border shadow-xl rounded-2xl pb-3 pt-5.5 px-5 flex flex-col gap-3">
+                  className="border border-border bg-white shadow-[0_4px_18px_rgba(42,33,26,0.05)] rounded-[22px] pb-3 pt-5.5 px-5 flex flex-col gap-3">
                   <div className="flex justify-between items-center">
                     <div className="flex gap-3 items-center">
                       <div className="flex justify-center items-center bg-bg w-5 h-5 p-6 rounded-full ">
@@ -113,7 +112,7 @@ export default async function Reviews() {
                     </div>
                   </div>
                   {review.text && (
-                    <h5 className="text-sm text-[#2A211A] border-b-2 pb-5 border-b-border">{review.text}</h5>
+                    <h5 className="text-sm text-textprimary border-b pb-5 border-b-border">{review.text}</h5>
                   )}
                   {review.product && (
                     <div className="flex gap-2">

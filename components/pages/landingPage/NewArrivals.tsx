@@ -54,6 +54,7 @@ async function NewArrivalsProducts({
           }
           showActions
           wishlistEnabled={wishlistEnabled}
+          priceNote="بسعر الذهب اليوم"
         />
       ))}
     </div>

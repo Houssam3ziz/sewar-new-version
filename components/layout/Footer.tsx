@@ -191,8 +191,8 @@ export default async function Footer({
 
   return (
     <footer className="bg-bDeep px-5 sm:px-8 lg:px-20">
-      <div className="grid grid-cols-1 gap-7 border-b border-b-white/12 pb-8 pt-10 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-5 lg:pb-10 lg:pt-14">
-        <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-5 border-b border-b-white/12 pb-6 pt-8 sm:grid-cols-2 sm:gap-8 sm:pb-8 sm:pt-10 lg:grid-cols-4 lg:gap-15 lg:pb-8.5 lg:pt-14">
+        <div className="flex flex-col items-center gap-3.5 text-center sm:items-start sm:text-start">
           <Image
             alt={store?.name || "سِوار"}
             src={store?.logo?.dark || store?.logo?.light || "/logo.svg"}
@@ -201,15 +201,15 @@ export default async function Footer({
             unoptimized
           />
           {(store?.tagline || store?.description) && (
-            <p className="text-secondary text-[13px] max-w-10/12">
+            <p className="text-secondary text-[13px] leading-[1.45] sm:max-w-10/12">
               {store?.tagline || store?.description}
             </p>
           )}
           {socials.length > 0 && (
-            <div className="flex gap-1">
+            <div className="flex gap-2.5">
               {socials.map(([name, href]) => (
                 <a
-                  className="bg-white/10 p-2.5 rounded-xl cursor-pointer text-white text-xs font-bold"
+                  className="flex size-10 cursor-pointer items-center justify-center rounded-[13px] bg-white/10 text-xs font-bold text-white"
                   key={name}
                   href={href}
                   target="_blank"
@@ -222,25 +222,28 @@ export default async function Footer({
           )}
         </div>
         {columns.map((column) => (
-          <div key={column.title} className="flex flex-col gap-2 col-span-1">
-            <h5 className="font-bold text-[15px] text-white">{column.title}</h5>
+          <div key={column.title} className="col-span-1 flex flex-col gap-1.5 lg:gap-3">
+            <h5 className="font-bold text-sm leading-[1.45] text-white sm:text-[15px]">{column.title}</h5>
+            {/* Mobile design: one wrapped line of «·»-separated links; sm+: a column. */}
+            <div className="flex flex-wrap gap-x-1.5 gap-y-1 sm:flex-col sm:gap-2 lg:gap-3">
             {column.links.map((link) =>
               isExternalHref(link.href) ? (
                 <a
-                  className="min-w-0 break-all text-secondary text-[14px]"
+                  className="min-w-0 break-all text-[12px] leading-[1.45] text-secondary not-first:before:me-1.5 not-first:before:content-['·'] sm:text-[13px] sm:not-first:before:content-none"
                   href={link.href}
                   key={`${link.label}:${link.href}`}>
                   {link.label}
                 </a>
               ) : (
                 <Link
-                  className="min-w-0 break-all text-secondary text-[14px]"
+                  className="min-w-0 break-all text-[12px] leading-[1.45] text-secondary not-first:before:me-1.5 not-first:before:content-['·'] sm:text-[13px] sm:not-first:before:content-none"
                   href={link.href}
                   key={`${link.label}:${link.href}`}>
                   {link.label}
                 </Link>
               ),
             )}
+            </div>
           </div>
         ))}
       </div>
@@ -265,9 +268,10 @@ export default async function Footer({
           })}
         </ul>
       )}
-      <div className="flex flex-col gap-2 py-6 text-[11px] text-secondary sm:flex-row sm:justify-between sm:py-8 sm:text-[12.5px] lg:py-10">
+      <div className="flex flex-col items-center gap-2 py-5 text-center text-[11px] leading-[1.45] text-secondary sm:flex-row sm:justify-between sm:py-8 sm:text-start sm:text-[12.5px] lg:py-8.5">
         <p>
-          © {new Date().getFullYear()} {store?.name || "سِوار"} — جميع الحقوق
+          © {new Date().getFullYear().toLocaleString("ar-EG", { useGrouping: false })}{" "}
+          {store?.name || "سِوار"} — جميع الحقوق
           محفوظة
         </p>
         {paymentLabels.length > 0 && <p>{paymentLabels.join(" · ")}</p>}

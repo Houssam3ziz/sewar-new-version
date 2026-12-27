@@ -45,12 +45,12 @@ export default function DeductionAndLocation({
 
   return (
     <div className="mt-10 flex flex-col gap-8 px-5 sm:px-8 lg:px-20">
-      <div className="flex flex-col items-start justify-between gap-5 rounded-3xl bg-bg p-5 sm:flex-row sm:items-center sm:p-7">
-        <div className="">
+      <div className="flex flex-col items-start justify-between gap-5 rounded-3xl bg-bg p-5 sm:flex-row sm:items-center sm:p-7 lg:min-h-50 lg:rounded-[26px] lg:px-12">
+        <div className="flex flex-col gap-2">
           <div className="self-start w-max bg-primary font-bold text-[11.5px] px-3 text-white py-1.5 rounded-full">
             لفترة محدودة
           </div>
-          <h2 className="text-2xl font-black sm:text-[36px]">
+          <h2 className="text-2xl font-black leading-[1.2] sm:text-[36px]">
             خصم ٥٠٪ على المصنعية
           </h2>
           <p className="text-sm text-secondary">
@@ -59,24 +59,24 @@ export default function DeductionAndLocation({
           </p>
         </div>
         <ButtonComp
-          className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white sm:w-auto"
+          className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white sm:h-14 sm:w-auto sm:rounded-2xl sm:px-8 sm:py-0 sm:text-[15.5px]"
           link="/products"
           text="تسوّق العرض"
           type="button"
         />
       </div>
-      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border lg:grid-cols-11">
-        <div className="flex flex-col justify-center gap-2 p-5 sm:p-8 lg:col-span-6 lg:py-11 lg:ps-12">
-          <h2 className="text-2xl font-black sm:text-[30px]">
+      <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-border lg:grid-cols-[9fr_7fr]">
+        <div className="flex flex-col justify-center gap-3.5 p-5 sm:p-8 lg:px-12 lg:py-15">
+          <h2 className="text-2xl font-black sm:text-[28px]">
             {showroom?.name || "زور معرضنا"}
           </h2>
           {contactDetails.map((info) => (
             <div className="flex gap-3 items-center" key={info.label}>
-              <div className="bg-bg rounded-xl p-2">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-bg">
                 <Image
                   alt={info.label}
-                  width={20}
-                  height={20}
+                  width={19}
+                  height={19}
                   src={info.icon}
                 />
               </div>
@@ -90,7 +90,7 @@ export default function DeductionAndLocation({
             </div>
           ))}
         </div>
-        <div className="flex min-h-[220px] items-center justify-center lg:col-span-5 lg:h-full">
+        <div className="flex min-h-[220px] items-center justify-center lg:h-full">
           <Location geo={showroom?.geo ?? null} address={address ?? null} />
         </div>
       </div>

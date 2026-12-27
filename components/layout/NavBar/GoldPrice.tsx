@@ -29,7 +29,7 @@ export default async function GoldPrice() {
   const goldList = goldPrices.karats;
 
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 px-4 py-2 sm:px-8 lg:px-20">
+    <div className="flex min-w-0 items-center justify-between gap-3 bg-bg px-4 py-2.5 sm:bg-white sm:px-8 sm:py-4 lg:px-20">
       <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden sm:gap-6 lg:gap-10">
         <div className="flex shrink-0 items-center gap-2">
           <div className="size-2 rounded-full bg-success" />
@@ -38,7 +38,7 @@ export default async function GoldPrice() {
             <span className="hidden sm:inline">أسعار الذهب اليوم</span>
           </h3>
         </div>
-        <div className="flex min-w-0 items-center gap-4 whitespace-nowrap sm:gap-6">
+        <div className="flex min-w-0 items-center gap-4 whitespace-nowrap sm:gap-7">
           {goldList.map((gold, index) => (
             <div className="flex gap-2 items-center" key={index}>
               <p className="text-[10px] font-medium text-secondary sm:text-sm">

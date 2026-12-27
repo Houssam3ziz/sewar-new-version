@@ -6,12 +6,17 @@ import { usePathname } from "next/navigation";
 import { LayoutGrid, X } from "lucide-react";
 import { useEffect } from "react";
 import { useMobileNavPanel } from "./mobilePanel";
+import { useAuthStore } from "@/config/zustand/authStore";
 
-export default function Links() {
+export default function Links({
+  wishlistEnabled,
+}: {
+  wishlistEnabled: boolean;
+}) {
   const currentPath = usePathname();
   return (
     <>
-      <nav className="hidden gap-6 px-8 xl:order-2 xl:flex">
+      <nav className="hidden gap-7.5 text-[14.5px] xl:order-2 xl:ms-7 xl:flex">
         {navlinks.map((link) => (
           <Link
             className={`${
@@ -25,12 +30,30 @@ export default function Links() {
           </Link>
         ))}
       </nav>
-      <MobileLinks currentPath={currentPath} />
+      <MobileLinks currentPath={currentPath} wishlistEnabled={wishlistEnabled} />
     </>
   );
 }
 
-function MobileLinks({ currentPath }: { currentPath: string }) {
+function MobileLinks({
+  currentPath,
+  wishlistEnabled,
+}: {
+  currentPath: string;
+  wishlistEnabled: boolean;
+}) {
+  const signedIn = useAuthStore(
+    (state) => state.status === "authenticated" && state.customer !== null,
+  );
+  // Design: the mobile header keeps only menu · logo · cart · search, so the account and
+  // wishlist links live in this menu (same targets as AccountLink / WishlistLink).
+  const links = [
+    ...navlinks,
+    ...(wishlistEnabled
+      ? [{ name: "المفضلة", link: signedIn ? "/account/wishlist" : "/account" }]
+      : []),
+    { name: "حسابي", link: signedIn ? "/account/orders" : "/account" },
+  ];
   const isOpen = useMobileNavPanel((state) => state.activePanel === "menu");
   const toggle = useMobileNavPanel((state) => state.toggle);
   const close = useMobileNavPanel((state) => state.close);
@@ -60,7 +83,7 @@ function MobileLinks({ currentPath }: { currentPath: string }) {
           id="mobile-storefront-navigation"
           aria-label="القائمة الرئيسية"
           className="absolute inset-s-0 top-full z-50 mt-2 flex w-52 flex-col rounded-2xl border border-border bg-white p-2 shadow-xl">
-          {navlinks.map((link) => (
+          {links.map((link) => (
             <Link
               className={`rounded-xl px-4 py-3 text-sm ${
                 currentPath === link.link
@@ -68,7 +91,7 @@ function MobileLinks({ currentPath }: { currentPath: string }) {
                   : "font-medium text-textprimary"
               }`}
               href={link.link}
-              key={link.link}
+              key={link.name}
               onClick={close}>
               {link.name}
             </Link>

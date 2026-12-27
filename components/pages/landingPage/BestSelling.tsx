@@ -69,9 +69,9 @@ export default function BestSelling({
         />
       )}
       {loadingProducts ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <div className="-mx-5 flex gap-3 overflow-hidden px-5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:px-0 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index: number) => (
-            <Skeleton key={index} className=" min-h-87 w-full" />
+            <Skeleton key={index} className="min-h-87 w-47.5 shrink-0 sm:w-full" />
           ))}
         </div>
       ) : isSuccessProducts ? (
@@ -80,20 +80,25 @@ export default function BestSelling({
             لا توجد منتجات الأكثر مبيعاً في هذا التصنيف حالياً.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          // Mobile design: one swipeable row; desktop: 4-column grid.
+          <div className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
             {products.products.map((product) => (
-              <StorefrontProductCard
+              <div
                 key={product.id}
-                product={product}
-                productHref={
-                  product.slug
-                    ? `/products/${encodeURIComponent(product.slug)}`
-                    : null
-                }
-                badge="best_seller"
-                showActions
-                wishlistEnabled={wishlistEnabled}
-              />
+                className="w-47.5 shrink-0 snap-start sm:w-auto">
+                <StorefrontProductCard
+                  product={product}
+                  productHref={
+                    product.slug
+                      ? `/products/${encodeURIComponent(product.slug)}`
+                      : null
+                  }
+                  badge="best_seller"
+                  showActions
+                  wishlistEnabled={wishlistEnabled}
+                  priceNote="بسعر الذهب اليوم"
+                />
+              </div>
             ))}
           </div>
         )

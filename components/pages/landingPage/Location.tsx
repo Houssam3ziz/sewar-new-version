@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import {
   APIProvider,
   Map,
@@ -28,10 +29,11 @@ export default function Location({
 
     return (
       <a
-        className="flex h-full min-h-48 w-full items-center justify-center bg-bg px-6 text-center text-sm font-bold text-theme"
+        className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-linear-to-br from-bg to-border px-6 text-center text-sm font-bold text-theme lg:min-h-80"
         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
         target="_blank"
         rel="noreferrer">
+        <Image alt="" aria-hidden="true" src="/icons/location.svg" width={64} height={64} />
         عرض الموقع على خرائط Google
       </a>
     );

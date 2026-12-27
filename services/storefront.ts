@@ -68,6 +68,24 @@ export async function getStorefrontProductDetail(
   return response.data.product;
 }
 
+/** GET /pages — published CMS pages `{slug, title}` (WEB-API §10.1). Empty on any failure: links just hide. */
+export async function getStorefrontPages(): Promise<{ slug: string; title: string }[]> {
+  try {
+    const data = await fetchStorefront<{ pages?: unknown }>("pages");
+    if (!Array.isArray(data?.pages)) return [];
+    return data.pages.filter(
+      (page): page is { slug: string; title: string } =>
+        typeof page === "object" &&
+        page !== null &&
+        typeof (page as { slug?: unknown }).slug === "string" &&
+        typeof (page as { title?: unknown }).title === "string",
+    );
+  } catch (error) {
+    console.error("Failed to load storefront pages:", error);
+    return [];
+  }
+}
+
 export async function getStorefrontPage(
   slug: string,
 ): Promise<StorefrontPage | null> {

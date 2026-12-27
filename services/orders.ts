@@ -19,8 +19,10 @@ import type {
   PlacedOrder,
   OrderDetail,
   OrderDetailResponse,
+  ReturnReasonCode,
 } from "@/interfaces/services/orders";
 import type { Cart, CartResponse } from "@/interfaces/services/webApi";
+import { covertToArabicNumber } from "@/utils/formatters";
 
 /**
  * The only API base URL that may receive `POST /orders` for now: the demo
@@ -678,6 +680,7 @@ export type PaymentMethodChangeFailureKind =
   | PayFailureKind
   | "payment_method_unavailable"
   | "price_changed"
+  | "transfer_channel_required"
   | "validation";
 
 export type PaymentMethodChangeResult =
@@ -761,6 +764,9 @@ function classifyPaymentMethodChangeError(
   if (error.code === "retry_same_request" || error.code === "idempotency_request_in_progress") {
     return { ok: false, kind: "network", message: payFallbackMessages.network, reuseAttempt: true, ...base };
   }
+  if (error.code === "transfer_channel_required") {
+    return { ok: false, kind: "transfer_channel_required", message: "اختار قناة التحويل وجرّب تاني.", reuseAttempt: false, ...base };
+  }
   if (error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
     return { ok: false, kind: "validation", message: error.message || "راجع البيانات وجرّب تاني.", reuseAttempt: false, ...base, fieldErrors: error.fieldErrors };
   }
@@ -790,6 +796,171 @@ export async function submitPaymentMethodChange(
           ? 3000
           : Math.max(1, failure.retryAfterSeconds ?? sendNumber) * 1000,
       );
+    }
+  }
+}
+
+// ── Returns: POST /orders/{number}/return-request (WEB-API §10.6) ────
+export interface ReturnRequestBody {
+  reason_code: ReturnReasonCode;
+  /** Optional, ≤ 500 chars. */
+  note?: string;
+}
+
+/** One «إرسال طلب الاسترجاع» press: the key and body never change on retries. */
+export interface ReturnRequestAttempt {
+  readonly orderNumber: string;
+  readonly idempotencyKey: string;
+  readonly bodyJson: string;
+}
+
+export function createReturnRequestAttempt(
+  orderNumber: string,
+  body: ReturnRequestBody,
+): ReturnRequestAttempt {
+  const note = body.note?.trim();
+  return Object.freeze({
+    orderNumber,
+    idempotencyKey: createIdempotencyKey(),
+    bodyJson: JSON.stringify({ reason_code: body.reason_code, ...(note ? { note } : {}) }),
+  });
+}
+
+export type ReturnRequestFailureKind =
+  | "return_not_allowed"
+  | "return_window_closed"
+  | "return_reason_invalid"
+  | "return_exists"
+  | "part_required"
+  | "validation"
+  | "rate_limited"
+  | "order_not_found"
+  | "network"
+  | "unknown";
+
+export type ReturnRequestResult =
+  | { ok: true; order: OrderDetail }
+  | {
+      ok: false;
+      kind: ReturnRequestFailureKind;
+      message: string;
+      retryAfterSeconds: number | null;
+      /** True when the next press must resend the same key and body. */
+      reuseAttempt: boolean;
+    };
+
+export type SendReturnRequest = (attempt: ReturnRequestAttempt) => Promise<OrderDetail>;
+
+/**
+ * POST /orders/{number}/return-request — owner (bearer, added by the client)
+ * or guest (`X-Order-Access`), optional `Idempotency-Key`. 201 `{order}`.
+ */
+export async function sendReturnRequest(
+  attempt: ReturnRequestAttempt,
+  client: AxiosInstance = getStorefrontApiClient(),
+  accessKey: string | null = orderAccessKeyStorage.get(attempt.orderNumber),
+): Promise<OrderDetail> {
+  const response = await client.post<unknown>(
+    `orders/${encodeURIComponent(attempt.orderNumber)}/return-request`,
+    attempt.bodyJson,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": attempt.idempotencyKey,
+        ...(accessKey ? { "X-Order-Access": accessKey } : {}),
+      },
+      transformRequest: [(data: unknown) => data],
+    },
+  );
+  const data = response.data as Partial<OrderDetailResponse> | null;
+  if (!data?.order || typeof data.order.number !== "string") {
+    throw new StorefrontApiError({
+      message: "تعذر قراءة بيانات الطلب الواردة من الخادم.",
+      status: response.status,
+      code: "invalid_order_response",
+      responseBody: response.data,
+    });
+  }
+  return data.order;
+}
+
+const returnFallbackMessages: Record<ReturnRequestFailureKind, string> = {
+  return_not_allowed: "الطلب ده مينفعش يترجع دلوقتي.",
+  return_window_closed: "مدة الاسترجاع خلصت للطلب ده.",
+  return_reason_invalid: "اختار سبب الاسترجاع من القايمة وجرّب تاني.",
+  return_exists: "فيه طلب استرجاع مفتوح للطلب ده بالفعل. بنحدّث البيانات.",
+  part_required: "الطلب ده جاي من أكتر من فرع ومينفعش يترجع من هنا. كلمنا على واتساب ونساعدك.",
+  validation: "راجع البيانات وجرّب تاني.",
+  rate_limited: payFallbackMessages.rate_limited,
+  order_not_found: payFallbackMessages.order_not_found,
+  network: payFallbackMessages.network,
+  unknown: payFallbackMessages.unknown,
+};
+
+function classifyReturnRequestError(raw: unknown): Extract<ReturnRequestResult, { ok: false }> {
+  const error = toStorefrontApiError(raw);
+  const details = errorDetails(error);
+  const base = { ok: false as const, retryAfterSeconds: error.retryAfterSeconds };
+
+  if (isNetworkFailure(error) || error.code === "retry_same_request" || error.code === "idempotency_request_in_progress") {
+    return { ...base, kind: "network", message: returnFallbackMessages.network, reuseAttempt: true };
+  }
+  switch (error.code) {
+    case "return_window_closed": {
+      const days = typeof details.window_days === "number" ? details.window_days : null;
+      return {
+        ...base,
+        kind: "return_window_closed",
+        message:
+          days !== null
+            ? `مدة الاسترجاع (${covertToArabicNumber(days)} يوم من الاستلام) خلصت للطلب ده.`
+            : returnFallbackMessages.return_window_closed,
+        reuseAttempt: false,
+      };
+    }
+    case "return_not_allowed":
+    case "return_reason_invalid":
+    case "return_exists":
+      return { ...base, kind: error.code, message: returnFallbackMessages[error.code], reuseAttempt: false };
+    case "part_required":
+    case "part_invalid":
+      return { ...base, kind: "part_required", message: returnFallbackMessages.part_required, reuseAttempt: false };
+  }
+  if (error.status === 429) {
+    return { ...base, kind: "rate_limited", message: returnFallbackMessages.rate_limited, reuseAttempt: false };
+  }
+  if (error.status === 404) {
+    return { ...base, kind: "order_not_found", message: returnFallbackMessages.order_not_found, reuseAttempt: false };
+  }
+  if (error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
+    return {
+      ...base,
+      kind: "validation",
+      message: Object.values(error.fieldErrors).flat()[0] ?? returnFallbackMessages.validation,
+      reuseAttempt: false,
+    };
+  }
+  return { ...base, kind: "unknown", message: returnFallbackMessages.unknown, reuseAttempt: false };
+}
+
+/**
+ * Sends one return request. Network failures and "same request" answers
+ * resend the SAME key and body, at most 3 sends; everything else ends it.
+ */
+export async function submitReturnRequest(
+  attempt: ReturnRequestAttempt,
+  {
+    send = (a: ReturnRequestAttempt) => sendReturnRequest(a),
+    sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  }: { send?: SendReturnRequest; sleep?: (ms: number) => Promise<void> } = {},
+): Promise<ReturnRequestResult> {
+  for (let sendNumber = 1; ; sendNumber += 1) {
+    try {
+      return { ok: true, order: await send(attempt) };
+    } catch (raw) {
+      const failure = classifyReturnRequestError(raw);
+      if (!failure.reuseAttempt || sendNumber >= PAY_MAX_SENDS) return failure;
+      await sleep(Math.max(1, failure.retryAfterSeconds ?? sendNumber) * 1000);
     }
   }
 }

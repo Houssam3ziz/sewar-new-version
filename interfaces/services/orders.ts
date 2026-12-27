@@ -203,6 +203,9 @@ export interface OrderDetail extends Omit<PlacedOrder, "payment" | "totals" | "a
   /** Whole-order return (WEB-API §10.6). Null until one is requested. */
   return?: OrderReturn | null;
   can_request_return?: boolean;
+  /** Stores the order was split into; a return on a multi-store order needs a `part`. */
+  part_count?: number;
+  coupon_code?: string | null;
   receipt_url: string;
   support_whatsapp: string | null;
 }

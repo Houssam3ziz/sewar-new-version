@@ -17,19 +17,23 @@ import {
 } from "lucide-react";
 import { StorefrontApiError } from "@/config/storefrontApiClient";
 import type { PaymentMethod } from "@/interfaces/services/checkout";
-import type { OrderDetail } from "@/interfaces/services/orders";
+import type { OrderDetail, ReturnReasonCode } from "@/interfaces/services/orders";
+import type { StoreReturns } from "@/interfaces/services/webApi";
 import { getPaymentMethods } from "@/services/checkout";
 import {
   createPaymentMethodChangeAttempt,
   createPayAttempt,
+  createReturnRequestAttempt,
   FLASH_PAYMENT_ENABLED,
   getOrder,
   isAwaitingFlashPayment,
   submitPayAttempt,
   submitPaymentMethodChange,
+  submitReturnRequest,
   type PayAttempt,
   type PaymentMethodChangeAttempt,
   type PaymentMethodChangeRequest,
+  type ReturnRequestAttempt,
 } from "@/services/orders";
 import { covertToArabicNumber } from "@/utils/formatters";
 
@@ -43,7 +47,14 @@ type Tone = "success" | "pending" | "danger" | "muted";
 
 const ar = covertToArabicNumber;
 
-export default function OrderConfirmation({ orderNumber }: { orderNumber: string }) {
+export default function OrderConfirmation({
+  orderNumber,
+  returnsPolicy = null,
+}: {
+  orderNumber: string;
+  /** `store.returns` from GET /store; null when the store config could not load. */
+  returnsPolicy?: StoreReturns | null;
+}) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [reload, setReload] = useState(0);
   const [deadlineHit, setDeadlineHit] = useState(false);
@@ -135,6 +146,7 @@ export default function OrderConfirmation({ orderNumber }: { orderNumber: string
     <OrderView
       order={state.order}
       flash={{ deadlineHit, onDeadlinePassed, onOrder, refresh }}
+      returnsPolicy={returnsPolicy}
     />
   );
 }
@@ -147,7 +159,15 @@ interface FlashControls {
 }
 
 // ── Order ────────────────────────────────────────────────────────────
-function OrderView({ order, flash }: { order: OrderDetail; flash: FlashControls }) {
+function OrderView({
+  order,
+  flash,
+  returnsPolicy,
+}: {
+  order: OrderDetail;
+  flash: FlashControls;
+  returnsPolicy: StoreReturns | null;
+}) {
   // The due time passed and the server still says pending: show expired.
   const expiredLocally = flash.deadlineHit && isAwaitingFlashPayment(order);
   const hero = heroFor(order, expiredLocally);
@@ -242,6 +262,8 @@ function OrderView({ order, flash }: { order: OrderDetail; flash: FlashControls 
             <AddressBlock order={order} />
           </Card>
 
+          <ReturnSection order={order} policy={returnsPolicy} onOrder={flash.onOrder} refresh={flash.refresh} />
+
           <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
             <Link
               href="/track"
@@ -319,7 +341,7 @@ function heroFor(
   }
   if (status === "pending_payment") {
     if (paymentStatus === "pending")
-      return { tone: "pending", title: "بنراجع الدفع", subtitle: "استلمنا إثبات الدفع وبنراجعه، وهنبلغك أول ما يتأكد." };
+      return { tone: "pending", title: "بنراجع الدفع", subtitle: "استلمنا إثبات الدفع وبنراجعه. تابع حالة الطلب من هنا." };
     return {
       tone: "pending",
       title: "مستني الدفع",
@@ -333,13 +355,13 @@ function heroFor(
     return {
       tone: "success",
       title: "تم استلام طلبك",
-      subtitle: "تم الدفع ✓ — الطلب اتأكد. هنجهّز القطع ونتواصل معاك قبل الشحن.",
+      subtitle: "تم الدفع ✓ — الطلب اتأكد. هنجهّز القطع، وتقدر تتابع حالة الطلب من هنا.",
     };
   }
   return {
     tone: "success",
     title: "تم استلام طلبك",
-    subtitle: "هنجهّز القطع ونتواصل معاك قبل الشحن.",
+    subtitle: "هنجهّز القطع، وتقدر تتابع حالة الطلب من هنا.",
   };
 }
 
@@ -348,8 +370,15 @@ function breakdown(order: OrderDetail): string {
   const parts = [`ذهب ${ar(t.gold_subtotal)}`, `مصنعية ${ar(t.making_subtotal)}`];
   if (t.stones_subtotal > 0) parts.push(`أحجار ${ar(t.stones_subtotal)}`);
   if (t.shipping_fee > 0) parts.push(`شحن ${ar(t.shipping_fee)}`);
+  if ((t.payment_fee ?? 0) > 0) parts.push(`مصاريف التحصيل ${ar(t.payment_fee ?? 0)}`);
   let text = parts.join(" + ");
-  if (t.discount_total > 0) text += ` - خصم ${ar(t.discount_total)}`;
+  if (t.offer_discount !== undefined || t.coupon_discount !== undefined) {
+    if ((t.offer_discount ?? 0) > 0) text += ` - خصم العروض ${ar(t.offer_discount ?? 0)}`;
+    if ((t.coupon_discount ?? 0) > 0) text += ` - خصم الكوبون ${ar(t.coupon_discount ?? 0)}`;
+  } else if (t.discount_total > 0) {
+    text += ` - خصم ${ar(t.discount_total)}`;
+  }
+  if ((t.payment_discount ?? 0) > 0) text += ` - خصم الدفع ${ar(t.payment_discount ?? 0)}`;
   if (t.credit_applied > 0) text += ` - رصيد ${ar(t.credit_applied)}`;
   return text;
 }
@@ -786,6 +815,245 @@ function SwitchPaymentMethod({ order, flash }: { order: OrderDetail; flash: Flas
           إلغاء
         </button>
       </div>
+    </div>
+  );
+}
+
+// ── Returns (WEB-API §10.6, §11.8) ───────────────────────────────────
+const returnReasons: readonly { code: ReturnReasonCode; label: string }[] = [
+  { code: "wrong_size", label: "المقاس مش مظبوط" },
+  { code: "not_as_described", label: "مش زي الصور أو الوصف" },
+  { code: "damaged", label: "القطعة فيها عيب" },
+  { code: "changed_mind", label: "غيرت رأيي" },
+  { code: "other", label: "سبب تاني" },
+];
+const returnNoteMax = 500;
+
+/** The order's return: its status, the «طلب استرجاع» form, and the store's policy. */
+function ReturnSection({
+  order,
+  policy,
+  onOrder,
+  refresh,
+}: {
+  order: OrderDetail;
+  policy: StoreReturns | null;
+  onOrder: (order: OrderDetail) => void;
+  refresh: () => void;
+}) {
+  const current = order.return ?? null;
+  // A multi-store order is returned per part (`part` required), which this page doesn't offer.
+  const partCount = order.part_count ?? 1;
+  // A rejected return isn't live: the server may allow a new request (`can_request_return`).
+  const canRequest =
+    order.can_request_return === true && (!current || current.status === "rejected") && partCount <= 1;
+  const showPolicy = policy?.enabled === true && policy.window_days > 0;
+
+  if (!current && !canRequest) return null;
+
+  return (
+    <Card title="الاسترجاع">
+      <div className="space-y-4 text-sm">
+        {current && <ReturnStatus value={current} />}
+        {canRequest && <ReturnRequestForm orderNumber={order.number} onOrder={onOrder} refresh={refresh} />}
+        {showPolicy && <ReturnPolicySummary policy={policy} />}
+      </div>
+    </Card>
+  );
+}
+
+function ReturnStatus({ value }: { value: NonNullable<OrderDetail["return"]> }) {
+  const requestedAt = formatDateTime(value.requested_at);
+  return (
+    <div className="space-y-2 rounded-xl bg-bg p-4">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-secondary">حالة الاسترجاع</span>
+        <span className="font-bold text-textprimary">{value.status_label}</span>
+      </div>
+      {requestedAt && <p className="text-xs text-secondary">اتطلب: {requestedAt}</p>}
+      {value.refund_amount !== null && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-secondary">
+            {value.refund_method === "store_credit" ? "المبلغ المسترد كرصيد" : "المبلغ المسترد"}
+          </span>
+          <Price value={value.refund_amount} />
+        </div>
+      )}
+      {value.rejection_reason && (
+        <p className="text-xs leading-5 text-textprimary">سبب الرفض: {value.rejection_reason}</p>
+      )}
+    </div>
+  );
+}
+
+function ReturnRequestForm({
+  orderNumber,
+  onOrder,
+  refresh,
+}: {
+  orderNumber: string;
+  onOrder: (order: OrderDetail) => void;
+  refresh: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<ReturnReasonCode | null>(null);
+  const [note, setNote] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const attemptRef = useRef<{ attempt: ReturnRequestAttempt; reusable: boolean } | null>(null);
+  const now = useNow();
+  const cooldownSeconds = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+
+  const submit = async () => {
+    if (pending || cooldownSeconds > 0) return;
+    if (!reason) {
+      setError("اختار سبب الاسترجاع.");
+      return;
+    }
+    const trimmed = note.trim();
+    const body = { reason_code: reason, ...(trimmed ? { note: trimmed } : {}) };
+    const previous = attemptRef.current;
+    const attempt =
+      previous?.reusable && previous.attempt.bodyJson === JSON.stringify(body)
+        ? previous.attempt
+        : createReturnRequestAttempt(orderNumber, body);
+    attemptRef.current = { attempt, reusable: false };
+    setPending(true);
+    setError(null);
+    const result = await submitReturnRequest(attempt);
+    setPending(false);
+
+    if (result.ok) {
+      attemptRef.current = null;
+      onOrder(result.order); // the 201 order (return block, can_request_return) replaces this form
+      return;
+    }
+    attemptRef.current = { attempt, reusable: result.reuseAttempt };
+    setError(result.message);
+    if (result.kind === "rate_limited") {
+      setCooldownUntil(Date.now() + Math.max(1, result.retryAfterSeconds ?? 60) * 1000);
+    }
+    if (
+      result.kind === "return_exists" ||
+      result.kind === "return_not_allowed" ||
+      result.kind === "return_window_closed" ||
+      result.kind === "order_not_found"
+    ) {
+      refresh();
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex h-12 w-full items-center justify-center rounded-2xl bg-bg font-bold text-textprimary transition hover:bg-border"
+      >
+        طلب استرجاع
+      </button>
+    );
+  }
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border p-4">
+      <p className="font-bold text-textprimary">ليه عايز ترجّع الطلب؟</p>
+      <div role="radiogroup" aria-label="سبب الاسترجاع" className="flex flex-wrap gap-2">
+        {returnReasons.map((item) => (
+          <button
+            key={item.code}
+            type="button"
+            role="radio"
+            aria-checked={reason === item.code}
+            disabled={pending}
+            onClick={() => {
+              setReason(item.code);
+              setError(null);
+            }}
+            className={`rounded-full border px-4 py-2 text-xs font-bold ${
+              reason === item.code
+                ? "border-primary bg-primary/5 text-textprimary"
+                : "border-border bg-white text-secondary"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <label className="block">
+        <span className="text-xs text-secondary">ملاحظة (اختياري)</span>
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value.slice(0, returnNoteMax))}
+          maxLength={returnNoteMax}
+          rows={3}
+          disabled={pending}
+          className="mt-1 w-full resize-none rounded-xl border border-border bg-white px-3 py-2 text-sm text-textprimary outline-none focus:border-primary"
+        />
+        <span className="mt-1 block text-end text-[11px] text-secondary">
+          {ar(note.length)} / {ar(returnNoteMax)}
+        </span>
+      </label>
+
+      {error && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 px-4 py-3 text-xs leading-5 text-red-700">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
+      )}
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={submit}
+          disabled={pending || cooldownSeconds > 0}
+          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-textprimary text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          {pending
+            ? "جاري إرسال الطلب..."
+            : cooldownSeconds > 0
+              ? `جرّب تاني بعد ${ar(cooldownSeconds)} ث`
+              : "إرسال طلب الاسترجاع"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          disabled={pending}
+          className="h-11 rounded-2xl bg-bg px-4 text-sm font-bold text-textprimary disabled:opacity-50"
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReturnPolicySummary({ policy }: { policy: StoreReturns }) {
+  const exclusions = [
+    policy.excludes_engraved ? "القطع المحفور عليها" : "",
+    policy.excludes_bullion ? "السبائك والجنيهات" : "",
+  ].filter(Boolean);
+  const points = [
+    `تقدر تطلب الاسترجاع خلال ${ar(policy.window_days)} يوم من الاستلام.`,
+    policy.shipping_paid_by === "store"
+      ? "مصاريف شحن الاسترجاع على المحل."
+      : "مصاريف شحن الاسترجاع عليك.",
+    policy.refunds_making ? "المصنعية بترجع مع المبلغ." : "المصنعية مش بترجع.",
+    exclusions.length > 0 ? `مينفعش يترجع: ${exclusions.join(" و")}.` : "",
+  ].filter(Boolean);
+
+  return (
+    <div className="space-y-1.5 border-t border-border pt-4">
+      <p className="text-xs font-bold text-textprimary">سياسة الاسترجاع</p>
+      <ul className="list-disc space-y-1 ps-5 text-xs leading-5 text-secondary">
+        {points.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+      {policy.note && <p className="text-xs leading-5 text-secondary">{policy.note}</p>}
     </div>
   );
 }

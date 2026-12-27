@@ -21,6 +21,18 @@ function MoneyRow({ label, value }: { label: string; value: number }) {
   );
 }
 
+function DiscountRow({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <p className="text-[13px] font-medium text-secondary">{label}</p>
+      <p className="text-sm font-bold text-success">
+        −{covertToArabicNumber(value)}{" "}
+        <span className="text-[10.5px] font-medium text-secondary">ج.م</span>
+      </p>
+    </div>
+  );
+}
+
 export default function OrderSummary({
   cart,
   isDrawer = false,
@@ -38,14 +50,23 @@ export default function OrderSummary({
         {cart.totals.stones_subtotal > 0 && (
           <MoneyRow label="قيمة الأحجار" value={cart.totals.stones_subtotal} />
         )}
-        {cart.totals.discount_total > 0 && (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[13px] font-medium text-secondary">الخصم</p>
-            <p className="text-sm font-bold text-success">
-              −{covertToArabicNumber(cart.totals.discount_total)}{" "}
-              <span className="text-[10.5px] font-medium text-secondary">ج.م</span>
-            </p>
-          </div>
+        {cart.totals.offer_discount !== undefined ||
+        cart.totals.coupon_discount !== undefined ? (
+          <>
+            {(cart.totals.offer_discount ?? 0) > 0 && (
+              <DiscountRow label="خصم العروض" value={cart.totals.offer_discount ?? 0} />
+            )}
+            {(cart.totals.coupon_discount ?? 0) > 0 && (
+              <DiscountRow
+                label={cart.coupon ? `خصم الكوبون (${cart.coupon.code})` : "خصم الكوبون"}
+                value={cart.totals.coupon_discount ?? 0}
+              />
+            )}
+          </>
+        ) : (
+          cart.totals.discount_total > 0 && (
+            <DiscountRow label="الخصم" value={cart.totals.discount_total} />
+          )
         )}
         <div className="flex items-center justify-between gap-3">
           <p className="text-[13px] font-medium text-secondary">الشحن</p>
@@ -135,5 +156,5 @@ export default function OrderSummary({
 const trustContent = [
   { id: "official-stamp", title: "دمغة رسمية", icon: "/icons/verify-gray.svg" },
   { id: "insured-shipping", title: "شحن مؤمن", icon: "/icons/truck-tick-gray.svg" },
-  { id: "easy-returns", title: "استبدال ١٤ يوم", icon: "/icons/refresh.svg" },
+  { id: "easy-returns", title: "سياسة استرجاع واضحة", icon: "/icons/refresh.svg" },
 ];

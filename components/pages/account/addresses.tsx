@@ -126,7 +126,7 @@ export default function AccountAddresses() {
 
       {state.kind === "ready" && addresses.length === 0 && editing !== "new" && (
         <div className="flex flex-col items-center rounded-[20px] border border-border bg-white px-6 py-14 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-bg text-[#8a6a1c]">
+          <span className="flex size-14 items-center justify-center rounded-full bg-bg text-theme">
             <MapPin className="size-6" aria-hidden="true" />
           </span>
           <p className="mt-4 text-base font-bold text-textprimary">لسه مضفتش أي عنوان.</p>
@@ -214,7 +214,7 @@ function AddressCard({
     <article className={`${card} ${address.is_default ? "border-primary" : "border-border"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <MapPin className="size-[18px] shrink-0 text-[#8a6a1c]" aria-hidden="true" />
+          <MapPin className="size-[18px] shrink-0 text-theme" aria-hidden="true" />
           <h3 className="truncate text-lg font-bold text-textprimary">{address.label}</h3>
           {address.is_default && (
             <span className="shrink-0 rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-white">العنوان الافتراضي</span>
@@ -264,7 +264,7 @@ function AddressCard({
             type="button"
             onClick={() => void run("default")}
             disabled={busy || pending !== null}
-            className="flex items-center gap-2 text-xs font-bold text-[#8a6a1c] transition hover:text-textprimary disabled:opacity-60"
+            className="flex items-center gap-2 text-xs font-bold text-theme transition hover:text-textprimary disabled:opacity-60"
           >
             {pending === "default" ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CircleCheck className="size-4" aria-hidden="true" />}
             اجعله العنوان الافتراضي
@@ -432,13 +432,13 @@ function AddressForm({ address, isFirst, onCancel, onSaved }: { address?: Addres
           />
         </FieldShell>
         {locationsError && (
-          <button type="button" onClick={() => { setLocationsError(null); setLocationsReload((v) => v + 1); }} className="text-xs font-bold text-[#8a6a1c] underline-offset-2 hover:underline">
+          <button type="button" onClick={() => { setLocationsError(null); setLocationsReload((v) => v + 1); }} className="text-xs font-bold text-theme underline-offset-2 hover:underline">
             إعادة تحميل المحافظات
           </button>
         )}
         {!isFirst && !address?.is_default && (
           <label className="flex items-center gap-2 text-xs font-bold text-textprimary">
-            <input type="checkbox" checked={values.is_default} onChange={(event) => set("is_default", event.target.checked)} className="size-4 accent-[#dca60d]" />
+            <input type="checkbox" checked={values.is_default} onChange={(event) => set("is_default", event.target.checked)} className="size-4 accent-primary" />
             اجعله العنوان الافتراضي
           </label>
         )}

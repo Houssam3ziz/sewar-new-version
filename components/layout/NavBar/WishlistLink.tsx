@@ -26,7 +26,7 @@ export default function WishlistLink({
     <Link
       href={signedIn ? "/account/wishlist" : "/account"}
       aria-label={shown > 0 ? `المفضلة، ${shown} قطعة` : "المفضلة"}
-      className={`relative flex items-center justify-center self-center bg-bg ${compact ? "size-10 rounded-full" : "h-12 w-12 rounded-2xl p-2"}`}>
+      className={`relative flex items-center justify-center self-center bg-bg ${compact ? "size-10 rounded-full" : "h-11 w-11 rounded-[14px] p-2"}`}>
       <Image
         alt=""
         src="/icons/fav.svg"

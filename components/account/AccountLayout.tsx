@@ -42,7 +42,7 @@ export default function AccountLayout({
   return (
     <div dir="rtl" className="flex-1">
       <AccountHeader customer={customer} />
-      <div className={`${container} pb-16 pt-6 lg:pt-8`}>
+      <div className={`${container} pb-16 pt-6 lg:pb-[72px] lg:pt-8`}>
         <MobileAccountNav items={items} pathname={pathname} />
         <div className="grid gap-6 lg:grid-cols-[268px_minmax(0,1fr)] lg:gap-8">
           <AccountSidebar items={items} pathname={pathname} />
@@ -67,7 +67,7 @@ function AccountHeader({ customer }: { customer: Customer }) {
         <div className="flex items-center gap-4">
           <span
             aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/20 text-2xl font-black text-[#8a6a1c] sm:size-[66px] sm:text-[28px]"
+            className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/20 text-2xl font-black text-theme sm:size-[66px] sm:text-[28px]"
           >
             {initial(customer.name)}
           </span>

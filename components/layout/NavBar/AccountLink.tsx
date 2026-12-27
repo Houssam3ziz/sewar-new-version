@@ -11,7 +11,7 @@ export default function AccountLink({ compact = false }: { compact?: boolean }) 
     <Link
       href={customer ? "/account/orders" : "/account"}
       aria-label={customer ? `حسابي: ${customer.name}` : "حسابي"}
-      className={`relative flex items-center justify-center self-center bg-bg ${compact ? "size-10 rounded-full" : "h-12 w-12 rounded-2xl p-2"}`}
+      className={`relative flex items-center justify-center self-center bg-bg ${compact ? "size-10 rounded-full" : "h-11 w-11 rounded-[14px] p-2"}`}
     >
       <Image alt="" src="/icons/user.svg" width={compact ? 20 : 22} height={compact ? 20 : 22} />
       {customer && (

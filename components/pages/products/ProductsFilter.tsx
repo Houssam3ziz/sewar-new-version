@@ -1,9 +1,7 @@
 import Image from "next/image";
-import { useState } from "react";
 import CheckCategory from "./CheckCategory";
-import { Ifilter } from "@/interfaces/FilteInterface";
 import KaratFilter from "./KaratFilter";
-import Specs from "./Specs";
+import Specs, { type ProductFlag } from "./Specs";
 import { IproductsFilter } from "@/interfaces/productsFilter";
 import SliderFilter from "./SliderFilter";
 
@@ -17,47 +15,26 @@ export default function ProductsFilter({
   categories,
   selectedCategories,
   setCategories,
+  flags,
+  setFlag,
   onReset,
-}: IproductsFilter) {
-  const [filter, setFilter] = useState<Ifilter>({
-    catgories: [] as string[],
-    karat: "",
-    weight: [3, 20],
-    price: [1000, 50000],
-    specs: {
-      instatntDelivery: false,
-      discount: true,
-      stones: false,
-    },
-  });
-
-  const handleReset = () => {
-    setFilter({
-      catgories: [] as string[],
-      karat: "",
-      weight: [3, 20],
-      price: [1000, 50000],
-      specs: {
-        instatntDelivery: false,
-        discount: true,
-        stones: false,
-      },
-    });
-    onReset?.();
-  };
-
+}: IproductsFilter & {
+  flags: Record<ProductFlag, boolean>;
+  setFlag: (flag: ProductFlag, value: boolean) => void;
+}) {
   return (
-    <div className="border border-border rounded-2xl p-4.5 shadow flex flex-col gap-5">
-      <div className="flex justify-between items-center border-b-2 border-b-border pb-3">
+    <div className="flex flex-col gap-4 rounded-[20px] border border-border bg-white p-4.5 shadow-[0_4px_16px_0_rgba(41,33,26,0.05)]">
+      <div className="flex items-center justify-between border-b border-border pb-4">
         <div className="flex items-center gap-2">
-          <Image alt="filter" src="/icons/filter.svg" width={20} height={20} />
-          <h3 className="font-black text-[16px] text-textprimary">الفلاتر</h3>
+          <Image alt="" src="/icons/filter.svg" width={18} height={18} />
+          <h3 className="text-base font-black text-textprimary">الفلاتر</h3>
         </div>
-        <p
-          onClick={handleReset}
-          className="text-theme text-xs font-bold cursor-pointer">
+        <button
+          type="button"
+          onClick={onReset}
+          className="cursor-pointer text-xs font-bold text-theme">
           مسح الكل
-        </p>
+        </button>
       </div>
       <CheckCategory
         categories={categories}
@@ -81,7 +58,7 @@ export default function ProductsFilter({
         max={200000}
         label="السعر (ج.م)"
       />
-      <Specs filter={filter} setFilter={setFilter} />
+      <Specs flags={flags} setFlag={setFlag} />
     </div>
   );
 }

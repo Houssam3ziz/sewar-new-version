@@ -115,7 +115,7 @@ export default function AccountOrders() {
 
       {state.kind === "ready" && state.orders.length === 0 && (
         <div className="flex flex-col items-center rounded-2xl border border-border bg-white px-6 py-14 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-bg text-[#8a6a1c]">
+          <span className="flex size-14 items-center justify-center rounded-full bg-bg text-theme">
             <Package className="size-6" aria-hidden="true" />
           </span>
           <p className="mt-4 text-base font-bold text-textprimary">{filters.find((item) => item.value === filter)?.empty}</p>
@@ -192,7 +192,7 @@ function OrderCard({ order, serverTime }: { order: OrderSummary; serverTime: str
 function statusTone(status: OrderSummary["status"]): string {
   if (status === "delivered" || status === "completed") return "bg-success/10 text-success";
   if (status === "cancelled" || status === "expired") return "bg-red-500/10 text-red-600";
-  return "bg-primary/15 text-[#8a6a1c]";
+  return "bg-primary/15 text-theme";
 }
 
 function pieces(count: number): string {

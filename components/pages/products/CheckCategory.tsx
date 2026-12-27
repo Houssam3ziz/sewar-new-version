@@ -20,31 +20,34 @@ export default function CheckCategory({
   };
 
   return (
-    <div className="flex flex-col gap-3 border-b-2 border-b-border pb-3">
-      <h3 className="font-bold text-[13.5px]">التصنيف</h3>
-      <div className="flex flex-col gap-2">
-        {categories.map((category) => (
-          <div
-            className="flex items-center justify-between"
-            key={category.slug}>
-            <div className="flex items-center gap-3">
-              <Checkbox
-                checked={selectedCategories.includes(category.slug)}
-                onCheckedChange={() => toggleCategory(category.slug)}
-                className="p-2.5 font-bold rounded-sm border-border cursor-pointer border-2"
-              />
-              <p
-                className={`${
-                  selectedCategories.includes(category.slug)
-                    ? "font-medium"
-                    : "text-secondary"
-                }`}>
-                {category.name}
-              </p>
-            </div>
-            <p>{covertToArabicNumber(category.product_count)}</p>
-          </div>
-        ))}
+    <div className="flex flex-col gap-3 border-b border-border pb-4">
+      <h3 className="text-[13.5px] font-bold text-textprimary">التصنيف</h3>
+      <div className="flex flex-col">
+        {categories.map((category) => {
+          const checked = selectedCategories.includes(category.slug);
+          return (
+            <label
+              className="flex cursor-pointer items-center justify-between py-1.25"
+              key={category.slug}>
+              <span className="flex items-center gap-2.25">
+                <Checkbox
+                  checked={checked}
+                  onCheckedChange={() => toggleCategory(category.slug)}
+                  className="size-4.75 cursor-pointer rounded-[6px] border-[1.4px] border-border bg-white shadow-none data-checked:border-primary data-checked:bg-primary data-checked:text-white"
+                />
+                <span
+                  className={`text-[13px] font-medium ${
+                    checked ? "text-textprimary" : "text-secondary"
+                  }`}>
+                  {category.name}
+                </span>
+              </span>
+              <span className="text-[11.5px] font-medium text-secondary/60">
+                {covertToArabicNumber(category.product_count)}
+              </span>
+            </label>
+          );
+        })}
       </div>
     </div>
   );

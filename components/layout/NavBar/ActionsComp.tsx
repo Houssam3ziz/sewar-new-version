@@ -7,7 +7,7 @@ export default function ActionsComp({
   wishlistEnabled: boolean;
 }) {
   return (
-    <div className="hidden gap-3 xl:order-4 xl:flex">
+    <div className="hidden gap-2.5 xl:order-4 xl:flex">
       {wishlistEnabled && <WishlistLink />}
       <AccountLink />
     </div>

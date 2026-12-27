@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import qrcode from "qrcode-generator";
 import {
   Ban,
-  Check,
+  CircleCheck,
   CircleAlert,
   Clock,
   ExternalLink,
@@ -176,13 +176,13 @@ function OrderView({
 
   return (
     <div dir="rtl">
-      <section className="bg-bg px-4 py-12 sm:py-14">
+      <section className="bg-bg px-4 pb-10 pt-12 sm:px-8 sm:pb-[52px] sm:pt-14">
         <div className="mx-auto flex max-w-[760px] flex-col items-center text-center">
           <StatusIcon tone={hero.tone} />
-          <h1 className="mt-6 text-[28px] font-bold leading-tight text-textprimary sm:text-[34px]">
+          <h1 className="mt-[22px] text-[28px] font-black leading-[1.3] text-textprimary sm:text-[32px]">
             {hero.title}
           </h1>
-          <p className="mt-3 max-w-[520px] text-sm leading-6 text-secondary">{hero.subtitle}</p>
+          <p className="mt-2.5 max-w-[520px] text-[14.5px] leading-[1.7] text-secondary">{hero.subtitle}</p>
 
           {hero.tone !== "success" && (
             <p className="mt-3 rounded-full border border-border bg-white px-3 py-1 text-xs text-textprimary">
@@ -190,7 +190,7 @@ function OrderView({
             </p>
           )}
 
-          <dl className="mt-7 grid w-full max-w-[470px] grid-cols-1 rounded-2xl border border-border bg-white px-2 sm:grid-cols-3">
+          <dl className="mt-[22px] flex w-full flex-col rounded-[18px] border border-border bg-white px-4 sm:w-auto sm:flex-row sm:px-2 sm:py-3.5">
             <InfoCell label="رقم الطلب">
               <span dir="ltr">{order.number}</span>
             </InfoCell>
@@ -206,7 +206,7 @@ function OrderView({
         </div>
       </section>
 
-      <section className="px-4 py-10">
+      <section className="px-4 pb-16 pt-6 sm:px-8 sm:pt-10">
         <div className="mx-auto max-w-[760px] space-y-4">
           {!expiredLocally && <PaymentPanel order={order} flash={flash} />}
 
@@ -223,11 +223,11 @@ function OrderView({
               {order.lines.map((line, index) => (
                 <li
                   key={`${line.sku ?? line.name}-${index}`}
-                  className="flex items-center gap-3 border-b border-border py-4 first:pt-0"
+                  className="flex items-center gap-3.5 border-b border-border py-3 first:pt-0 last:pb-4"
                 >
-                  <div className="relative size-[62px] shrink-0 overflow-hidden rounded-xl bg-bg">
+                  <div className="relative size-[62px] shrink-0 overflow-hidden rounded-[14px] bg-bg">
                     {line.image ? (
-                      <Image src={line.image} alt="" fill unoptimized className="object-contain p-1" />
+                      <Image src={line.image} alt="" fill unoptimized className="object-cover" />
                     ) : (
                       <span className="flex h-full items-center justify-center text-[10px] text-secondary">
                         صورة
@@ -235,8 +235,8 @@ function OrderView({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-bold text-textprimary">{line.name}</p>
-                    <p className="mt-1 text-xs text-secondary">
+                    <p className="truncate text-sm font-bold leading-[1.45] text-textprimary">{line.name}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-[1.45] text-secondary">
                       عيار {ar(line.karat)} — {ar(line.gross_grams)} جم
                       {line.qty > 1 && ` · الكمية ${ar(line.qty)}`}
                       {line.options?.size && ` · مقاس ${ar(line.options.size)}`}
@@ -247,12 +247,12 @@ function OrderView({
               ))}
             </ul>
 
-            <div className="flex items-end justify-between gap-3 pt-5">
+            <div className="flex items-end justify-between gap-3 pt-3.5">
               <div className="min-w-0">
-                <p className="text-[15px] font-bold text-textprimary">
+                <p className="text-[15px] font-bold leading-[1.45] text-textprimary">
                   {paid ? "الإجمالي المدفوع" : order.payment.method === "cod" ? "المطلوب عند الاستلام" : "الإجمالي المطلوب"}
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-secondary">{breakdown(order)}</p>
+                <p className="text-[10.5px] leading-[1.45] text-secondary">{breakdown(order)}</p>
               </div>
               <Price value={paid ? order.totals.total : order.totals.amount_due} large />
             </div>
@@ -356,6 +356,13 @@ function heroFor(
       tone: "success",
       title: "تم استلام طلبك",
       subtitle: "تم الدفع ✓ — الطلب اتأكد. هنجهّز القطع، وتقدر تتابع حالة الطلب من هنا.",
+    };
+  }
+  if (status === "awaiting_confirmation" && (payment.method === "cod" || payment.method === "pickup")) {
+    return {
+      tone: "success",
+      title: "تم استلام طلبك",
+      subtitle: "المتجر هيأكد الطلب قبل التجهيز، وتقدر تتابع حالته من هنا.",
     };
   }
   return {
@@ -1126,13 +1133,13 @@ function AddressBlock({ order }: { order: OrderDetail }) {
       .join(" — ");
     return (
       <div>
-        <p className="text-sm font-bold text-textprimary">
-          {address.recipient_name}{" "}
+        <p className="text-[13px] font-bold text-textprimary">
+          {address.recipient_name} ·{" "}
           <span dir="ltr" className="inline-block">
-            {toArabicDigits(address.recipient_phone)}
+            {toArabicDigits(address.recipient_phone.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1 $2 $3"))}
           </span>
         </p>
-        <p className="mt-2 text-xs leading-5 text-secondary">{line}</p>
+        <p className="mt-1 text-[12.5px] leading-[1.7] text-secondary">{line}</p>
       </div>
     );
   }
@@ -1153,7 +1160,7 @@ function AddressBlock({ order }: { order: OrderDetail }) {
 // ── Building blocks ──────────────────────────────────────────────────
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-[20px] border border-border bg-white p-5 sm:px-[22px] sm:py-6">
+    <section className="rounded-[20px] border border-border bg-white px-4 py-5 sm:px-[22px]">
       <h2 className="mb-4 text-base font-bold text-textprimary">{title}</h2>
       {children}
     </section>
@@ -1163,12 +1170,12 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function InfoCell({ label, divided, children }: { label: string; divided?: boolean; children: ReactNode }) {
   return (
     <div
-      className={`flex flex-col items-center justify-center px-3 py-3.5 ${
-        divided ? "border-t border-border sm:my-3 sm:border-t-0 sm:border-s sm:py-0.5" : "sm:my-3 sm:py-0.5"
+      className={`flex items-center justify-between gap-3 py-3 sm:flex-col sm:justify-center sm:gap-[3px] sm:px-[26px] sm:py-0 sm:text-center ${
+        divided ? "border-t border-border sm:border-t-0 sm:border-s" : ""
       }`}
     >
-      <dt className="order-last mt-1 text-[11px] text-secondary">{label}</dt>
-      <dd className="text-[13px] font-bold text-textprimary">{children}</dd>
+      <dt className="text-[13px] leading-[1.45] text-secondary sm:order-last sm:text-[11px]">{label}</dt>
+      <dd className="text-[13.5px] font-bold leading-[1.45] text-textprimary sm:text-sm">{children}</dd>
     </div>
   );
 }
@@ -1176,8 +1183,8 @@ function InfoCell({ label, divided, children }: { label: string; divided?: boole
 function Price({ value, large }: { value: number; large?: boolean }) {
   return (
     <p className="shrink-0 whitespace-nowrap text-textprimary">
-      <span className={large ? "text-[26px] font-bold" : "text-[15px] font-bold"}>{ar(value)}</span>
-      <span className="ms-1 text-[11px] text-secondary">ج.م</span>
+      <span className={large ? "text-2xl font-black" : "text-[15px] font-bold"}>{ar(value)}</span>
+      <span className={`ms-1.5 font-medium text-secondary ${large ? "text-xs" : "text-[10.5px]"}`}>ج.م</span>
     </p>
   );
 }
@@ -1187,32 +1194,28 @@ function StatusIcon({ tone }: { tone: Tone }) {
     success: {
       ring: "bg-success/10",
       core: "bg-success/15 text-success",
-      icon: <Check className="size-6" aria-hidden="true" />,
+      icon: <CircleCheck className="size-10" strokeWidth={1.5} aria-hidden="true" />,
     },
     pending: {
       ring: "bg-primary/10",
       core: "bg-primary/15 text-primary",
-      icon: <Clock className="size-6" aria-hidden="true" />,
+      icon: <Clock className="size-10" strokeWidth={1.5} aria-hidden="true" />,
     },
     danger: {
       ring: "bg-red-500/10",
       core: "bg-red-500/15 text-red-600",
-      icon: <CircleAlert className="size-6" aria-hidden="true" />,
+      icon: <CircleAlert className="size-10" strokeWidth={1.5} aria-hidden="true" />,
     },
     muted: {
       ring: "bg-secondary/10",
       core: "bg-secondary/15 text-secondary",
-      icon: <Ban className="size-6" aria-hidden="true" />,
+      icon: <Ban className="size-10" strokeWidth={1.5} aria-hidden="true" />,
     },
   };
   const { ring, core, icon } = palette[tone];
   return (
     <div className={`flex size-28 items-center justify-center rounded-full ${ring}`}>
-      <div className={`flex size-20 items-center justify-center rounded-full ${core}`}>
-        <span className="flex size-9 items-center justify-center rounded-full border-[1.5px] border-current">
-          {icon}
-        </span>
-      </div>
+      <div className={`flex size-20 items-center justify-center rounded-full ${core}`}>{icon}</div>
     </div>
   );
 }

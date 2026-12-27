@@ -172,7 +172,7 @@ export function LoginPage({ store, next }: { store: AuthStoreInfo; next?: string
             تذكرني
           </label>
           {forgot && (
-            <a href={forgot} target="_blank" rel="noopener noreferrer" className="font-bold text-[#8a6a1c] hover:underline">
+            <a href={forgot} target="_blank" rel="noopener noreferrer" className="font-bold text-theme hover:underline">
               نسيت كلمة المرور؟
             </a>
           )}
@@ -184,7 +184,7 @@ export function LoginPage({ store, next }: { store: AuthStoreInfo; next?: string
 
       <p className="mt-6 text-center text-xs text-secondary">
         لسه معندكش حساب؟{" "}
-        <Link href={next ? `/register?next=${encodeURIComponent(destination)}` : "/register"} className="font-bold text-[#8a6a1c] hover:underline">
+        <Link href={next ? `/register?next=${encodeURIComponent(destination)}` : "/register"} className="font-bold text-theme hover:underline">
           اعمل حساب دلوقتي
         </Link>
       </p>
@@ -301,7 +301,7 @@ export function RegisterPage({ store, next }: { store: AuthStoreInfo; next?: str
 
       <p className="mt-6 text-center text-xs text-secondary">
         عندك حساب بالفعل؟{" "}
-        <Link href={next ? `/login?next=${encodeURIComponent(destination)}` : "/login"} className="font-bold text-[#8a6a1c] hover:underline">
+        <Link href={next ? `/login?next=${encodeURIComponent(destination)}` : "/login"} className="font-bold text-theme hover:underline">
           سجّل دخولك
         </Link>
       </p>
@@ -398,13 +398,14 @@ function AuthShell({ store, children }: { store: AuthStoreInfo; children: ReactN
     { icon: BadgeCheck, text: "شهادة دمغة مع كل قطعة" },
   ];
   return (
-    <main dir="rtl" className="px-4 py-8 sm:px-6 lg:py-0">
-      <div className="mx-auto grid max-w-[1440px] items-stretch gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)] lg:gap-16 lg:px-14">
-        <section className="flex items-center justify-center py-2 lg:py-12">
+    <main dir="rtl" className="px-4 py-8 sm:px-8 lg:px-0 lg:py-0">
+      {/* Design: the dark brand panel is flush with the left edge (620px), the form centred in the rest. */}
+      <div className="grid items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)]">
+        <section className="flex items-center justify-center py-2 lg:px-12 lg:py-16">
           <div className="w-full max-w-[440px]">{children}</div>
         </section>
 
-        <aside className="relative hidden min-h-[640px] overflow-hidden bg-[#1f1b16] lg:flex lg:h-[808px] lg:max-h-[calc(100vh-140px)] lg:flex-col lg:items-center lg:justify-center">
+        <aside className="relative hidden min-h-[640px] overflow-hidden bg-bDeep lg:flex lg:min-h-[835px] lg:flex-col lg:items-center lg:justify-center">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -bottom-16 -left-16 size-44 rounded-full bg-[radial-gradient(circle,rgba(220,166,13,0.45)_0%,rgba(220,166,13,0)_70%)]"

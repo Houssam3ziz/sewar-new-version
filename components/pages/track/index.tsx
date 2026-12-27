@@ -5,18 +5,16 @@ import {
   ArrowUpLeft,
   Circle,
   CircleCheck,
-  Clock3,
   MapPin,
-  MessageCircle,
+  MessageSquareText,
   Package,
-  ShieldCheck,
-  Truck,
 } from "lucide-react";
 import {
   useEffect,
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { StorefrontApiError } from "@/config/storefrontApiClient";
 import type {
@@ -55,20 +53,20 @@ function safeTrackingUrl(value: string | null) {
 function errorMessage(error: unknown) {
   if (error instanceof StorefrontApiError) {
     if (error.code === "order_not_found") {
-      return "لم نعثر على طلب بهذه البيانات. راجع رقم الطلب وآخر أربعة أرقام من رقم الموبايل.";
+      return "مش لاقيين طلب بالبيانات دي. راجع رقم الطلب وآخر ٤ أرقام من الموبايل.";
     }
     if (error.code === "rate_limited" || error.status === 429) {
-      return "تم إجراء محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.";
+      return "جرّبت كتير. استنى شوية وجرّب تاني.";
     }
     if (error.status === null) {
-      return "تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مرة أخرى.";
+      return "تعذر الاتصال بالخادم. اتأكد من الإنترنت وجرّب تاني.";
     }
     return error.message;
   }
 
   return error instanceof Error
-    ? "تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مرة أخرى."
-    : "حدث خطأ غير متوقع. حاول مرة أخرى.";
+    ? "تعذر الاتصال بالخادم. اتأكد من الإنترنت وجرّب تاني."
+    : "حصلت مشكلة. جرّب تاني.";
 }
 
 export default function TrackOrder({ initialNumber = "" }: { initialNumber?: string }) {
@@ -101,12 +99,12 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
     const orderNumber = number.trim();
     const nextFieldErrors: Partial<Record<TrackField, string>> = {};
     if (!orderNumber) {
-      nextFieldErrors.number = "أدخل رقم الطلب.";
+      nextFieldErrors.number = "اكتب رقم الطلب.";
     } else if (orderNumber.length > 32) {
-      nextFieldErrors.number = "رقم الطلب يجب ألا يزيد عن ٣٢ حرفاً.";
+      nextFieldErrors.number = "رقم الطلب طويل أوي (٣٢ حرف بالكتير).";
     }
     if (!/^\d{4}$/.test(phoneLast4)) {
-      nextFieldErrors.phone_last4 = "أدخل آخر أربعة أرقام من رقم الموبايل.";
+      nextFieldErrors.phone_last4 = "اكتب آخر ٤ أرقام من الموبايل.";
     }
 
     setFieldErrors(nextFieldErrors);
@@ -146,20 +144,18 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
   return (
     <main className="w-full flex-1 bg-white">
       <section className="bg-bg">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-4 py-5 sm:px-8 lg:px-10">
-          <div className="text-end">
-            <h1 className="text-2xl font-black text-textprimary sm:text-[30px]">
-              تتبع الطلب
-            </h1>
-            <p className="mt-1 text-xs text-secondary">
-              أدخل رقم الطلب وآخر أربعة أرقام من رقم الموبايل لمتابعة شحنتك.
-            </p>
-          </div>
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-6 pt-6 sm:px-8 sm:pb-[30px] sm:pt-[34px] lg:px-20">
+          <h1 className="text-[26px] font-black leading-[1.25] text-textprimary sm:text-[30px]">
+            تتبع الطلب
+          </h1>
+          <p className="mt-1.5 text-[13.5px] leading-[1.45] text-secondary">
+            اكتب رقم الطلب وآخر ٤ أرقام من الموبايل اللي طلبت بيه.
+          </p>
           <form
             noValidate
             onSubmit={handleSubmit}
-            className="flex flex-col gap-2 min-[375px]:flex-row min-[375px]:items-start">
-            <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-border bg-white min-[375px]:flex-row">
+            className="mt-[18px] flex flex-col gap-2.5 min-[375px]:flex-row min-[375px]:items-start">
+            <div className="flex min-w-0 flex-1 flex-col rounded-2xl border border-border bg-white sm:flex-row">
               <div className="min-w-0 flex-[2]">
                 <label className="sr-only" htmlFor="track-order-number">
                   رقم الطلب
@@ -179,18 +175,18 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
                   }
                   placeholder="رقم الطلب"
                   disabled={isLoading}
-                  className="h-12 w-full rounded-xl bg-transparent px-4 text-end text-sm font-bold text-textprimary outline-none placeholder:font-normal placeholder:text-secondary disabled:opacity-60 sm:h-[46px]"
+                  className="h-[53px] w-full rounded-2xl bg-transparent px-[18px] text-end text-[14.5px] font-bold text-textprimary outline-none placeholder:font-normal placeholder:text-secondary disabled:opacity-60"
                 />
                 {fieldErrors.number && (
                   <p
                     id="track-order-number-error"
-                    className="px-4 pb-2 text-xs text-red-600"
+                    className="px-[18px] pb-2 text-xs text-danger"
                     role="alert">
                     {fieldErrors.number}
                   </p>
                 )}
               </div>
-              <div className="mx-4 border-t border-border min-[375px]:my-2 min-[375px]:mx-0 min-[375px]:border-t-0 min-[375px]:border-s" />
+              <div className="mx-[18px] border-t border-border sm:mx-0 sm:my-3 sm:border-t-0 sm:border-s" />
               <div className="min-w-0 flex-1">
                 <label className="sr-only" htmlFor="track-order-phone-last4">
                   آخر أربعة أرقام من رقم الموبايل
@@ -214,14 +210,14 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
                       ? "track-order-phone-last4-error"
                       : undefined
                   }
-                  placeholder="آخر ٤ أرقام للموبايل"
+                  placeholder="آخر ٤ أرقام من الموبايل"
                   disabled={isLoading}
-                  className="h-12 w-full rounded-xl bg-transparent px-4 text-end text-sm text-textprimary outline-none placeholder:font-normal placeholder:text-secondary disabled:opacity-60 sm:h-[46px]"
+                  className="h-[53px] w-full rounded-2xl bg-transparent px-[18px] text-end text-[14.5px] font-bold text-textprimary outline-none placeholder:font-normal placeholder:text-secondary disabled:opacity-60"
                 />
                 {fieldErrors.phone_last4 && (
                   <p
                     id="track-order-phone-last4-error"
-                    className="px-4 pb-2 text-xs text-red-600"
+                    className="px-[18px] pb-2 text-xs text-danger"
                     role="alert">
                     {fieldErrors.phone_last4}
                   </p>
@@ -232,67 +228,72 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
               type="submit"
               disabled={isLoading || rateLimitSeconds > 0}
               aria-busy={isLoading}
-              className="h-12 w-full shrink-0 rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:opacity-60 min-[375px]:w-auto sm:h-[46px]">
+              className="h-[53px] w-full shrink-0 rounded-2xl bg-primary px-[30px] text-[14.5px] font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 min-[375px]:w-auto">
               {isLoading
-                ? "جاري التتبع..."
+                ? "بندوّر..."
                 : rateLimitSeconds > 0
-                  ? `حاول بعد ${covertToArabicNumber(rateLimitSeconds)} ث`
+                  ? `جرّب بعد ${covertToArabicNumber(rateLimitSeconds)} ث`
                   : "تتبع"}
             </button>
           </form>
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-[1280px] px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
+      <div className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8 lg:px-20">
         {pageError && (
           <div
-            className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="mb-4 flex items-start gap-2.5 rounded-2xl bg-danger/10 px-5 py-4 text-[13.5px] font-bold text-danger"
             role="alert"
             aria-live="polite">
-            <p>{pageError}</p>
-            {rateLimitSeconds > 0 && (
-              <p className="mt-1 text-xs">
-                يمكنك المحاولة بعد {covertToArabicNumber(rateLimitSeconds)} ثانية.
-              </p>
-            )}
+            <div>
+              <p>{pageError}</p>
+              {rateLimitSeconds > 0 && (
+                <p className="mt-1 text-xs font-medium">
+                  تقدر تجرّب تاني بعد {covertToArabicNumber(rateLimitSeconds)} ثانية.
+                </p>
+              )}
+            </div>
           </div>
         )}
 
         {tracking ? (
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] lg:gap-4">
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_376px] lg:gap-x-7">
             <div className="order-1 min-w-0 lg:col-start-1 lg:row-start-1">
               <OrderStatusCard tracking={tracking} />
             </div>
-            <div className="order-4 lg:col-start-1 lg:row-start-2">
+            <div className="order-4 min-w-0 lg:col-start-1 lg:row-start-2">
               <ProductsCard tracking={tracking} />
             </div>
-            <div className="order-2 lg:col-start-2 lg:row-start-1">
-              <ShippingCard tracking={tracking} />
-            </div>
-            <div className="order-3 lg:col-start-2 lg:row-start-2">
-              <SupportCard phone={tracking.support_whatsapp} />
+            <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:self-start">
+              <div className="order-2">
+                <ShippingCard tracking={tracking} />
+              </div>
+              <div className="order-3">
+                <SupportCard phone={tracking.support_whatsapp} />
+              </div>
             </div>
           </div>
         ) : isLoading ? (
           <div
             role="status"
             aria-live="polite"
-            className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] lg:gap-4">
-            <div className="h-[210px] animate-pulse rounded-2xl border border-border bg-white" />
-            <div className="h-[150px] animate-pulse rounded-2xl border border-border bg-white" />
+            className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_376px] lg:gap-7">
+            <div className="h-[395px] animate-pulse rounded-[22px] border border-border bg-white" />
+            <div className="h-[209px] animate-pulse rounded-[22px] border border-border bg-white" />
           </div>
         ) : (
-          <div className="rounded-2xl border border-border bg-white px-5 py-10 text-center sm:py-14">
+          <div className="rounded-[22px] border border-border bg-white px-5 py-10 text-center sm:py-14">
             <Package
               className="mx-auto size-9 text-primary"
+              strokeWidth={1.5}
               aria-hidden="true"
             />
-            <h2 className="mt-3 text-base font-black text-textprimary">
+            <h2 className="mt-3 text-[15px] font-bold text-textprimary">
               تابع حالة طلبك
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-secondary">
-              أدخل رقم الطلب وآخر أربعة أرقام من رقم الموبايل المسجل على الطلب
-              لعرض حالة الشحن والتفاصيل.
+            <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-[1.65] text-secondary">
+              اكتب رقم الطلب وآخر ٤ أرقام من الموبايل اللي على الطلب، وهنوريك
+              مرحلته وتفاصيل الشحن.
             </p>
           </div>
         )}
@@ -301,80 +302,76 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
   );
 }
 
+const cardClass = "rounded-[22px] border border-border bg-white";
+
 function OrderStatusCard({ tracking }: { tracking: Tracking }) {
   return (
     <section
       aria-labelledby="tracking-order-heading"
-      className="rounded-2xl border border-border bg-white p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-4 border-b border-border pb-3">
+      className={`${cardClass} px-4 py-5 sm:px-[22px]`}>
+      <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
         <div className="min-w-0">
           <h2
             id="tracking-order-heading"
-            className="text-sm font-black text-textprimary">
+            className="text-lg font-black leading-[1.45] text-textprimary sm:text-xl">
             طلب <bdi dir="ltr">{tracking.number}</bdi>
           </h2>
-          <p className="mt-1 text-[11px] text-secondary">
+          <p className="mt-[3px] text-[12.5px] leading-[1.45] text-secondary">
             {covertToArabicNumber(tracking.item_count)} قطع ·{" "}
             {money(tracking.totals.total)}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-[#fbf2da] px-3 py-1 text-[10px] font-bold text-[#86620b]">
+        <span className="shrink-0 rounded-full bg-primary/15 px-[13px] py-[7px] text-[11.5px] font-bold leading-[1.45] text-theme">
           {tracking.status_label}
         </span>
       </div>
 
       {tracking.timeline.length > 0 ? (
-        <ol
-          aria-label="مراحل الطلب"
-          className="mt-4 space-y-0"
-          dir="rtl">
+        <ol aria-label="مراحل الطلب" className="mt-5" dir="rtl">
           {tracking.timeline.map((step, index) => {
             const isDone = step.state === "done";
             const isCurrent = step.state === "current";
+            const isLast = index === tracking.timeline.length - 1;
             return (
-              <li
-                key={`${step.key}-${index}`}
-                className="relative flex min-h-10 items-start gap-3 pb-4 last:pb-0">
-                {index < tracking.timeline.length - 1 && (
+              <li key={`${step.key}-${index}`} className="relative flex items-start gap-3.5">
+                {!isLast && (
                   <span
                     aria-hidden="true"
-                    className={`absolute start-[9px] top-5 bottom-0 w-px ${
+                    className={`absolute start-[13px] top-8 h-10 w-0.5 ${
                       isDone ? "bg-success" : "bg-border"
                     }`}
                   />
                 )}
                 <span
-                  className={`relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
+                  className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full ${
                     isDone
                       ? "bg-success text-white"
                       : isCurrent
                         ? "bg-primary text-white"
-                        : "bg-bg text-secondary"
+                        : "bg-bg text-border"
                   }`}>
                   {isDone ? (
-                    <CircleCheck size={14} aria-hidden="true" />
+                    <CircleCheck size={16} strokeWidth={1.8} aria-hidden="true" />
                   ) : isCurrent ? (
-                    <Clock3 size={12} aria-hidden="true" />
+                    <Package size={15} strokeWidth={1.8} aria-hidden="true" />
                   ) : (
-                    <Circle size={7} fill="currentColor" aria-hidden="true" />
+                    <Circle size={8} fill="currentColor" className="text-secondary/50" aria-hidden="true" />
                   )}
                 </span>
-                <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+                <div className={`flex min-w-0 flex-1 flex-col gap-[3px] leading-[1.45] ${isLast ? "" : "pb-[26px]"}`}>
                   <p
-                    className={`text-xs font-bold ${
-                      step.state === "upcoming"
-                        ? "text-secondary"
-                        : "text-textprimary"
+                    className={`text-sm font-bold ${
+                      step.state === "upcoming" ? "text-secondary/60" : "text-textprimary"
                     }`}>
                     {step.label}
                   </p>
-                  {step.at && (
-                    <time
-                      dateTime={step.at}
-                      className="shrink-0 text-[10px] text-secondary">
-                      {formatArabicTime(step.at)}
-                    </time>
-                  )}
+                  <p className="text-[11.5px] text-secondary">
+                    {step.at ? (
+                      <time dateTime={step.at}>{formatArabicTime(step.at)}</time>
+                    ) : step.state === "upcoming" ? (
+                      "لسه"
+                    ) : null}
+                  </p>
                 </div>
               </li>
             );
@@ -382,10 +379,19 @@ function OrderStatusCard({ tracking }: { tracking: Tracking }) {
         </ol>
       ) : (
         <p className="py-5 text-sm text-secondary" role="status">
-          لا توجد مراحل شحن مسجلة لهذا الطلب حتى الآن.
+          مفيش مراحل متسجلة للطلب ده لسه.
         </p>
       )}
     </section>
+  );
+}
+
+function ShippingRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 border-b border-border py-2 leading-[1.45] last:border-b-0">
+      <dt className="shrink-0 text-xs font-medium text-secondary">{label}</dt>
+      <dd className="min-w-0 text-end text-[12.5px] font-bold text-textprimary">{children}</dd>
+    </div>
   );
 }
 
@@ -394,85 +400,58 @@ function ShippingCard({ tracking }: { tracking: Tracking }) {
   const trackingUrl = safeTrackingUrl(shipment.tracking_url);
   const shippingRows = [
     { label: "شركة الشحن", value: shipment.carrier },
-    { label: "رقم الشحنة", value: shipment.waybill, isCode: true },
-    { label: "التوصيل المتوقع", value: shipment.eta_text },
+    { label: "رقم البوليصة", value: shipment.waybill, isCode: true },
+    { label: shipment.type === "pickup" ? "الاستلام المتوقع" : "التوصيل المتوقع", value: shipment.eta_text },
     { label: "التأمين", value: shipment.insurance_text },
   ].filter((row) => row.value);
 
   return (
     <section
       aria-labelledby="shipping-details-heading"
-      className="rounded-2xl border border-border bg-white p-4 sm:p-5">
+      className={`${cardClass} px-5 pb-4 pt-5`}>
       <h2
         id="shipping-details-heading"
-        className="mb-3 flex items-center gap-2 text-sm font-black text-textprimary">
-        <Truck size={15} className="text-primary" aria-hidden="true" />
+        className="mb-3 text-[15px] font-bold leading-[1.45] text-textprimary">
         تفاصيل الشحنة
       </h2>
-      <dl className="divide-y divide-border">
+      <dl>
         {shippingRows.map((row) => (
-          <div
-            key={row.label}
-            className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
-            <dt className="shrink-0 text-[10px] text-secondary">
-              {row.label}
-            </dt>
-            <dd className="text-end text-[11px] font-bold text-textprimary">
-              {row.isCode && trackingUrl ? (
-                <a
-                  href={trackingUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 underline decoration-border underline-offset-2 hover:text-primary">
-                  <bdi dir="ltr">{row.value}</bdi>
-                  <ArrowUpLeft size={12} aria-hidden="true" />
-                </a>
-              ) : row.isCode ? (
+          <ShippingRow key={row.label} label={row.label}>
+            {row.isCode && trackingUrl ? (
+              <a
+                href={trackingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 underline decoration-border underline-offset-2 hover:text-theme">
                 <bdi dir="ltr">{row.value}</bdi>
-              ) : (
-                row.value
-              )}
-            </dd>
-          </div>
+                <ArrowUpLeft size={12} aria-hidden="true" />
+              </a>
+            ) : row.isCode ? (
+              <bdi dir="ltr">{row.value}</bdi>
+            ) : (
+              row.value
+            )}
+          </ShippingRow>
         ))}
         {shipment.pickup_location && (
           <>
-            <div className="flex items-start justify-between gap-3 py-2">
-              <dt className="shrink-0 text-[10px] text-secondary">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin size={11} aria-hidden="true" />
-                  موقع الاستلام
-                </span>
-              </dt>
-              <dd className="text-end text-[11px] font-bold text-textprimary">
+            <ShippingRow label="مكان الاستلام">
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={12} aria-hidden="true" />
                 {shipment.pickup_location.name}
-              </dd>
-            </div>
+              </span>
+            </ShippingRow>
             {shipment.pickup_location.address && (
-              <div className="flex items-start justify-between gap-3 py-2">
-                <dt className="shrink-0 text-[10px] text-secondary">
-                  العنوان
-                </dt>
-                <dd className="text-end text-[11px] font-bold text-textprimary">
-                  {shipment.pickup_location.address}
-                </dd>
-              </div>
+              <ShippingRow label="العنوان">{shipment.pickup_location.address}</ShippingRow>
             )}
             {shipment.pickup_location.hours && (
-              <div className="flex items-center justify-between gap-3 py-2 last:pb-0">
-                <dt className="shrink-0 text-[10px] text-secondary">
-                  مواعيد العمل
-                </dt>
-                <dd className="text-end text-[11px] font-bold text-textprimary">
-                  {shipment.pickup_location.hours}
-                </dd>
-              </div>
+              <ShippingRow label="مواعيد العمل">{shipment.pickup_location.hours}</ShippingRow>
             )}
           </>
         )}
         {shippingRows.length === 0 && !shipment.pickup_location && (
           <p className="py-2 text-xs text-secondary" role="status">
-            تفاصيل الشحن ستظهر عند تحديث الطلب.
+            تفاصيل الشحن هتظهر أول ما الطلب يتحدّث.
           </p>
         )}
       </dl>
@@ -480,53 +459,72 @@ function ShippingCard({ tracking }: { tracking: Tracking }) {
   );
 }
 
+function breakdown(totals: Tracking["totals"]) {
+  const parts = [
+    `ذهب ${covertToArabicNumber(totals.gold_subtotal)}`,
+    `مصنعية ${covertToArabicNumber(totals.making_subtotal)}`,
+  ];
+  if (totals.stones_subtotal > 0) parts.push(`أحجار ${covertToArabicNumber(totals.stones_subtotal)}`);
+  if (totals.shipping_fee > 0) parts.push(`شحن ${covertToArabicNumber(totals.shipping_fee)}`);
+  let text = parts.join(" + ");
+  if (totals.discount_total > 0) text += ` − خصم ${covertToArabicNumber(totals.discount_total)}`;
+  return text;
+}
+
+function Price({ value, large }: { value: number; large?: boolean }) {
+  return (
+    <p className="shrink-0 whitespace-nowrap text-textprimary">
+      <span className={large ? "text-2xl font-black" : "text-[15px] font-bold"}>
+        {covertToArabicNumber(value)}
+      </span>
+      <span className={`ms-1.5 font-medium text-secondary ${large ? "text-xs" : "text-[10.5px]"}`}>
+        ج.م
+      </span>
+    </p>
+  );
+}
+
 function ProductsCard({ tracking }: { tracking: Tracking }) {
   return (
     <section
       aria-labelledby="tracking-products-heading"
-      className="rounded-2xl border border-border bg-white p-4 sm:p-5">
+      className={`${cardClass} px-4 py-5 sm:px-[22px]`}>
       <h2
         id="tracking-products-heading"
-        className="mb-3 text-sm font-black text-textprimary">
+        className="mb-4 text-base font-bold text-textprimary">
         قطع الطلب
       </h2>
       {tracking.lines.length > 0 ? (
-        <ul className="divide-y divide-border">
+        <ul>
           {tracking.lines.map((line, index) => (
             <li
               key={`${line.name}-${index}`}
-              className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              className="flex items-center gap-3.5 border-b border-border py-3 first:pt-0 last:pb-4">
               <ProductImage product={line} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-textprimary">
+              <div className="min-w-0 flex-1 leading-[1.45]">
+                <p className="truncate text-sm font-bold text-textprimary">
                   {line.name}
                 </p>
-                <p className="mt-1 text-[10px] text-secondary">
-                  عيار {covertToArabicNumber(line.karat)} ·{" "}
+                <p className="mt-0.5 text-[11.5px] text-secondary">
+                  عيار {covertToArabicNumber(line.karat)} —{" "}
                   {covertToArabicNumber(line.gross_grams)} جم
                 </p>
               </div>
-              <p className="shrink-0 text-xs font-bold text-textprimary">
-                {money(line.line_total)}
-              </p>
+              <Price value={line.line_total} />
             </li>
           ))}
         </ul>
       ) : (
-        <p className="py-3 text-xs text-secondary" role="status">
-          لا توجد قطع معروضة لهذا الطلب.
+        <p className="border-b border-border pb-4 text-xs text-secondary" role="status">
+          مفيش قطع ظاهرة للطلب ده.
         </p>
       )}
-      <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-        <div>
-          <p className="text-xs font-black text-textprimary">إجمالي الطلب</p>
-          <p className="mt-1 text-[9px] text-secondary">
-            {covertToArabicNumber(tracking.item_count)} قطع
-          </p>
+      <div className="flex items-end justify-between gap-3 pt-3.5">
+        <div className="min-w-0 leading-[1.45]">
+          <p className="text-[15px] font-bold text-textprimary">إجمالي الطلب</p>
+          <p className="text-[10.5px] text-secondary">{breakdown(tracking.totals)}</p>
         </div>
-        <p className="text-base font-black text-textprimary">
-          {money(tracking.totals.total)}
-        </p>
+        <Price value={tracking.totals.total} large />
       </div>
     </section>
   );
@@ -534,15 +532,15 @@ function ProductsCard({ tracking }: { tracking: Tracking }) {
 
 function ProductImage({ product }: { product: TrackingProduct }) {
   return (
-    <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg text-primary">
+    <div className="relative flex size-[62px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-bg text-primary">
       {product.image ? (
         <>
           <Package size={20} aria-hidden="true" />
           <Image
             src={product.image}
             alt=""
-            width={44}
-            height={44}
+            width={62}
+            height={62}
             unoptimized
             className="absolute inset-0 size-full object-cover"
             onError={(event) => {
@@ -560,26 +558,23 @@ function ProductImage({ product }: { product: TrackingProduct }) {
 function SupportCard({ phone }: { phone: string | null }) {
   const href = getWhatsAppHref(phone);
   return (
-    <section className="rounded-2xl bg-bg p-4 sm:p-5">
-      <div className="flex items-center gap-2">
-        <ShieldCheck size={16} className="text-primary" aria-hidden="true" />
-        <h2 className="text-xs font-black text-textprimary">محتاج مساعدة؟</h2>
-      </div>
-      <p className="mt-2 text-[10px] leading-5 text-secondary">
-        فريق خدمة العملاء جاهز لمساعدتك في متابعة طلبك.
+    <section className="rounded-[22px] bg-bg p-5">
+      <h2 className="text-[15px] font-bold leading-[1.45] text-textprimary">محتاج مساعدة؟</h2>
+      <p className="mt-1.5 text-xs leading-[1.65] text-secondary">
+        لو في أي استفسار عن الطلب، كلّمنا وهنرد عليك.
       </p>
       {href ? (
         <a
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 flex min-h-10 items-center justify-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-textprimary transition hover:bg-border">
-          <MessageCircle size={14} aria-hidden="true" />
-          تواصل معنا على واتساب
+          className="mt-3.5 flex h-[47px] items-center justify-center gap-[9px] rounded-[14px] bg-white px-3 text-[13px] font-bold text-textprimary transition hover:bg-border">
+          <MessageSquareText size={17} strokeWidth={1.6} className="text-theme" aria-hidden="true" />
+          كلّمنا على واتساب
         </a>
       ) : (
-        <p className="mt-3 rounded-xl bg-white px-3 py-3 text-center text-xs text-secondary">
-          بيانات التواصل غير متاحة حالياً.
+        <p className="mt-3.5 rounded-[14px] bg-white px-3 py-3 text-center text-xs text-secondary">
+          بيانات التواصل مش متاحة دلوقتي.
         </p>
       )}
     </section>

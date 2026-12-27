@@ -1,6 +1,7 @@
 import { sideCartInterface } from "@/interfaces/sideCartInterface";
 import type { Cart } from "@/interfaces/services/webApi";
 import { covertToArabicNumber } from "@/utils/formatters";
+import { LockKeyhole } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -9,27 +10,49 @@ interface OrderSummaryProps extends sideCartInterface {
   hideCheckoutActionOnMobile?: boolean;
 }
 
-function MoneyRow({ label, value }: { label: string; value: number }) {
+function SummaryRow({
+  label,
+  hint,
+  value,
+  tone = "default",
+  compact,
+}: {
+  label: string;
+  hint?: string;
+  value: React.ReactNode;
+  tone?: "default" | "discount" | "muted";
+  compact: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-[13px] font-medium text-secondary">{label}</p>
-      <p className="text-sm font-bold text-textprimary">
-        {covertToArabicNumber(value)}{" "}
-        <span className="text-[10.5px] font-medium text-secondary">ج.م</span>
+    <div
+      className={`flex items-center justify-between gap-3 ${
+        compact ? "py-1" : "py-[7px]"
+      }`}>
+      <div className="flex min-w-0 flex-col gap-px">
+        <p className="text-[13px] font-medium text-secondary">{label}</p>
+        {hint && <p className="text-[10.5px] text-secondary/70">{hint}</p>}
+      </div>
+      <p
+        className={`shrink-0 font-bold ${compact ? "text-[13px]" : "text-sm"} ${
+          tone === "discount"
+            ? "text-success"
+            : tone === "muted"
+              ? "text-secondary"
+              : "text-textprimary"
+        }`}>
+        {value}
       </p>
     </div>
   );
 }
 
-function DiscountRow({ label, value }: { label: string; value: number }) {
+function Money({ value, negative = false }: { value: number; negative?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-[13px] font-medium text-secondary">{label}</p>
-      <p className="text-sm font-bold text-success">
-        −{covertToArabicNumber(value)}{" "}
-        <span className="text-[10.5px] font-medium text-secondary">ج.م</span>
-      </p>
-    </div>
+    <>
+      {negative && "−"}
+      {covertToArabicNumber(value)}{" "}
+      <span className="text-[10.5px] font-medium text-secondary">ج.م</span>
+    </>
   );
 }
 
@@ -39,56 +62,117 @@ export default function OrderSummary({
   setOpen,
   hideCheckoutActionOnMobile = false,
 }: OrderSummaryProps) {
+  const { totals } = cart;
+  const hasSplitDiscounts =
+    totals.offer_discount !== undefined || totals.coupon_discount !== undefined;
+
+  const checkoutClass = `flex items-center justify-center gap-2 rounded-2xl bg-primary text-[15px] font-bold text-white ${
+    isDrawer ? "h-[53px]" : "h-14"
+  } ${hideCheckoutActionOnMobile ? "max-sm:hidden" : ""}`;
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       {!isDrawer && (
-        <h3 className="mb-2 text-lg font-black text-textprimary">ملخص الطلب</h3>
+        <h3 className="mb-[18px] text-lg font-black text-textprimary">ملخص الطلب</h3>
       )}
-      <div className="flex flex-col gap-3 border-b border-border pb-5">
-        <MoneyRow label="قيمة الذهب" value={cart.totals.gold_subtotal} />
-        <MoneyRow label="المصنعية" value={cart.totals.making_subtotal} />
-        {cart.totals.stones_subtotal > 0 && (
-          <MoneyRow label="قيمة الأحجار" value={cart.totals.stones_subtotal} />
+      <div className="flex flex-col">
+        <SummaryRow
+          compact={isDrawer}
+          label="قيمة الذهب"
+          hint={
+            isDrawer
+              ? undefined
+              : `${covertToArabicNumber(totals.gross_grams)} جرام بسعر النهاردة`
+          }
+          value={<Money value={totals.gold_subtotal} />}
+        />
+        <SummaryRow
+          compact={isDrawer}
+          label="المصنعية"
+          value={<Money value={totals.making_subtotal} />}
+        />
+        {totals.stones_subtotal > 0 && (
+          <SummaryRow
+            compact={isDrawer}
+            label="قيمة الأحجار"
+            value={<Money value={totals.stones_subtotal} />}
+          />
         )}
-        {cart.totals.offer_discount !== undefined ||
-        cart.totals.coupon_discount !== undefined ? (
+        {hasSplitDiscounts ? (
           <>
-            {(cart.totals.offer_discount ?? 0) > 0 && (
-              <DiscountRow label="خصم العروض" value={cart.totals.offer_discount ?? 0} />
+            {(totals.offer_discount ?? 0) > 0 && (
+              <SummaryRow
+                compact={isDrawer}
+                tone="discount"
+                label="خصم المصنعية"
+                value={<Money value={totals.offer_discount ?? 0} negative />}
+              />
             )}
-            {(cart.totals.coupon_discount ?? 0) > 0 && (
-              <DiscountRow
+            {(totals.coupon_discount ?? 0) > 0 && (
+              <SummaryRow
+                compact={isDrawer}
+                tone="discount"
                 label={cart.coupon ? `خصم الكوبون (${cart.coupon.code})` : "خصم الكوبون"}
-                value={cart.totals.coupon_discount ?? 0}
+                value={<Money value={totals.coupon_discount ?? 0} negative />}
               />
             )}
           </>
         ) : (
-          cart.totals.discount_total > 0 && (
-            <DiscountRow label="الخصم" value={cart.totals.discount_total} />
+          totals.discount_total > 0 && (
+            <SummaryRow
+              compact={isDrawer}
+              tone="discount"
+              label="الخصم"
+              value={<Money value={totals.discount_total} negative />}
+            />
           )
         )}
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[13px] font-medium text-secondary">الشحن</p>
-          <p className="text-sm font-bold text-secondary">
-            {cart.totals.shipping_fee === null
-              ? "يتحدد لاحقاً"
-              : `${covertToArabicNumber(cart.totals.shipping_fee)} ج.م`}
-          </p>
-        </div>
-        <p className="text-xs text-secondary">
-          الوزن الإجمالي: {covertToArabicNumber(cart.totals.gross_grams)} جرام
+        {!isDrawer && (
+          <SummaryRow
+            compact={false}
+            tone={totals.shipping_fee === 0 ? "discount" : "muted"}
+            label="الشحن"
+            value={
+              totals.shipping_fee === null
+                ? "يتحدد في الخطوة الجاية"
+                : totals.shipping_fee === 0
+                  ? "مجاني"
+                  : <Money value={totals.shipping_fee} />
+            }
+          />
+        )}
+      </div>
+
+      <div
+        className={`flex items-baseline justify-between gap-3 border-t border-border ${
+          isDrawer ? "mt-2.5 pt-3" : "mt-3 pt-3.5"
+        }`}>
+        <h3
+          className={`font-bold text-textprimary ${
+            isDrawer ? "text-sm" : "text-[15px]"
+          }`}>
+          الإجمالي
+        </h3>
+        <p
+          className={`font-black text-textprimary ${
+            isDrawer ? "text-[22px]" : "text-[26px]"
+          }`}>
+          {covertToArabicNumber(totals.total)}{" "}
+          <span
+            className={`font-medium text-secondary ${
+              isDrawer ? "text-[11px]" : "text-xs"
+            }`}>
+            ج.م
+          </span>
         </p>
       </div>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-[15px] font-bold text-textprimary">الإجمالي</h3>
-          <p className="text-2xl font-black">
-            {covertToArabicNumber(cart.totals.total)}{" "}
-            <span className="text-sm font-medium text-secondary">ج.م</span>
-          </p>
-        </div>
-        <div className="flex gap-3 rounded-lg bg-bg px-3.5 py-3">
+
+      {isDrawer ? (
+        <p className="mt-1 text-[10.5px] text-secondary">
+          الخصم على المصنعية بس — قيمة الذهب بسعر السوق
+        </p>
+      ) : (
+        <div className="mt-4 flex gap-2.5 rounded-xl bg-bg px-3.5 py-3">
           <Image
             alt=""
             aria-hidden="true"
@@ -97,64 +181,63 @@ export default function OrderSummary({
             height={17}
             className="self-start"
           />
-          <p className="text-xs text-secondary">
-            الإجمالي والأسعار من الخادم، والشحن يتحدد في الخطوة التالية.
+          <p className="text-xs leading-[1.6] text-secondary">
+            الخصم بيتحسب على المصنعية بس — قيمة الذهب بسعر السوق ومفيش
+            عليها خصم.
           </p>
         </div>
+      )}
+
+      <div className={`flex flex-col ${isDrawer ? "mt-3.5 gap-[9px]" : "mt-4"}`}>
         {cart.can_checkout ? (
-          <Link
-            href="/checkout"
-            className={`rounded-2xl bg-primary py-4 text-center text-[15px] font-bold text-white ${
-              hideCheckoutActionOnMobile ? "hidden sm:block" : ""
-            }`}>
+          <Link href="/checkout" onClick={() => setOpen?.(false)} className={checkoutClass}>
             إتمام الشراء
+            {isDrawer && <LockKeyhole aria-hidden="true" size={17} />}
           </Link>
         ) : (
           <button
             type="button"
             disabled
-            className={`cursor-not-allowed rounded-2xl bg-primary py-4 text-[15px] font-bold text-white opacity-60 ${
-              hideCheckoutActionOnMobile ? "hidden sm:block" : ""
-            }`}
+            className={`${checkoutClass} cursor-not-allowed opacity-60`}
             aria-disabled="true">
             إتمام الشراء
+            {isDrawer && <LockKeyhole aria-hidden="true" size={17} />}
           </button>
         )}
         {isDrawer && (
           <Link
             href="/cart"
             onClick={() => setOpen?.(false)}
-            className="w-full rounded-2xl bg-bg py-4 text-center font-bold text-textprimary">
+            className="flex h-[46px] w-full items-center justify-center rounded-2xl bg-bg text-sm font-bold text-textprimary">
             عرض السلة
           </Link>
         )}
-        {!isDrawer && (
-          <div className="flex justify-evenly">
-            {trustContent.map((item) => (
-              <div
-                className="flex flex-col items-center gap-1"
-                key={item.id}>
-                <Image
-                  alt=""
-                  aria-hidden="true"
-                  src={item.icon}
-                  width={18}
-                  height={18}
-                />
-                <p className="text-[10.5px] font-medium text-secondary">
-                  {item.title}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
+
+      {!isDrawer && (
+        <ul className="mt-4 grid grid-cols-3 max-sm:hidden">
+          {trustContent.map((item) => (
+            <li className="flex flex-col items-center gap-1.5" key={item.id}>
+              <Image
+                alt=""
+                aria-hidden="true"
+                src={item.icon}
+                width={18}
+                height={18}
+              />
+              <p className="text-[10.5px] font-medium text-secondary">
+                {item.title}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
 const trustContent = [
   { id: "official-stamp", title: "دمغة رسمية", icon: "/icons/verify-gray.svg" },
-  { id: "insured-shipping", title: "شحن مؤمن", icon: "/icons/truck-tick-gray.svg" },
-  { id: "easy-returns", title: "سياسة استرجاع واضحة", icon: "/icons/refresh.svg" },
+  { id: "insured-shipping", title: "شحن مؤمّن", icon: "/icons/truck-tick-gray.svg" },
+  { id: "easy-returns", title: "استرجاع واستبدال", icon: "/icons/refresh.svg" },
 ];

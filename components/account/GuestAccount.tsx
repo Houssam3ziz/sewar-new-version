@@ -34,35 +34,35 @@ export default function GuestAccount({ wishlistEnabled }: { wishlistEnabled: boo
   return (
     <div dir="rtl" className="flex-1">
       <section className="bg-bg">
-        <div className={`${container} py-9 sm:py-12`}>
-          <h1 className="text-[26px] font-bold text-textprimary sm:text-[32px]">حسابي</h1>
-          <p className="mt-2 text-sm text-secondary">سجّل دخولك عشان تشوف طلباتك ومفضلتك</p>
+        <div className={`${container} py-6 sm:py-[34px]`}>
+          <h1 className="text-[26px] font-bold leading-tight text-textprimary sm:text-[32px]">حسابي</h1>
+          <p className="mt-1.5 text-[13px] text-secondary sm:text-sm">سجّل دخولك عشان تشوف طلباتك ومفضلتك</p>
         </div>
       </section>
 
-      <div className={`${container} py-10 sm:py-11`}>
+      <div className={`${container} pb-12 pt-6 sm:pb-[72px] sm:pt-11`}>
         <div className="mx-auto max-w-[840px] space-y-5">
-          <section className="rounded-[20px] border border-border bg-white px-5 py-10 text-center sm:px-10 sm:pt-11">
+          <section className="rounded-[20px] border border-border bg-white px-4 py-8 text-center sm:px-10 sm:py-11">
             <span aria-hidden="true" className="mx-auto flex size-[104px] items-center justify-center rounded-full bg-primary/10">
-              <span className="flex size-[74px] items-center justify-center rounded-full bg-primary/25 text-[#b8890b]">
+              <span className="flex size-[74px] items-center justify-center rounded-full bg-primary/25 text-theme">
                 <UserRound className="size-8" strokeWidth={1.5} />
               </span>
             </span>
             <h2 className="mt-6 text-2xl font-bold text-textprimary">مش مسجّل دخول</h2>
             <p className="mt-3 text-sm text-secondary">اعمل حساب أو سجّل دخولك عشان تتابع طلباتك وتحفظ عناوينك ومفضلتك.</p>
 
-            <ul className={`mt-8 grid grid-cols-2 gap-3 ${benefits.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            <ul className={`mt-6 grid grid-cols-2 gap-2 sm:mt-[26px] sm:gap-3 ${benefits.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
               {benefits.map(({ icon: Icon, label }) => (
-                <li key={label} className="flex h-14 items-center gap-2.5 rounded-xl bg-bg px-4 text-xs font-bold text-textprimary sm:text-[13px]">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-[#8a6a1c]">
-                    <Icon className="size-4" aria-hidden="true" />
+                <li key={label} className="flex h-11 items-center gap-2 rounded-xl bg-bg px-2.5 text-[11px] font-bold text-textprimary sm:h-14 sm:gap-2.5 sm:px-4 sm:text-[13px]">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-white text-theme sm:size-7">
+                    <Icon className="size-3.5 sm:size-4" aria-hidden="true" />
                   </span>
                   {label}
                 </li>
               ))}
             </ul>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-5 grid gap-3 sm:mt-[26px] sm:grid-cols-2">
               <Link
                 href={`/login?next=${AFTER_AUTH}`}
                 className="flex h-14 items-center justify-center rounded-2xl bg-primary text-base font-bold text-white transition hover:bg-primary/90"

@@ -11,10 +11,13 @@ export default function AddToCartButton({
   slug,
   productType,
   unavailable = false,
+  compact = false,
 }: {
   slug: string | null;
   productType: "piece" | "made_to_order";
   unavailable?: boolean;
+  /** 42×42 icon-only gold button (home product card). */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const {
@@ -49,7 +52,8 @@ export default function AddToCartButton({
   const requiresProductOptions = productType === "made_to_order";
 
   return (
-    <div className="flex w-full flex-col items-center gap-1">
+    <div
+      className={`flex flex-col items-center gap-1 ${compact ? "w-auto" : "w-full"}`}>
       <button
         type="button"
         aria-label={
@@ -57,7 +61,9 @@ export default function AddToCartButton({
             ? "اختيار خيارات المنتج"
             : alreadyInCart
               ? "القطعة موجودة في السلة"
-              : "أضف إلى السلة"
+              : compact
+                ? "أضف للسلة"
+                : "أضف إلى السلة"
         }
         disabled={
           !slug ||
@@ -69,23 +75,31 @@ export default function AddToCartButton({
             : mutationPending || cartStatus !== "ready")
         }
         onClick={() => void handleAdd()}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-bg text-sm font-bold text-textprimary transition-colors hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-50">
+        className={
+          compact
+            ? "flex size-[42px] shrink-0 items-center justify-center rounded-[14px] bg-primary transition-colors hover:bg-theme disabled:cursor-not-allowed disabled:opacity-50"
+            : "flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-bg text-sm font-bold text-textprimary transition-colors hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-50"
+        }>
         <Image
           alt=""
           aria-hidden="true"
-          src="/icons/shopping-cart-black.svg"
+          src={compact ? "/icons/shopping-cart.svg" : "/icons/shopping-cart-black.svg"}
           width={18}
           height={18}
         />
-        <span aria-hidden="true">أضف للسلة</span>
+        {!compact && <span aria-hidden="true">أضف للسلة</span>}
       </button>
       {isMounted && success && (
-        <span className="text-[10px] text-success" role="status">
+        <span
+          className={compact ? "sr-only" : "text-[10px] text-success"}
+          role="status">
           تمت الإضافة
         </span>
       )}
       {isMounted && alreadyInCart && (
-        <span className="text-[10px] text-secondary" role="status">
+        <span
+          className={compact ? "sr-only" : "text-[10px] text-secondary"}
+          role="status">
           موجودة في السلة
         </span>
       )}

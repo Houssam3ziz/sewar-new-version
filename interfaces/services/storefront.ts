@@ -100,3 +100,45 @@ export interface StorefrontHomeResponse {
   sections: StorefrontHomeSection[];
   server_time: string;
 }
+
+/** `link` inside GET /home sections (WEB-API §10.1 GET /home). */
+export type HomeLink =
+  | { type: "listing"; query: Record<string, unknown> }
+  | { type: "category" | "product" | "page" | "url"; target: string };
+
+export interface HomeCta {
+  label: string;
+  link: HomeLink | null;
+}
+
+/** GET /home `hero` config; keys the store left empty are absent. */
+export interface HomeHero {
+  headline: string | null;
+  subtitle: string | null;
+  image: string | null;
+  video: { url: string; mime: string; poster: string | null } | null;
+  showKaratPrices: boolean;
+  ctas: HomeCta[];
+}
+
+/** GET /home `promo` config. */
+export interface HomePromo {
+  badge: string | null;
+  title: string;
+  body: string | null;
+  cta: HomeCta | null;
+}
+
+/** GET /home `formula` config.sample. */
+export interface HomeFormulaSample {
+  karat: StorefrontKarat;
+  grams: number;
+  price_per_gram: number | null;
+  making_per_gram: number | null;
+}
+
+/** GET /products?per_page=1 facets used on the home page (karat counts, making-discount count). */
+export interface CatalogFacetsSummary {
+  karatCounts: Partial<Record<StorefrontKarat, number>>;
+  makingDiscountCount: number;
+}

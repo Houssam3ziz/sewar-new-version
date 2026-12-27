@@ -15,11 +15,11 @@ import { getTrustStripItems } from "@/constants/TrustBar";
 export default function LandingPage({ store }: { store: StoreConfig | null }) {
   return (
     <div>
-      <HeroSection />
+      <HeroSection store={store} />
       <TrustBar items={getTrustStripItems(store, { withDefault: true })} />
       <ClassifiedShopping />
       <KaratShopping />
-      {store?.features?.budget_calculator && <Budget />}
+      <Budget />
       <BestSelling wishlistEnabled={store?.features?.wishlist ?? false} />
       <NewArrivals wishlistEnabled={store?.features?.wishlist ?? false} />
       <FeaturedProducts wishlistEnabled={store?.features?.wishlist ?? false} />

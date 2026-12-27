@@ -18,3 +18,22 @@ export async function getLatestReviews(perPage = 3): Promise<ReviewsResponse> {
   }
   return response.data;
 }
+
+/** GET /reviews — public, paginated (WEB-API §10.10): `rating` 1–5 filter, `per_page` max 50, newest first. */
+export async function getReviews({
+  page = 1,
+  perPage = 10,
+  rating,
+}: {
+  page?: number;
+  perPage?: number;
+  rating?: 1 | 2 | 3 | 4 | 5;
+} = {}): Promise<ReviewsResponse> {
+  const response = await getStorefrontApiClient().get<ReviewsResponse>("reviews", {
+    params: { page, per_page: perPage, ...(rating ? { rating } : {}) },
+  });
+  if (!Array.isArray(response.data?.reviews) || typeof response.data.meta?.last_page !== "number") {
+    throw new StorefrontApiError({ message: "تعذر قراءة التقييمات.", status: response.status, code: "invalid_reviews_response" });
+  }
+  return response.data;
+}

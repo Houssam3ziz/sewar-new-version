@@ -4,7 +4,7 @@ import StorefrontProductCard from "./StorefrontProductCard";
 import type { FeaturedProductsSection } from "@/interfaces/services/webApi";
 import {
   getFeaturedProductsSections,
-  getHomeSections,
+  getHomeSectionsOnce,
 } from "@/services/storefront";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -64,7 +64,7 @@ async function FeaturedProductsSections({
 }) {
   let sections: FeaturedProductsSection[];
   try {
-    sections = getFeaturedProductsSections(await getHomeSections());
+    sections = getFeaturedProductsSections(await getHomeSectionsOnce());
   } catch (error) {
     // Optional rail: hide it instead of showing an error on the home page.
     console.error("Failed to fetch featured products:", error);

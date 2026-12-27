@@ -7,6 +7,34 @@ import type {
   TrackingTimelineStep,
   TrackingResponseData,
 } from "@/interfaces/services/tracking";
+import { orderAccessKeyStorage } from "@/services/orders";
+
+/** Last 4 phone digits handed from the order page to /track (session only, never in the URL). */
+const trackPhoneKey = (orderNumber: string) => `sewar-track-last4:${orderNumber.toUpperCase()}`;
+
+export const trackPhoneHandoff = {
+  save(orderNumber: string, phone: string | null | undefined): void {
+    const last4 = (phone ?? "").replace(/\D/g, "").slice(-4);
+    if (last4.length !== 4 || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(trackPhoneKey(orderNumber), last4);
+    } catch {
+      // Storage blocked: the shopper types the 4 digits.
+    }
+  },
+  /** Reads and forgets it. */
+  take(orderNumber: string): string | null {
+    if (typeof window === "undefined") return null;
+    try {
+      const key = trackPhoneKey(orderNumber);
+      const value = window.sessionStorage.getItem(key);
+      window.sessionStorage.removeItem(key);
+      return value && /^\d{4}$/.test(value) ? value : null;
+    } catch {
+      return null;
+    }
+  },
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -91,9 +119,12 @@ function isTrackingResponse(value: unknown): value is TrackingResponseData {
 export async function trackOrder(
   request: TrackOrderRequest,
 ): Promise<TrackingResponseData["tracking"]> {
+  // The order's access key (guest who placed it here) reveals the pickup code and skips the miss limit.
+  const accessKey = orderAccessKeyStorage.get(request.number);
   const response = await getStorefrontApiClient().post<unknown>(
     "orders/track",
     request,
+    accessKey ? { headers: { "X-Order-Access": accessKey } } : undefined,
   );
 
   if (!isTrackingResponse(response.data)) {

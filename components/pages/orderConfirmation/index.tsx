@@ -36,6 +36,7 @@ import {
   type ReturnRequestAttempt,
 } from "@/services/orders";
 import { covertToArabicNumber } from "@/utils/formatters";
+import { trackPhoneHandoff } from "@/services/tracking";
 import WriteReview, { ReviewSentNote } from "./WriteReview";
 
 type LoadState =
@@ -298,7 +299,8 @@ function OrderView({
 
           <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
             <Link
-              href="/track"
+              href={`/track?number=${encodeURIComponent(order.number)}`}
+              onClick={() => trackPhoneHandoff.save(order.number, order.shipping.address?.recipient_phone)}
               className="flex h-14 items-center justify-center rounded-2xl bg-primary text-[15px] font-bold text-white transition hover:opacity-90"
             >
               تتبع الطلب

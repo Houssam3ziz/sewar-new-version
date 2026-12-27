@@ -21,7 +21,7 @@ import type {
   TrackingProduct,
   TrackingResponseData,
 } from "@/interfaces/services/tracking";
-import { trackOrder } from "@/services/tracking";
+import { trackOrder, trackPhoneHandoff } from "@/services/tracking";
 import { covertToArabicNumber, formatArabicTime } from "@/utils/formatters";
 
 type Tracking = TrackingResponseData["tracking"];
@@ -92,11 +92,16 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
 
   const isLoading = trackingState === "loading";
 
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isLoading || requestInFlight.current || rateLimitSeconds > 0) return;
+    await runTrack(number, phoneLast4);
+  }
 
-    const orderNumber = number.trim();
+  async function runTrack(rawNumber: string, phoneLast4: string) {
+    setPhoneLast4(phoneLast4);
+    const orderNumber = rawNumber.trim();
     const nextFieldErrors: Partial<Record<TrackField, string>> = {};
     if (!orderNumber) {
       nextFieldErrors.number = "اكتب رقم الطلب.";
@@ -140,6 +145,17 @@ export default function TrackOrder({ initialNumber = "" }: { initialNumber?: str
       requestInFlight.current = false;
     }
   }
+
+  // Opened from an order's «تتبع الطلب»: the number is in the URL and the order page handed
+  // over the phone's last 4 digits, so show that order right away.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current || !initialNumber.trim()) return;
+    autoRan.current = true;
+    const last4 = trackPhoneHandoff.take(initialNumber.trim());
+    if (!last4) return;
+    void runTrack(initialNumber, last4);
+  }, [initialNumber]);
 
   return (
     <main className="w-full flex-1 bg-white">

@@ -16,7 +16,11 @@ export default async function ProductsPage({
           ))}
         </div>
       }>
-      <Products wishlistEnabled={store?.features?.wishlist ?? false} />
+      <Products
+        wishlistEnabled={store?.features?.wishlist ?? false}
+        defaultSort={store?.default_sort ?? "newest"}
+        perPage={store?.per_page ?? 9}
+      />
     </Suspense>
   );
 }

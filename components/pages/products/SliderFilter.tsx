@@ -24,18 +24,20 @@ export default function SliderFilter(props: IFilterComp<number[]>) {
   }, [debounceVal, filter, setFilter, value]);
 
   return (
-    <div className="flex flex-col gap-3 border-b-2 border-b-border pb-3">
-      <div className="flex justify-between items-baseline">
-        <h3 className="font-bold text-[13.5px]">{props.label}</h3>
-        <p className="text-theme text-sm font-medium">
-          {covertToArabicNumber(range[0])} -{covertToArabicNumber(range[1])}
+    <div className="flex flex-col gap-3.5 border-b border-border pb-4.5">
+      <div className="flex items-center justify-between">
+        <h3 className="text-[13.5px] font-bold text-textprimary">
+          {props.label}
+        </h3>
+        <p className="text-[11.5px] font-medium text-theme">
+          {covertToArabicNumber(range[0])} — {covertToArabicNumber(range[1])}
         </p>
       </div>
       <Slider
         value={range}
         max={props.max}
         step={props.step}
-        className="mx-auto cursor-pointer w-full"
+        className="mx-auto w-full cursor-pointer"
         dir="ltr"
         onValueChange={(val) => handleChangeRange({ val: val as number[] })}
       />

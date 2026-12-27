@@ -26,4 +26,8 @@ export interface StorefrontProductsParams {
     | "best_selling";
   page: number;
   per_page: number;
+  /** «خصائص» toggles (WEB-API §10.2). */
+  instant_delivery?: 1;
+  has_making_discount?: 1;
+  has_stones?: 1;
 }

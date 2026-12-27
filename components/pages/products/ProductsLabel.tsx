@@ -6,9 +6,9 @@ export default function ProductsLabel(props: {
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-        <h1 className="text-2xl font-black text-textprimary sm:text-[32px]">
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex min-w-0 items-baseline gap-2.5 sm:gap-3">
+        <h1 className="text-[22px] leading-[1.4] font-black text-textprimary sm:text-[32px] sm:leading-[1.25]">
           {props.label}
         </h1>
         <p className="text-xs font-medium text-secondary sm:text-sm">

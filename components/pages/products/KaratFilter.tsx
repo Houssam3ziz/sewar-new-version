@@ -8,16 +8,20 @@ export default function KaratFilter(props: {
     props.setFilter(val);
   };
   return (
-    <div className="flex flex-col gap-3 border-b-2 border-b-border pb-3">
-      <h3 className="font-bold text-[13.5px]">العيار</h3>
-      <div className="flex justify-evenly gap-2">
-        {karats.map((karat, index: number) => (
-          <div
-            onClick={() => KaratSet(karat.value)}
-            key={index}
-            className={`text-sm cursor-pointer font-bold px-5 py-3 w-full text-center rounded-2xl ${karat.value === props.filter ? "bg-primary text-white" : "bg-bg text-textprimary"}`}>
+    <div className="flex flex-col gap-3 border-b border-border pb-4">
+      <h3 className="text-[13.5px] font-bold text-textprimary">العيار</h3>
+      <div className="flex gap-2">
+        {karats.map((karat) => (
+          <button
+            type="button"
+            aria-pressed={karat.value === props.filter}
+            onClick={() =>
+              KaratSet(karat.value === props.filter ? "" : karat.value)
+            }
+            key={karat.value}
+            className={`flex-1 cursor-pointer rounded-[11px] py-2.25 text-center text-[12.5px] font-bold leading-[1.45] transition-colors ${karat.value === props.filter ? "bg-primary text-white" : "bg-bg text-textprimary hover:bg-border"}`}>
             {karat.label}
-          </div>
+          </button>
         ))}
       </div>
     </div>

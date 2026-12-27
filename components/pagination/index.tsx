@@ -23,22 +23,19 @@ export function ArabicPagination({
     // دائماً إظهار الصفحة الأولى
     pages.push(1);
 
-    if (currentPage > 3) {
+    // الصفحات القريبة من الصفحة الحالية (٣ صفحات على الأقل في البداية والنهاية)
+    const start = Math.max(2, Math.min(currentPage - 1, totalPages - 2));
+    const end = Math.min(totalPages - 1, Math.max(currentPage + 1, 3));
+
+    if (start > 2) {
       pages.push("ellipsis");
     }
 
-    // الصفحات القريبة من الصفحة الحالية
-    for (
-      let page = Math.max(2, currentPage - 1);
-      page <= Math.min(totalPages - 1, currentPage + 1);
-      page++
-    ) {
-      if (!pages.includes(page)) {
-        pages.push(page);
-      }
+    for (let page = start; page <= end; page++) {
+      pages.push(page);
     }
 
-    if (currentPage < totalPages - 2) {
+    if (end < totalPages - 1) {
       pages.push("ellipsis");
     }
 
@@ -51,7 +48,7 @@ export function ArabicPagination({
   };
 
   return (
-    <Pagination dir="rtl" className="my-8">
+    <Pagination dir="rtl" className="mt-3.5 mb-8">
       <PaginationContent className="gap-2">
         {/* زر السابق (السهم الأيمن في RTL) */}
         <div
@@ -59,10 +56,13 @@ export function ArabicPagination({
             e.preventDefault();
             if (currentPage > 1) onPageChange(currentPage - 1);
           }}
-          className={`rounded-xl border border-neutral-200 rotate-180 h-full flex items-center justify-center aspect-square transition-all cursor-pointer ${
+          role="button"
+          aria-label="الصفحة السابقة"
+          aria-disabled={currentPage === 1}
+          className={`flex size-10.5 rotate-180 cursor-pointer items-center justify-center rounded-[13px] border border-border transition-all ${
             currentPage === 1
-              ? "pointer-events-none opacity-40 bg-neutral-50"
-              : "hover:bg-neutral-100 bg-white"
+              ? "pointer-events-none bg-bg opacity-40"
+              : "bg-white hover:bg-bg"
           }`}>
           <Image
             alt="next"
@@ -76,7 +76,7 @@ export function ArabicPagination({
           if (page === "ellipsis") {
             return (
               <PaginationItem key={`ellipsis-${index}`}>
-                <PaginationEllipsis />
+                <PaginationEllipsis className="size-10.5 rounded-[13px] border border-border bg-white text-textprimary" />
               </PaginationItem>
             );
           }
@@ -90,10 +90,10 @@ export function ArabicPagination({
                   onPageChange(page);
                 }}
                 isActive={isCurrent}
-                className={`rounded-xl transition-all cursor-pointer font-medium w-10 h-10 flex items-center justify-center ${
+                className={`flex size-10.5 cursor-pointer items-center justify-center rounded-[13px] border text-[13.5px] font-bold transition-all ${
                   isCurrent
-                    ? "bg-[#120f0d] text-white border-transparent hover:bg-[#120f0d] hover:text-white shadow-sm"
-                    : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                    ? "border-transparent bg-textprimary text-white hover:bg-textprimary hover:text-white"
+                    : "border-border bg-white text-textprimary hover:bg-bg"
                 }`}>
                 {covertToArabicNumber(page)}
               </PaginationLink>
@@ -105,10 +105,13 @@ export function ArabicPagination({
             e.preventDefault();
             if (currentPage < totalPages) onPageChange(currentPage + 1);
           }}
-          className={`rounded-xl border border-neutral-200 h-full flex items-center justify-center aspect-square transition-all cursor-pointer ${
+          role="button"
+          aria-label="الصفحة التالية"
+          aria-disabled={currentPage === totalPages}
+          className={`flex size-10.5 cursor-pointer items-center justify-center rounded-[13px] border border-border transition-all ${
             currentPage === totalPages
-              ? "pointer-events-none opacity-40 bg-neutral-50"
-              : "hover:bg-neutral-100 bg-white"
+              ? "pointer-events-none bg-bg opacity-40"
+              : "bg-white hover:bg-bg"
           }`}>
           <Image
             alt="next"

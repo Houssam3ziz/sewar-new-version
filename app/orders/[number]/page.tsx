@@ -18,6 +18,7 @@ export default async function OrderPage({
     <OrderConfirmation
       orderNumber={decodeURIComponent(number)}
       returnsPolicy={store?.returns ?? null}
+      reviewsEnabled={store?.features?.reviews ?? false}
     />
   );
 }

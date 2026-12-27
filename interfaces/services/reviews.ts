@@ -32,3 +32,20 @@ export interface ReviewsResponse extends Envelope {
   reviews: Review[];
   meta: { current_page: number; per_page: number; last_page: number; total: number };
 }
+
+export type ReviewDimension = "quality" | "packaging" | "delivery" | "service";
+
+/** Body of `POST /reviews` (WEB-API §10.10). */
+export interface CreateReviewBody {
+  product_slug: string;
+  order_number: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  /** 10–1000 chars when sent. */
+  text?: string;
+  recommend?: boolean;
+  ratings?: Partial<Record<ReviewDimension, 1 | 2 | 3 | 4 | 5>>;
+}
+
+export interface CreateReviewResponse extends Envelope {
+  review: Review & { status: "pending" | "approved" | "rejected" };
+}

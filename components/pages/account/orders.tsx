@@ -28,7 +28,7 @@ function errorMessage(error: unknown): string {
 }
 
 /** /account/orders: the signed-in customer's orders from GET /me/orders. */
-export default function AccountOrders() {
+export default function AccountOrders({ reviewsEnabled = false }: { reviewsEnabled?: boolean }) {
   const [filter, setFilter] = useState<MyOrdersFilter>("all");
   const [reload, setReload] = useState(0);
   const [state, setState] = useState<ListState>({ kind: "loading" });
@@ -132,7 +132,7 @@ export default function AccountOrders() {
           <ul className="space-y-3">
             {state.orders.map((order) => (
               <li key={order.number}>
-                <OrderCard order={order} serverTime={state.serverTime} />
+                <OrderCard order={order} serverTime={state.serverTime} reviewsEnabled={reviewsEnabled} />
               </li>
             ))}
           </ul>
@@ -156,7 +156,17 @@ export default function AccountOrders() {
   );
 }
 
-function OrderCard({ order, serverTime }: { order: OrderSummary; serverTime: string }) {
+function OrderCard({
+  order,
+  serverTime,
+  reviewsEnabled,
+}: {
+  order: OrderSummary;
+  serverTime: string;
+  reviewsEnabled: boolean;
+}) {
+  // The order page shows «اكتب تقييم» on each line the server allows (can_review).
+  const canReview = reviewsEnabled && (order.status === "delivered" || order.status === "completed");
   const meta = [placedText(order.placed_at, serverTime), pieces(order.item_count), `${covertToArabicNumber(order.net_grams)} جرام`].filter(Boolean).join(" · ");
   const action = "flex h-10 items-center justify-center rounded-xl border border-border bg-white px-5 text-xs font-bold text-textprimary transition hover:border-primary/60";
   return (
@@ -178,6 +188,11 @@ function OrderCard({ order, serverTime }: { order: OrderSummary; serverTime: str
           <Link href={orderPath(order.number)} className={action}>
             {order.can_track ? "تتبع الطلب" : "تفاصيل الطلب"}
           </Link>
+          {canReview && (
+            <Link href={`${orderPath(order.number)}#reviews`} className={action}>
+              قيّم القطع
+            </Link>
+          )}
           {order.receipt_url && (
             <a href={order.receipt_url} target="_blank" rel="noopener noreferrer" className={action}>
               الفاتورة

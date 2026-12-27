@@ -94,23 +94,36 @@ export function resolveBudgetCategories(
 ): IBudgetCategories {
   const all = flatten(categories);
   const bullion = findCategory(all, bullionCategoryKeywords);
+  // Shabka never draws from the bullion category.
+  const jewellery = all.filter((item) => item.slug !== bullion?.slug);
   const pieces: IBudgetPieceCategory[] = [];
-  for (const type of shabkaPieceTypes) {
-    const category = findCategory(
-      all.filter((item) => item.slug !== bullion?.slug),
-      type.keywords,
-    );
-    if (!category || pieces.some((p) => p.categorySlug === category.slug)) {
+  for (const type of [...shabkaPieceTypes].sort((a, b) => a.priority - b.priority)) {
+    const category = findCategory(jewellery, type.keywords);
+    const own = category && !pieces.some((p) => !p.searchTerm && p.categorySlug === category.slug);
+    let slugs: string[];
+    let searchTerm: string | null = null;
+    if (own) {
+      slugs = [category.slug];
+    } else if (type.searchTerm && jewellery.length > 0) {
+      // e.g. محبس: no category of its own, found by name in any jewellery category.
+      slugs = jewellery.map((item) => item.slug);
+      searchTerm = type.searchTerm;
+    } else {
       continue;
     }
+    const first = own ? category : jewellery[0];
     pieces.push({
       key: type.key,
       label: type.label,
       plural: type.plural,
       weight: type.weight,
+      priority: type.priority,
       defaultSelected: type.defaultSelected,
-      categorySlug: category.slug,
-      categoryName: category.name,
+      categorySlug: first.slug,
+      categoryName: own ? category.name : type.plural,
+      categorySlugs: slugs,
+      searchTerm,
+      excludeTerms: type.excludeTerms ?? [],
     });
   }
   return {
@@ -119,14 +132,18 @@ export function resolveBudgetCategories(
   };
 }
 
-/** Splits the budget over the selected pieces by their fixed weight. */
+/**
+ * First estimate of each piece's share, in priority order (the search then
+ * rolls unspent money down, see services/budget.ts getShabkaSuggestions).
+ */
 export function splitBudget(
   budget: number,
   pieces: IBudgetPieceCategory[],
 ): { piece: IBudgetPieceCategory; share: number }[] {
-  const totalWeight = pieces.reduce((sum, piece) => sum + piece.weight, 0);
+  const ordered = [...pieces].sort((a, b) => a.priority - b.priority);
+  const totalWeight = ordered.reduce((sum, piece) => sum + piece.weight, 0);
   if (totalWeight <= 0) return [];
-  return pieces.map((piece) => ({
+  return ordered.map((piece) => ({
     piece,
     share: Math.floor((budget * piece.weight) / totalWeight),
   }));
@@ -153,14 +170,17 @@ export function productsHref({
   priceMax,
   karat,
   categorySlug,
+  search,
 }: {
   priceMax: number;
-  karat: StorefrontKarat;
+  karat: StorefrontKarat | null;
   categorySlug: string | null;
+  search?: string | null;
 }) {
   const params = new URLSearchParams();
+  if (search) params.set("q", search);
   params.set("price_max", String(Math.floor(priceMax)));
-  params.append("karat[]", String(karat));
+  if (karat) params.append("karat[]", String(karat));
   if (categorySlug) params.append("category[]", categorySlug);
   return `/products?${params.toString()}`;
 }

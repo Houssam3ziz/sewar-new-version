@@ -56,21 +56,29 @@ async function getProductsUnder({
   priceMax,
   karat,
   categorySlug,
+  categorySlugs,
+  search,
   minWeight,
   sort,
   perPage,
 }: {
   priceMax: number;
-  karat: StorefrontKarat;
+  /** null = any karat. */
+  karat: StorefrontKarat | null;
   categorySlug: string | null;
+  categorySlugs?: string[];
+  /** GET /products `q` (name search). */
+  search?: string | null;
   minWeight?: number | null;
   sort: "price_desc" | "weight_desc";
   perPage: number;
 }) {
+  const categories = categorySlugs?.length ? categorySlugs : categorySlug ? [categorySlug] : [];
   const data = await getStorefrontProducts({
     price_max: Math.floor(priceMax),
-    karat: [karat],
-    ...(categorySlug ? { category: [categorySlug] } : {}),
+    ...(karat ? { karat: [karat] } : {}),
+    ...(categories.length ? { category: categories } : {}),
+    ...(search ? { q: search } : {}),
     ...(minWeight ? { weight_min: minWeight } : {}),
     sort,
     page: 1,
@@ -146,24 +154,47 @@ export async function getBullionSuggestions(
 export async function getShabkaSuggestions(
   query: ShabkaQuery,
 ): Promise<ShabkaResult> {
-  const responses = await Promise.all(
-    query.pieces.map(({ piece, share }) =>
+  // Priority order: «خاتم أو دبلة», then «محبس», then the rest. Each piece gets its
+  // weight's share of what's LEFT; what its best pick doesn't spend rolls down.
+  const ordered = [...query.pieces].sort((a, b) => a.piece.priority - b.piece.priority);
+  let remaining = query.budget;
+  let weightLeft = ordered.reduce((sum, { piece }) => sum + piece.weight, 0);
+  let pricesAt: string | null = null;
+  const pieces: ShabkaResult["pieces"] = [];
+
+  for (const { piece } of ordered) {
+    const share = weightLeft > 0 ? Math.floor((remaining * piece.weight) / weightLeft) : 0;
+    weightLeft -= piece.weight;
+    const ask = (karat: StorefrontKarat | null) =>
       getProductsUnder({
         priceMax: share,
-        karat: query.karat,
+        karat,
         categorySlug: piece.categorySlug,
+        categorySlugs: piece.categorySlugs,
+        search: piece.searchTerm,
         sort: query.priority,
-        perPage: 3,
-      }),
-    ),
-  );
-  return {
-    pieces: query.pieces.map(({ piece, share }, index) => ({
-      piece,
-      share,
-      products: priced(responses[index].products),
-      total: responses[index].meta?.total ?? 0,
-    })),
-    pricesAt: responses[0]?.prices_at ?? null,
-  };
+        perPage: piece.excludeTerms.length > 0 ? 8 : 3,
+      });
+    let response = await ask(query.karat);
+    let products = excluding(priced(response.products), piece.excludeTerms);
+    let anyKarat = false;
+    if (products.length === 0 && share > 0) {
+      // Nothing at the chosen karat (e.g. محابس are 18K): show the closest fit in any karat.
+      response = await ask(null);
+      products = excluding(priced(response.products), piece.excludeTerms);
+      anyKarat = products.length > 0;
+    }
+    pricesAt ??= response.prices_at ?? null;
+    products = products.slice(0, 3);
+    remaining -= products[0]?.price ?? 0;
+    pieces.push({ piece, share, products, total: response.meta?.total ?? 0, anyKarat });
+  }
+
+  return { pieces, pricesAt };
+}
+
+function excluding<T extends { name: string }>(products: T[], terms: string[]): T[] {
+  return terms.length === 0
+    ? products
+    : products.filter((product) => !terms.some((term) => product.name.includes(term)));
 }

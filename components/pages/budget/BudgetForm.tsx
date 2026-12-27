@@ -142,7 +142,7 @@ export default function BudgetForm(props: BudgetFormProps) {
       ) : (
         <>
           {props.pieces.length > 0 && (
-            <Section title="عايز الشبكة تحتوي على">
+            <Section title="عايز الشبكة تحتوي على (بالترتيب ده)">
               <ul className="flex flex-col">
                 {props.pieces.map((piece) => {
                   const checked = props.selectedPieces.includes(piece.key);
@@ -179,6 +179,11 @@ export default function BudgetForm(props: BudgetFormProps) {
                             checked ? "text-textprimary" : "text-secondary",
                           )}>
                           {piece.label}
+                          {piece.priority <= 2 && (
+                            <span className="ms-1.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-theme">
+                              {piece.priority === 1 ? "الأولوية الأولى" : "الأولوية التانية"}
+                            </span>
+                          )}
                         </span>
                         {checked && share !== undefined && (
                           <span className="text-[11px] text-secondary">

@@ -22,6 +22,8 @@ export interface ShippingMethod {
     address: string;
     hours: string | null;
   } | null;
+  /** The store the method belongs to (multi-store carts). */
+  store?: { id: number; name: string } | null;
 }
 
 export interface PaymentChannel {
@@ -70,7 +72,7 @@ export interface ShippingPackaging {
 
 export interface ShippingMethodsResponse extends Envelope {
   shipping_methods: ShippingMethod[];
-  stores?: { store: unknown; shipping_methods: ShippingMethod[]; packaging: ShippingPackaging | null }[];
+  stores?: { store: { id: number; name: string } | null; shipping_methods: ShippingMethod[]; packaging: ShippingPackaging | null }[];
 }
 
 export interface PaymentMethodsResponse extends Envelope {

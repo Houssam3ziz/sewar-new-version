@@ -28,7 +28,9 @@ import type {
   Governorate,
   PaymentMethod,
   ShippingMethod,
+  ShippingPackaging,
 } from "@/interfaces/services/checkout";
+import type { PickupNotice } from "@/interfaces/services/webApi";
 import {
   createCheckoutQuote,
   getPaymentMethods,
@@ -67,6 +69,42 @@ const initialForm: CheckoutForm = {
 
 function money(value: number) {
   return `${covertToArabicNumber(value)} ج.م`;
+}
+
+const noticeDateFormat = new Intl.DateTimeFormat("ar-EG", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+/** `from` / `until` are YYYY-MM-DD (GET /store pickup_notices). */
+function noticeDate(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : noticeDateFormat.format(date);
+}
+
+/** Pickup codes are unique per store only, so match the store too when the method names it. */
+function noticeMatches(
+  notice: PickupNotice & { store_id: number },
+  method: ShippingMethod,
+): boolean {
+  if (notice.code !== method.code) return false;
+  return !method.store || method.store.id === notice.store_id;
+}
+
+function pickupNoticeText(notice: PickupNotice): string {
+  const from = noticeDate(notice.from);
+  const until = noticeDate(notice.until);
+  const period =
+    from && until
+      ? `من ${from} لحد ${until}`
+      : from
+        ? `من ${from}`
+        : until
+          ? `لحد ${until}`
+          : "";
+  return [notice.message, period].filter(Boolean).join(" · ");
 }
 
 function isValidEgyptianMobile(value: string) {
@@ -164,8 +202,11 @@ const primaryButton =
 
 export default function Checkout({
   guestCheckoutEnabled,
+  pickupNotices = [],
 }: {
   guestCheckoutEnabled: boolean;
+  /** Paused (or soon paused) pickup branches, from GET /store `stores[]`. */
+  pickupNotices?: (PickupNotice & { store_id: number })[];
 }) {
   const isMounted = useHydrated();
   const cart = useCartStore((state) => state.cart);
@@ -182,6 +223,8 @@ export default function Checkout({
   );
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
   const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
+  const [packaging, setPackaging] = useState<ShippingPackaging | null>(null);
+  const [shippingStoreIds, setShippingStoreIds] = useState<number[]>([]);
   const [methodsForGovernorate, setMethodsForGovernorate] = useState<
     string | null
   >(null);
@@ -217,6 +260,19 @@ export default function Checkout({
   const visibleShippingMethods = shippingMethodsReady ? shippingMethods : [];
   const selectedShipping = visibleShippingMethods.find(
     (item) => item.code === selectedShippingCode,
+  );
+  // Notices of the cart's stores (all of them when the list names no store).
+  const cartPickupNotices = pickupNotices.filter(
+    (notice) =>
+      shippingStoreIds.length === 0 ||
+      shippingStoreIds.includes(notice.store_id),
+  );
+  // A branch paused now is missing from /shipping/methods: its notice stands alone.
+  const unlistedPickupNotices = cartPickupNotices.filter(
+    (notice) =>
+      !visibleShippingMethods.some(
+        (method) => method.type === "pickup" && noticeMatches(notice, method),
+      ),
   );
   const lockExpired = Boolean(cart?.lock) && lockSecondsRemaining === 0;
   const cartContentsKey =
@@ -320,6 +376,8 @@ export default function Checkout({
         if (!active) return;
         const methods = response.shipping_methods;
         setShippingMethods(methods);
+        setPackaging(response.packaging);
+        setShippingStoreIds(response.store_ids);
         setMethodsForGovernorate(form.governorateCode);
         setShippingMethodsError(null);
         setSelectedShippingCode((current) => {
@@ -339,6 +397,7 @@ export default function Checkout({
       .catch((error: unknown) => {
         if (!active) return;
         setShippingMethods([]);
+        setPackaging(null);
         setMethodsForGovernorate(form.governorateCode);
         setShippingMethodsError(responseMessage(error));
       });
@@ -643,7 +702,7 @@ export default function Checkout({
                   inputMode="email"
                   dir="ltr"
                   placeholder="name@example.com"
-                  hint="هنبعتلك تأكيد الطلب وتحديثات الشحن على البريد ده"
+                  hint="اختياري، بيتحفظ مع بيانات طلبك بس"
                 />
 
                 <div className="border-t border-border pt-4">
@@ -756,6 +815,10 @@ export default function Checkout({
                   <div role="radiogroup" aria-label="طريقة الشحن" className="flex flex-col gap-3">
                     {visibleShippingMethods.map((method) => {
                       const selected = selectedShippingCode === method.code;
+                      const notice =
+                        method.type === "pickup"
+                          ? cartPickupNotices.find((item) => noticeMatches(item, method))
+                          : undefined;
                       return (
                         <OptionCard
                           key={method.code}
@@ -767,6 +830,7 @@ export default function Checkout({
                               ? `${method.eta_text}${method.insurance_text ? ` · ${method.insurance_text}` : ""}`
                               : method.unavailable_reason || "غير متاحة حالياً"
                           }
+                          note={notice ? pickupNoticeText(notice) : undefined}
                           side={
                             !method.available ? (
                               <span className="text-xs font-bold text-secondary">غير متاح</span>
@@ -801,6 +865,22 @@ export default function Checkout({
                         : ""}
                     </p>
                   )}
+                {shippingMethodsReady &&
+                  unlistedPickupNotices.map((notice) => (
+                    <p
+                      key={`${notice.store_id}:${notice.code}`}
+                      className="flex items-start gap-2 rounded-xl bg-primary/10 px-4 py-3 text-xs leading-6 text-theme"
+                      role="status">
+                      <CircleAlert aria-hidden="true" size={15} className="mt-1 shrink-0" />
+                      <span>
+                        <span className="font-bold">فرع {notice.name}:</span>{" "}
+                        {pickupNoticeText(notice)}
+                      </span>
+                    </p>
+                  ))}
+                {shippingMethodsReady && packaging && (
+                  <PackagingBlock packaging={packaging} />
+                )}
                 {selectedGovernorate && !selectedGovernorate.served && (
                   <p className="text-xs text-secondary" role="status">
                     التوصيل غير متاح لمحافظة {selectedGovernorate.name} حالياً،
@@ -1417,6 +1497,7 @@ function OptionCard({
   disabled,
   title,
   description,
+  note,
   side,
   onSelect,
 }: {
@@ -1424,6 +1505,8 @@ function OptionCard({
   disabled: boolean;
   title: string;
   description: string;
+  /** Extra line under the description, e.g. a pickup branch pause notice. */
+  note?: string;
   side?: ReactNode;
   onSelect: () => void;
 }) {
@@ -1455,10 +1538,84 @@ function OptionCard({
               {description}
             </span>
           )}
+          {note && (
+            <span className="mt-1 flex items-start gap-1 text-[11px] font-bold leading-5 text-theme">
+              <CircleAlert aria-hidden="true" size={13} className="mt-1 shrink-0" />
+              {note}
+            </span>
+          )}
         </span>
       </span>
       {side && <span className="shrink-0">{side}</span>}
     </button>
+  );
+}
+
+/** Shown only: the gift options can't be chosen yet and nothing is sent for them. */
+function PackagingBlock({ packaging }: { packaging: ShippingPackaging }) {
+  return (
+    <div className="border-t border-border pt-4">
+      <h3 className="mb-3 text-sm font-black text-textprimary">التغليف</h3>
+      <ul className="flex flex-col gap-2">
+        <li className="flex items-center justify-between gap-3 rounded-2xl border border-primary bg-white px-4 py-3 sm:px-5">
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-textprimary">
+              {packaging.default.name}
+            </span>
+            {packaging.default.note && (
+              <span className="mt-1 block text-[11px] leading-5 text-secondary">
+                {packaging.default.note}
+              </span>
+            )}
+          </span>
+          <span className="shrink-0 text-xs font-bold text-success">مع طلبك</span>
+        </li>
+        {packaging.gift_box && (
+          <li className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-4 py-3 opacity-55 sm:px-5">
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-textprimary">
+                {packaging.gift_box.name}
+              </span>
+              {packaging.gift_box.note && (
+                <span className="mt-1 block text-[11px] leading-5 text-secondary">
+                  {packaging.gift_box.note}
+                </span>
+              )}
+            </span>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <span className="text-xs font-bold text-textprimary">
+                {packaging.gift_box.price === 0
+                  ? "مجاناً"
+                  : money(packaging.gift_box.price)}
+              </span>
+              <span className="rounded-full border border-border bg-white px-2 py-0.5 text-[10px] font-bold text-secondary">
+                قريب
+              </span>
+            </span>
+          </li>
+        )}
+        {packaging.gift_card && (
+          <li className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-4 py-3 opacity-55 sm:px-5">
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-textprimary">
+                كارت إهداء
+              </span>
+              <span className="mt-1 block text-[11px] leading-5 text-secondary">
+                رسالة لحد {covertToArabicNumber(packaging.gift_card.max_length)} حرف
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full border border-border bg-white px-2 py-0.5 text-[10px] font-bold text-secondary">
+              قريب
+            </span>
+          </li>
+        )}
+      </ul>
+      {(packaging.gift_box || packaging.gift_card) && (
+        <p className="mt-2 text-[11px] text-secondary">
+          اختيارات الهدايا مش متاحة لسه.
+        </p>
+      )}
+    </div>
   );
 }
 

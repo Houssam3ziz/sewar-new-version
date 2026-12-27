@@ -9,6 +9,7 @@ import type {
   PaymentMethodsResponse,
   ShippingMethodsResponse,
   ShippingLocationsResponse,
+  ShippingPackaging,
 } from "@/interfaces/services/checkout";
 
 function cartHeaders() {
@@ -37,9 +38,34 @@ export async function getShippingLocations(): Promise<ShippingLocationsResponse>
   return response.data;
 }
 
+function isShippingPackaging(value: unknown): value is ShippingPackaging {
+  if (typeof value !== "object" || value === null) return false;
+  const packaging = value as Partial<ShippingPackaging>;
+  return (
+    typeof packaging.default === "object" &&
+    packaging.default !== null &&
+    typeof packaging.default.name === "string" &&
+    (packaging.gift_box === null ||
+      (typeof packaging.gift_box === "object" &&
+        typeof packaging.gift_box.name === "string" &&
+        typeof packaging.gift_box.price === "number")) &&
+    (packaging.gift_card === null || typeof packaging.gift_card === "object")
+  );
+}
+
+/**
+ * GET /shipping/methods — WEB-API §shipping. Besides the flat list it returns
+ * `packaging` (the first store's block with one; shown only, never sent) and
+ * `store_ids` (the stores the list covers, from `stores[].store.id`).
+ */
 export async function getShippingMethods(
   governorateCode?: string,
-): Promise<ShippingMethodsResponse> {
+): Promise<
+  ShippingMethodsResponse & {
+    packaging: ShippingPackaging | null;
+    store_ids: number[];
+  }
+> {
   const response =
     await getStorefrontApiClient().get<ShippingMethodsResponse>(
       "shipping/methods",
@@ -55,7 +81,16 @@ export async function getShippingMethods(
       message: "بيانات طرق الشحن الواردة من الخادم غير صالحة.",
     });
   }
-  return response.data;
+  const stores = Array.isArray(response.data.stores) ? response.data.stores : [];
+  const packaging =
+    stores
+      .map((entry) => entry?.packaging)
+      .find((value): value is ShippingPackaging => isShippingPackaging(value)) ??
+    null;
+  const storeIds = stores
+    .map((entry) => (entry?.store as { id?: unknown } | null | undefined)?.id)
+    .filter((id): id is number => typeof id === "number");
+  return { ...response.data, packaging, store_ids: storeIds };
 }
 
 export async function getPaymentMethods(): Promise<PaymentMethodsResponse> {

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   BadgeCheck,
   ChevronDown,
+  ChevronLeft,
   ImageOff,
   Minus,
   PackageCheck,
@@ -34,6 +35,7 @@ interface ProductDetailViewProps {
   product: ProductDetail;
   trustItems: StoreConfig["trust_items"];
   wishlistEnabled?: boolean;
+  priceLockMinutes?: number | null;
   informationSections: (ProductDetail["info_sections"][number] & {
     page: StorefrontPage | null;
   })[];
@@ -94,7 +96,7 @@ function ProductGallery({ product }: { product: ProductDetail }) {
 
   return (
     <section className="w-full px-5 sm:px-0" aria-label="صور المنتج">
-      <div className="relative -mx-5 aspect-square overflow-hidden rounded-none bg-bg sm:mx-0 sm:rounded-2xl">
+      <div className="relative -mx-5 aspect-square overflow-hidden rounded-none border-border bg-bg sm:mx-0 sm:rounded-3xl sm:border">
         {selectedImage && imageIsAvailable(selectedImage.url) ? (
           <Image
             src={selectedImage.url}
@@ -128,7 +130,7 @@ function ProductGallery({ product }: { product: ProductDetail }) {
             type="button"
             onClick={() => setZoomed(true)}
             aria-label="تكبير صورة المنتج"
-            className="absolute end-4 top-4 flex size-10 items-center justify-center rounded-full bg-white/90 text-textprimary shadow-sm transition hover:bg-white">
+            className="absolute end-4 top-4 flex size-11 items-center justify-center rounded-full bg-white text-textprimary shadow-sm transition hover:bg-white sm:end-5 sm:top-5">
             <ZoomIn aria-hidden="true" size={19} />
           </button>
         )}
@@ -146,7 +148,7 @@ function ProductGallery({ product }: { product: ProductDetail }) {
                 onClick={() => setSelectedImage(image)}
                 aria-label={`عرض الصورة ${formatNumber(index + 1)}`}
                 aria-pressed={selectedImage?.url === image.url}
-                className={`relative aspect-square overflow-hidden rounded-xl border-2 bg-bg transition ${
+                className={`relative aspect-140/137 overflow-hidden rounded-xl border-2 bg-bg transition sm:rounded-2xl ${
                   selectedImage?.url === image.url
                     ? "border-primary"
                     : "border-transparent hover:border-border"
@@ -205,7 +207,44 @@ function ProductGallery({ product }: { product: ProductDetail }) {
   );
 }
 
-function PriceBreakdown({ product }: { product: ProductDetail }) {
+function BreakdownRow({
+  label,
+  detail,
+  amount,
+  tone = "default",
+}: {
+  label: string;
+  detail?: string | null;
+  amount: string;
+  tone?: "default" | "success";
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3.5">
+      <dt className="min-w-0">
+        <span
+          className={`block text-sm ${tone === "success" ? "text-success" : "text-textprimary"}`}>
+          {label}
+        </span>
+        {detail && (
+          <span className="mt-1 block text-[11px] text-secondary">{detail}</span>
+        )}
+      </dt>
+      <dd
+        className={`shrink-0 text-sm font-bold ${tone === "success" ? "text-success" : "text-textprimary"}`}>
+        {amount}{" "}
+        <span className="text-[11px] font-normal text-secondary">ج.م</span>
+      </dd>
+    </div>
+  );
+}
+
+function PriceBreakdown({
+  product,
+  priceLockMinutes,
+}: {
+  product: ProductDetail;
+  priceLockMinutes: number | null;
+}) {
   const breakdown = product.price_breakdown;
   if (!breakdown) {
     return (
@@ -216,54 +255,55 @@ function PriceBreakdown({ product }: { product: ProductDetail }) {
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-white p-5 sm:p-6">
-      <h2 className="text-base font-black text-textprimary">
-        السعر اتحسب إزاي؟
-      </h2>
-      <dl className="mt-4 space-y-3 text-sm">
-        <div className="flex items-start justify-between gap-4">
-          <dt className="text-secondary">
-            الذهب ({formatNumber(breakdown.gold.net_grams)} جم ×{" "}
-            {formatNumber(breakdown.gold.price_per_gram)} ج.م)
-          </dt>
-          <dd className="shrink-0 font-bold text-textprimary">
-            {formatNumber(breakdown.gold.amount)} ج.م
-          </dd>
-        </div>
-        <div className="flex items-start justify-between gap-4">
-          <dt className="text-secondary">
-            المصنعية ({formatNumber(breakdown.making.grams)} جم ×{" "}
-            {formatNumber(breakdown.making.per_gram)} ج.م)
-          </dt>
-          <dd className="shrink-0 font-bold text-textprimary">
-            {formatNumber(breakdown.making.amount)} ج.م
-          </dd>
-        </div>
+    <div className="rounded-2xl bg-bg px-4 py-5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-textprimary">السعر اتحسب إزاي؟</h2>
+        <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-theme">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+          سعر جرام {formatNumber(breakdown.gold.karat)} النهاردة{" "}
+          {formatNumber(breakdown.gold.price_per_gram)}
+        </span>
+      </div>
+      <dl className="mt-2 divide-y divide-border">
+        <BreakdownRow
+          label="قيمة الذهب"
+          detail={`${formatNumber(breakdown.gold.net_grams)} جرام عيار ${formatNumber(breakdown.gold.karat)} × ${formatNumber(breakdown.gold.price_per_gram)}`}
+          amount={formatNumber(breakdown.gold.amount)}
+        />
+        <BreakdownRow
+          label="المصنعية"
+          detail={`${formatNumber(breakdown.making.grams)} جرام × ${formatNumber(breakdown.making.per_gram)} ج.م للجرام`}
+          amount={formatNumber(breakdown.making.amount)}
+        />
         {breakdown.making.discount_pct > 0 && (
-          <div className="flex items-start justify-between gap-4 text-success">
-            <dt>
-              خصم المصنعية ({formatNumber(breakdown.making.discount_pct)}٪)
-            </dt>
-            <dd className="shrink-0 font-bold">
-              −{formatNumber(breakdown.making.discount_amount)} ج.م
-            </dd>
-          </div>
+          <BreakdownRow
+            label={`خصم المصنعية (${formatNumber(breakdown.making.discount_pct)}٪)`}
+            amount={`−${formatNumber(breakdown.making.discount_amount)}`}
+            tone="success"
+          />
         )}
         {breakdown.stones && (
-          <div className="flex items-start justify-between gap-4">
-            <dt className="text-secondary">
-              {breakdown.stones.label}
-              {breakdown.stones.details ? ` (${breakdown.stones.details})` : ""}
-            </dt>
-            <dd className="shrink-0 font-bold text-textprimary">
-              {formatNumber(breakdown.stones.amount)} ج.م
-            </dd>
-          </div>
+          <BreakdownRow
+            label={breakdown.stones.label}
+            detail={breakdown.stones.details}
+            amount={formatNumber(breakdown.stones.amount)}
+          />
         )}
-        <div className="flex items-center justify-between gap-4 border-t border-border pt-4 text-base">
-          <dt className="font-black text-textprimary">الإجمالي</dt>
-          <dd className="font-black text-primary">
-            {formatNumber(breakdown.total)} ج.م
+        <div className="flex items-center justify-between gap-4 pt-5">
+          <dt className="min-w-0">
+            <span className="block text-base font-black text-textprimary">
+              الإجمالي
+            </span>
+            <span className="mt-1 block text-[11px] text-secondary">
+              السعر بيتحرك مع سعر الذهب
+              {priceLockMinutes
+                ? `، أول ما تضيفه للسلة بيتثبتلك ${formatNumber(priceLockMinutes)} دقيقة.`
+                : "."}
+            </span>
+          </dt>
+          <dd className="shrink-0 text-xl font-black text-textprimary">
+            {formatNumber(breakdown.total)}{" "}
+            <span className="text-[11px] font-normal text-secondary">ج.م</span>
           </dd>
         </div>
       </dl>
@@ -298,6 +338,7 @@ export default function ProductDetailView({
   trustItems,
   informationSections,
   wishlistEnabled = false,
+  priceLockMinutes = null,
 }: ProductDetailViewProps) {
   const cartUiMounted = useHydrated();
   const [selectedSize, setSelectedSize] = useState("");
@@ -337,17 +378,21 @@ export default function ProductDetailView({
     );
   };
 
+  const visibleBadges = product.badges.filter(
+    (badge) => badge !== "making_discount",
+  );
+
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-0 pb-28 pt-0 sm:px-8 sm:pb-16 sm:pt-6 lg:px-20 lg:pt-10">
+    <main className="mx-auto w-full max-w-[1440px] px-0 pb-28 pt-0 sm:px-8 sm:pb-16 sm:pt-6 lg:px-20 lg:pt-8">
       <nav
         aria-label="مسار التنقل"
-        className="mb-6 hidden flex-wrap items-center gap-2 px-5 text-xs text-secondary sm:flex sm:px-0 sm:text-sm">
+        className="mb-6 hidden flex-wrap items-center gap-1.5 px-5 text-xs text-secondary sm:flex sm:px-0 sm:text-sm">
         <Link href="/" className="transition hover:text-primary">
           الرئيسية
         </Link>
         {product.category?.breadcrumb.map((item) => (
           <span className="contents" key={item.slug}>
-            <span aria-hidden="true">/</span>
+            <ChevronLeft aria-hidden="true" size={15} />
             <Link
               href={`/products?category[]=${encodeURIComponent(item.slug)}`}
               className="transition hover:text-primary">
@@ -355,40 +400,42 @@ export default function ProductDetailView({
             </Link>
           </span>
         ))}
-        <span aria-hidden="true">/</span>
+        <ChevronLeft aria-hidden="true" size={15} />
         <span aria-current="page" className="line-clamp-1 text-textprimary">
           {product.name}
         </span>
       </nav>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-12">
         <ProductGallery product={product} />
 
         <section className="flex min-w-0 flex-col gap-5 px-5 sm:px-0">
-          <div className="flex flex-wrap items-center gap-2">
-            {product.sku && (
-              <span className="text-xs text-secondary">
-                كود المنتج: {product.sku}
-              </span>
-            )}
-            {product.badges.map((badge) => (
-              <span
-                key={badge}
-                className="rounded-full bg-bg px-3 py-1 text-xs font-bold text-theme">
-                {badgeLabels[badge]}
-              </span>
-            ))}
-          </div>
-
           <div>
-            <h1 className="text-2xl font-black leading-relaxed text-textprimary sm:text-3xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {visibleBadges.map((badge) => (
+                  <span
+                    key={badge}
+                    className="rounded-full bg-textprimary px-3 py-1.5 text-[11px] font-bold text-white">
+                    {badgeLabels[badge]}
+                  </span>
+                ))}
+              </div>
+              {product.sku && (
+                <span className="text-[11px] text-secondary">
+                  كود القطعة {product.sku}
+                </span>
+              )}
+            </div>
+
+            <h1 className="mt-3 text-2xl font-black leading-relaxed text-textprimary sm:text-[34px]">
               {product.name}
             </h1>
             {product.rating.count > 0 && (
               <div
-                className="mt-2 flex items-center gap-2 text-sm text-secondary"
+                className="mt-1 flex items-center gap-2 text-xs text-secondary"
                 aria-label={`التقييم ${formatNumber(product.rating.average)} من ٥`}>
-                <span className="flex text-primary" aria-hidden="true">
+                <span className="flex gap-0.5 text-primary" aria-hidden="true">
                   {Array.from({ length: 5 }, (_, index) => (
                     <Star
                       key={index}
@@ -402,112 +449,147 @@ export default function ProductDetailView({
                   ))}
                 </span>
                 <span>
-                  {formatNumber(product.rating.average)} (
-                  {formatNumber(product.rating.count)} تقييم)
+                  {formatNumber(product.rating.average)} من{" "}
+                  {formatNumber(product.rating.count)} تقييم
                 </span>
               </div>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-secondary">
-            <span>عيار {formatNumber(product.karat)}</span>
-            <span>{formatNumber(product.gross_grams)} جم</span>
-            <span>{availabilityLabels[product.availability]}</span>
-            {product.lead_time_days !== null && (
-              <span>مدة التجهيز {formatNumber(product.lead_time_days)} يوم</span>
-            )}
-          </div>
-
-          <div className="rounded-2xl bg-bg p-5 sm:p-6">
+          <div>
             {product.price_breakdown ? (
-              <>
-                <p className="text-xs text-secondary">السعر شامل التفاصيل</p>
-                <p className="mt-1 text-2xl font-black text-textprimary sm:text-3xl">
-                  {formatNumber(product.price_breakdown.total)}{" "}
-                  <span className="text-sm font-bold">ج.م</span>
-                </p>
-                <p className="mt-2 text-xs text-secondary">
-                  سعر جرام عيار {formatNumber(product.price_breakdown.gold.karat)}{" "}
-                  اليوم:{" "}
-                  {formatNumber(product.price_breakdown.gold.price_per_gram)}{" "}
-                  ج.م
-                </p>
-              </>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-3xl font-black text-textprimary sm:text-[40px]">
+                  {formatNumber(product.price_breakdown.total)}
+                </span>
+                <span className="text-sm text-secondary">ج.م</span>
+                <span className="ms-2 text-xs text-secondary">
+                  شامل المصنعية
+                </span>
+              </p>
             ) : (
               <p className="text-sm font-bold text-secondary">
                 السعر غير متاح حالياً
               </p>
             )}
+            <div className="mt-3 flex flex-wrap gap-2 text-xs text-secondary">
+              <span className="rounded-full bg-bg px-3 py-1">
+                عيار {formatNumber(product.karat)}
+              </span>
+              <span className="rounded-full bg-bg px-3 py-1">
+                {formatNumber(product.gross_grams)} جرام
+              </span>
+              <span className="rounded-full bg-bg px-3 py-1">
+                {availabilityLabels[product.availability]}
+              </span>
+              {product.lead_time_days !== null && (
+                <span className="rounded-full bg-bg px-3 py-1">
+                  مدة التجهيز {formatNumber(product.lead_time_days)} يوم
+                </span>
+              )}
+            </div>
           </div>
 
-          <PriceBreakdown product={product} />
+          <PriceBreakdown product={product} priceLockMinutes={priceLockMinutes} />
 
           {hasSizeOptions && (
-            <label className="flex flex-col gap-2 text-sm font-bold text-textprimary">
-              اختاري المقاس
-              <select
-                value={selectedSize}
-                onChange={(event) => setSelectedSize(event.target.value)}
-                disabled={mutationPending}
-                className="h-12 rounded-xl border border-border bg-white px-4 text-sm font-normal outline-none transition focus:border-primary"
-                required>
-                <option value="">اختاري المقاس</option>
-                {product.size_options?.map((size) => (
-                  <option value={size} key={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <fieldset disabled={mutationPending}>
+              <legend className="mb-3 text-sm font-bold text-textprimary">
+                المقاس
+              </legend>
+              <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="المقاس">
+                {product.size_options?.map((size) => {
+                  const selected = selectedSize === size;
+
+                  return (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      key={size}
+                      onClick={() => setSelectedSize(size)}
+                      className={`h-11 min-w-12 rounded-xl border px-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                        selected
+                          ? "border-textprimary bg-textprimary text-white"
+                          : "border-border bg-white text-textprimary hover:border-primary"
+                      }`}>
+                      {Number.isNaN(Number(size))
+                        ? size
+                        : formatNumber(Number(size))}
+                    </button>
+                  );
+                })}
+              </div>
+              {sizeIsRequired && (
+                <p className="mt-2 text-[11px] text-secondary">
+                  اختاري المقاس عشان تقدري تضيفي للسلة
+                </p>
+              )}
+            </fieldset>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            {canSelectQuantity && (
-              <div
-                className="flex h-12 items-center overflow-hidden rounded-xl border border-border"
-                aria-label="الكمية">
-                <button
-                  type="button"
-                  aria-label="تقليل الكمية"
-                  disabled={quantity <= 1 || mutationPending}
-                  onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                  className="flex h-full w-11 items-center justify-center text-textprimary disabled:cursor-not-allowed disabled:opacity-40">
-                  <Minus aria-hidden="true" size={16} />
-                </button>
-                <span className="min-w-10 text-center text-sm font-bold">
-                  {formatNumber(quantity)}
-                </span>
-                <button
-                  type="button"
-                  aria-label="زيادة الكمية"
-                  disabled={quantity >= product.max_qty || mutationPending}
-                  onClick={() =>
-                    setQuantity((current) =>
-                      Math.min(product.max_qty, current + 1),
-                    )
-                  }
-                  className="flex h-full w-11 items-center justify-center text-textprimary disabled:cursor-not-allowed disabled:opacity-40">
-                  <Plus aria-hidden="true" size={16} />
-                </button>
-              </div>
-            )}
+          <div className="flex items-stretch gap-3">
             <button
               type="button"
               disabled={addToCartDisabled}
               onClick={() => void handleAddToCart()}
-              className="hidden h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary sm:flex">
-              {mutationPending ? "جارٍ الإضافة..." : "أضيفي للسلة"}
+              className="hidden h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-base font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary sm:flex">
+              <Image
+                alt=""
+                aria-hidden="true"
+                src="/icons/shopping-cart.svg"
+                width={20}
+                height={20}
+              />
+              {mutationPending ? "جارٍ الإضافة..." : "أضف للسلة"}
             </button>
+            <div
+              className="flex h-14 shrink-0 items-center gap-1 rounded-2xl bg-bg px-2"
+              role="group"
+              aria-label="الكمية">
+              <button
+                type="button"
+                aria-label="زيادة الكمية"
+                disabled={
+                  !canSelectQuantity ||
+                  quantity >= product.max_qty ||
+                  mutationPending
+                }
+                onClick={() =>
+                  setQuantity((current) =>
+                    Math.min(product.max_qty, current + 1),
+                  )
+                }
+                className="flex size-9 items-center justify-center rounded-lg bg-white text-textprimary disabled:cursor-not-allowed disabled:opacity-40">
+                <Plus aria-hidden="true" size={15} />
+              </button>
+              <span className="min-w-9 text-center text-sm font-bold" aria-live="polite">
+                {formatNumber(quantity)}
+              </span>
+              <button
+                type="button"
+                aria-label="تقليل الكمية"
+                disabled={!canSelectQuantity || quantity <= 1 || mutationPending}
+                onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+                className="flex size-9 items-center justify-center rounded-lg bg-white text-textprimary disabled:cursor-not-allowed disabled:opacity-40">
+                <Minus aria-hidden="true" size={15} />
+              </button>
+            </div>
             {wishlistEnabled && product.slug && (
               <WishlistButton
                 slug={product.slug}
                 name={product.name}
                 initialSaved={product.is_wishlisted}
                 iconSize={20}
-                className="size-12 shrink-0 rounded-xl border border-border bg-white transition hover:border-primary"
+                className="size-14 shrink-0 rounded-2xl bg-bg transition hover:bg-primary/15"
               />
             )}
           </div>
+          {!canSelectQuantity && (
+            <p className="-mt-3 text-[11px] text-secondary">
+              القطعة دي متاحة بكمية واحدة بس
+            </p>
+          )}
           {cartUiMounted && (mutationError || cartError) && (
             <p className="text-sm text-red-600" role="alert">
               {mutationError || cartError}
@@ -520,42 +602,39 @@ export default function ProductDetailView({
           )}
 
           {trustItems.length > 0 && (
-            <ul className="grid grid-cols-3 gap-2 border-y border-border py-5 sm:gap-3">
+            <ul className="grid auto-cols-fr grid-flow-col divide-x divide-x-reverse divide-border rounded-2xl bg-bg py-4">
               {trustItems.map((item) => {
                 const Icon = trustIcons[item.icon];
 
                 return (
                   <li
                     key={`${item.icon}-${item.title}`}
-                    className="flex min-w-0 flex-col items-center gap-1 text-center text-textprimary sm:flex-row sm:gap-3 sm:text-start">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bg text-theme sm:size-10">
-                      <Icon aria-hidden="true" size={19} strokeWidth={1.7} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-bold">{item.title}</span>
-                      {item.subtitle && (
-                        <span className="mt-1 block text-[11px] text-secondary">
-                          {item.subtitle}
-                        </span>
-                      )}
-                    </span>
+                    title={item.subtitle ?? undefined}
+                    className="flex min-w-0 flex-col items-center justify-center gap-1.5 px-2 text-center text-xs font-bold text-textprimary sm:flex-row sm:gap-2">
+                    <Icon
+                      aria-hidden="true"
+                      size={18}
+                      strokeWidth={1.7}
+                      className="shrink-0 text-theme"
+                    />
+                    <span className="min-w-0">{item.title}</span>
                   </li>
                 );
               })}
             </ul>
           )}
 
-          <div className="divide-y divide-border border-y border-border">
+          <div className="divide-y divide-border rounded-2xl border border-border px-4 sm:px-5">
             <details className="group py-4" open>
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-textprimary [&::-webkit-details-marker]:hidden">
-                تفاصيل المنتج
+                تفاصيل القطعة
                 <ChevronDown
                   aria-hidden="true"
                   size={18}
-                  className="shrink-0 transition group-open:rotate-180"
+                  className="shrink-0 text-secondary transition group-open:rotate-180"
                 />
               </summary>
-              <div className="pt-4">
+              <div className="pt-3">
                 {product.description && (
                   <p className="text-sm leading-7 text-secondary">
                     {product.description}
@@ -575,6 +654,11 @@ export default function ProductDetailView({
                     ))}
                   </dl>
                 )}
+                {!product.description && product.attributes.length === 0 && (
+                  <p className="text-sm text-secondary">
+                    عيار {formatNumber(product.karat)} · {formatNumber(product.gross_grams)} جرام
+                  </p>
+                )}
               </div>
             </details>
 
@@ -588,11 +672,11 @@ export default function ProductDetailView({
                     <ChevronDown
                       aria-hidden="true"
                       size={18}
-                      className="shrink-0 transition group-open:rotate-180"
+                      className="shrink-0 text-secondary transition group-open:rotate-180"
                     />
                   </summary>
                   <div
-                    className="space-y-3 pt-4 text-sm leading-7 text-secondary [&_h2]:font-bold [&_h2]:text-textprimary [&_h3]:font-bold [&_h3]:text-textprimary [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:text-theme [&_a]:underline"
+                    className="space-y-3 pt-3 text-sm leading-7 text-secondary [&_h2]:font-bold [&_h2]:text-textprimary [&_h3]:font-bold [&_h3]:text-textprimary [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:text-theme [&_a]:underline"
                     dangerouslySetInnerHTML={{
                       __html: section.page.body_html,
                     }}
@@ -606,21 +690,25 @@ export default function ProductDetailView({
 
       {product.similar.length > 0 && (
         <section className="mt-12 px-5 sm:mt-20 sm:px-0">
-          <div className="mb-7 flex items-end justify-between">
-            <div>
-              <h2 className="text-2xl font-black text-textprimary sm:text-[30px]">
-                منتجات مشابهة
-              </h2>
-              <p className="mt-1 text-sm text-secondary">
-                اختيارات قريبة من ذوقك
-              </p>
-            </div>
+          <div className="mb-7 flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-black text-textprimary sm:text-[30px]">
+              قطع مشابهة
+            </h2>
+            {product.category && (
+              <Link
+                href={`/products?category[]=${encodeURIComponent(product.category.slug)}`}
+                className="text-sm font-bold text-theme transition hover:text-primary">
+                عرض الكل
+              </Link>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {product.similar.map((similarProduct) => (
               <StorefrontProductCard
                 key={similarProduct.id}
                 product={mapSimilarProduct(similarProduct)}
+                showActions
+                wishlistEnabled={wishlistEnabled}
                 productHref={
                   similarProduct.slug
                     ? `/products/${encodeURIComponent(similarProduct.slug)}`
@@ -650,7 +738,7 @@ export default function ProductDetailView({
           disabled={addToCartDisabled}
           onClick={() => void handleAddToCart()}
           className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-black text-white transition hover:bg-theme disabled:cursor-not-allowed disabled:bg-secondary">
-          {mutationPending ? "جارٍ الإضافة..." : "أضيفي للسلة"}
+          {mutationPending ? "جارٍ الإضافة..." : "أضف للسلة"}
         </button>
       </div>
     </main>

@@ -88,10 +88,7 @@ export default function Products({
       : null;
 
   const updateParams = useCallback(
-    (
-      updates: Record<string, string | null>,
-      resetPage = true,
-    ) => {
+    (updates: Record<string, string | null>, resetPage = true) => {
       const params = new URLSearchParams(searchParams.toString());
       for (const [key, value] of Object.entries(updates)) {
         if (value === null || value === "") params.delete(key);
@@ -150,12 +147,10 @@ export default function Products({
     (nextValue: number[] | ((value: number[]) => number[])) => {
       const range =
         typeof nextValue === "function" ? nextValue(weight) : nextValue;
-      updateParams(
-        {
-          weight_min: String(range[0]),
-          weight_max: String(range[1]),
-        },
-      );
+      updateParams({
+        weight_min: String(range[0]),
+        weight_max: String(range[1]),
+      });
     },
     [updateParams, weight],
   );
@@ -206,10 +201,7 @@ export default function Products({
     router.replace(queryString ? `${pathname}?${queryString}` : pathname);
   }, [pathname, router, searchParams]);
 
-  const {
-    data: categories,
-    isSuccess: isSuccessCateg,
-  } = useQuery({
+  const { data: categories, isSuccess: isSuccessCateg } = useQuery({
     queryKey: ["storefront-categories"],
     queryFn: getStorefrontCategories,
   });
@@ -288,9 +280,7 @@ export default function Products({
       <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-4 px-4 py-4 sm:px-8 lg:grid-cols-[minmax(230px,300px)_minmax(0,1fr)] lg:gap-8 lg:px-20 lg:py-8.5">
         <aside
           className={`${
-            filtersOpen
-              ? "fixed inset-0 z-50 bg-black/40 p-4"
-              : "hidden"
+            filtersOpen ? "fixed inset-0 z-50 bg-black/40 p-4" : "hidden"
           } lg:static lg:row-start-1 lg:block lg:bg-transparent lg:p-0`}>
           <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white p-4 lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
             <div className="mb-3 flex items-center justify-between lg:hidden">
@@ -303,18 +293,18 @@ export default function Products({
                 <X aria-hidden="true" size={18} />
               </button>
             </div>
-          <ProductsFilter
-            weight={weight}
-            setWeight={setWeight}
-            karat={selectedKarat}
-            setKarat={setKarat}
-            price={price}
-            setPrice={setPrice}
-            categories={categories ?? []}
-            selectedCategories={categoriesInUrl}
-            setCategories={setCategories}
-            onReset={resetFilters}
-          />
+            <ProductsFilter
+              weight={weight}
+              setWeight={setWeight}
+              karat={selectedKarat}
+              setKarat={setKarat}
+              price={price}
+              setPrice={setPrice}
+              categories={categories ?? []}
+              selectedCategories={categoriesInUrl}
+              setCategories={setCategories}
+              onReset={resetFilters}
+            />
           </div>
         </aside>
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:gap-5">
@@ -326,7 +316,7 @@ export default function Products({
               className="flex shrink-0 items-center gap-2 rounded-full bg-bDeep px-4 py-2.5 text-xs font-bold text-white lg:hidden">
               <ListFilter aria-hidden="true" size={15} />
               فلاتر
-              {(categoriesInUrl.length + karatsInUrl.length) > 0 && (
+              {categoriesInUrl.length + karatsInUrl.length > 0 && (
                 <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px]">
                   {categoriesInUrl.length + karatsInUrl.length}
                 </span>
@@ -348,13 +338,15 @@ export default function Products({
               ))}
             </div>
           ) : isSuccessProducts && products.products.length === 0 ? (
-            <p className="w-full py-12 text-center text-secondary" role="status">
+            <p
+              className="w-full py-12 text-center text-secondary"
+              role="status">
               {query
                 ? "لا توجد منتجات مطابقة لبحثك."
                 : "لا توجد منتجات مطابقة للفلاتر المحددة."}
             </p>
           ) : isSuccessProducts ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3 ">
               {products.products.map((product) => (
                 <StorefrontProductCard
                   key={product.id}

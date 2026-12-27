@@ -30,6 +30,7 @@ export default async function ProductDetailPage({
       product={product}
       trustItems={store?.trust_items ?? []}
       wishlistEnabled={store?.features?.wishlist ?? false}
+      priceLockMinutes={store?.price_lock_minutes ?? null}
       informationSections={informationSections}
     />
   );

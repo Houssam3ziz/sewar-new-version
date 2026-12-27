@@ -6,6 +6,7 @@ import Footer from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
 import MainProvider from "@/providers/MainProvider";
 import { getStoreOrNull } from "@/services/store";
+import { getStorefrontPages } from "@/services/storefront";
 import type { CSSProperties } from "react";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -32,7 +33,10 @@ function isHexColor(value: string | undefined): value is string {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const store = await getStoreOrNull();
+  const [store, pages] = await Promise.all([
+    getStoreOrNull(),
+    getStorefrontPages(),
+  ]);
   const palette = store?.theme?.palette;
   const themeStyles: CSSProperties & Record<`--${string}`, string> = {};
 
@@ -71,7 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <MainProvider>
           <NavBar store={store} />
           {children}
-          <Footer store={store} />
+          <Footer store={store} pages={pages} />
         </MainProvider>
       </body>
     </html>

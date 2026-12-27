@@ -51,7 +51,7 @@ export default function OrderingAndNumbering({
           {(value: string | null) => sortLabel(value)}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent alignItemWithTrigger={false} align="end" sideOffset={6} className="w-max min-w-(--anchor-width)">
         <SelectGroup>
           <SelectLabel>ترتيب حسب:</SelectLabel>
           {sortOptions.map((item) => (

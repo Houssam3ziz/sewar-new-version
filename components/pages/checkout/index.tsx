@@ -1,5 +1,6 @@
 "use client";
 
+import Dropdown from "@/components/dropdown";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,7 +12,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ChevronDown,
   CircleAlert,
   CircleCheck,
   Loader2,
@@ -1612,30 +1612,18 @@ function SelectField({
       </label>
       <div className={`relative ${fieldBoxClass(error, disabled && !value)}`}>
         <FieldStatusIcon error={error} valid={valid} />
-        <select
+        <Dropdown
           id={id}
+          variant="bare"
           value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onBlur={onBlur}
+          onChange={onChange}
+          onClose={onBlur}
+          options={options}
+          placeholder={placeholder}
           disabled={disabled}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
           required={required}
-          className={`h-full min-w-0 flex-1 appearance-none truncate bg-transparent pe-6 text-sm outline-none disabled:cursor-not-allowed ${
-            value ? "font-bold text-textprimary" : "font-normal text-secondary"
-          }`}>
-          <option value="">{placeholder}</option>
-          {options.map((option) => (
-            <option value={option.value} key={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden="true"
-          size={18}
-          strokeWidth={1.6}
-          className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-secondary"
+          invalid={Boolean(error)}
+          describedBy={error ? `${id}-error` : undefined}
         />
       </div>
       <FieldMessage id={id} error={error} />

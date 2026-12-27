@@ -1,5 +1,6 @@
 "use client";
 
+import Dropdown from "@/components/dropdown";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import {
@@ -219,25 +220,24 @@ export default function BudgetForm(props: BudgetFormProps) {
                           <label htmlFor={`piece-karat-${piece.key}`} className="text-[11px] text-secondary">
                             عيار {piece.label}:
                           </label>
-                          <select
+                          <Dropdown
                             id={`piece-karat-${piece.key}`}
-                            value={props.pieceKarats[piece.key] ?? ""}
-                            onChange={(event) =>
+                            variant="mini"
+                            value={props.pieceKarats[piece.key] ? String(props.pieceKarats[piece.key]) : "any"}
+                            onChange={(next) =>
                               props.onPieceKaratChange(
                                 piece.key,
-                                event.target.value
-                                  ? (Number(event.target.value) as StorefrontKarat)
-                                  : null,
+                                next && next !== "any" ? (Number(next) as StorefrontKarat) : null,
                               )
                             }
-                            className="h-7 rounded-lg border border-border bg-white px-2 text-[11px] font-bold text-textprimary outline-none focus:border-primary">
-                            <option value="">أي عيار من اللي اخترتهم</option>
-                            {shabkaKarats.map((karat) => (
-                              <option key={karat} value={karat}>
-                                عيار {covertToArabicNumber(karat)} بس
-                              </option>
-                            ))}
-                          </select>
+                            options={[
+                              { value: "any", label: "أي عيار من اللي اخترتهم" },
+                              ...shabkaKarats.map((karat) => ({
+                                value: String(karat),
+                                label: `عيار ${covertToArabicNumber(karat)} بس`,
+                              })),
+                            ]}
+                          />
                         </div>
                       )}
                     </li>

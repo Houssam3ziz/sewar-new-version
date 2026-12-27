@@ -45,7 +45,7 @@ export type OrderPaymentStatus =
   | "refund_pending"
   | "refunded";
 
-/** Flash redirect target (FLASH-STOREFRONT.md §7). Not acted on yet. */
+/** Flash redirect target (FLASH-STOREFRONT.md §7). */
 export interface PaymentAction {
   type: "redirect";
   url: string;
@@ -187,15 +187,43 @@ export interface OrderDetail extends Omit<PlacedOrder, "payment" | "totals" | "a
     gold_subtotal: Money;
     making_subtotal: Money;
     stones_subtotal: Money;
+    /** offer_discount + coupon_discount = discount_total. */
     discount_total: Money;
+    offer_discount?: Money;
+    coupon_discount?: Money;
     shipping_fee: Money;
+    /** Both already included in `total`. */
+    payment_fee?: Money;
+    payment_discount?: Money;
     total: Money;
     credit_applied: Money;
     amount_due: Money;
   };
   can_cancel: boolean;
+  /** Whole-order return (WEB-API §10.6). Null until one is requested. */
+  return?: OrderReturn | null;
+  can_request_return?: boolean;
+  /** Stores the order was split into; a return on a multi-store order needs a `part`. */
+  part_count?: number;
+  coupon_code?: string | null;
   receipt_url: string;
   support_whatsapp: string | null;
+}
+
+export type ReturnReasonCode =
+  | "wrong_size"
+  | "not_as_described"
+  | "damaged"
+  | "changed_mind"
+  | "other";
+
+export interface OrderReturn {
+  status: "requested" | "received" | "inspected" | "approved" | "rejected" | "refunded";
+  status_label: string;
+  requested_at: string;
+  refund_amount: Money | null;
+  refund_method: string | null;
+  rejection_reason: string | null;
 }
 
 export interface OrderDetailResponse extends Envelope {

@@ -81,7 +81,7 @@ export default function GuestAccount({ wishlistEnabled }: { wishlistEnabled: boo
           <section className="flex flex-col gap-4 rounded-[20px] bg-bg p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 className="text-base font-bold text-textprimary">طلبت من غير حساب؟</h2>
-              <p className="mt-1.5 text-xs text-secondary">تقدر تتبع طلبك برقمه اللي جالك في رسالة التأكيد</p>
+              <p className="mt-1.5 text-xs text-secondary">تقدر تتبع طلبك برقم الطلب اللي ظهرلك بعد ما طلبت</p>
             </div>
             <form onSubmit={track} className="flex gap-2.5">
               <label htmlFor="guest-order-number" className="sr-only">رقم الطلب</label>

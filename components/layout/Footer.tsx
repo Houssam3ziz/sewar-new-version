@@ -1,25 +1,61 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { StoreConfig } from "@/interfaces/services/webApi";
+import {
+  BadgeCheck,
+  RefreshCw,
+  ShieldCheck,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
+import type { StoreConfig, TrustBadge } from "@/interfaces/services/webApi";
+import { getStoreTrustBadges } from "@/constants/TrustBar";
 import { getStorefrontCategories } from "@/services/storefront";
+
+const badgeIcons: Record<TrustBadge["icon"], LucideIcon> = {
+  hallmark: BadgeCheck,
+  returns: RefreshCw,
+  shipping: Truck,
+  certificate: BadgeCheck,
+  secure: ShieldCheck,
+};
 
 type FooterLink = { label: string; href: string };
 type FooterColumn = { title: string; links: FooterLink[] };
 
-function getFooterHref(type: string, target: string): string | null {
+/** Footer `route` keys (backend Menus::ROUTES, WEB-API § GET /menus) → app routes. */
+const footerRoutes: Record<string, string> = {
+  home: "/",
+  categories: "/products",
+  products: "/products",
+  karats: "/products",
+  new: "/products?sort=newest",
+  offers: "/products",
+  account: "/account",
+  wishlist: "/account/wishlist",
+  track: "/track",
+};
+
+function getFooterHref(
+  type: string,
+  target: string,
+  store: StoreConfig,
+): string | null {
+  if (!target) return null;
   if (type === "page") return `/pages/${encodeURIComponent(target)}`;
+  if (type === "product") return `/products/${encodeURIComponent(target)}`;
   if (type === "category") {
     const params = new URLSearchParams({ "category[]": target });
     return `/products?${params.toString()}`;
   }
   if (type === "route") {
-    const routes: Record<string, string> = {
-      track: "/track",
-      contact: "/contact-us",
-    };
-    return routes[target] ?? null;
+    if (target === "wishlist" && !store.features?.wishlist) return null;
+    // No contact page is guaranteed (a CMS slug a store may lack): use its WhatsApp / phone.
+    if (target === "contact") return getContactHref(store);
+    return footerRoutes[target] ?? null;
   }
   if (type === "url") {
+    // A site path "/…" (not protocol-relative "//…") or an absolute http(s) URL.
+    if (target.startsWith("/") && !target.startsWith("//")) return target;
     try {
       const url = new URL(target);
       return url.protocol === "https:" || url.protocol === "http:"
@@ -30,6 +66,14 @@ function getFooterHref(type: string, target: string): string | null {
     }
   }
   return null;
+}
+
+function getContactHref(store: StoreConfig): string | null {
+  const { phone, whatsapp } = store.contacts ?? {};
+  if (whatsapp) {
+    return `https://wa.me/${whatsapp.replace(/\D/g, "").replace(/^00/, "")}`;
+  }
+  return phone ? `tel:${phone.replace(/\s/g, "")}` : null;
 }
 
 function isExternalHref(href: string) {
@@ -71,7 +115,7 @@ async function getFooterColumns(store: StoreConfig): Promise<FooterColumn[]> {
       .map((column) => ({
         title: column.title,
         links: column.links.flatMap((link) => {
-          const href = getFooterHref(link.type, link.target);
+          const href = getFooterHref(link.type, link.target, store);
           return href ? [{ label: link.label, href }] : [];
         }),
       }))
@@ -136,6 +180,7 @@ export default async function Footer({
       )
     : [];
   const paymentLabels = store?.payment_labels ?? [];
+  const trustBadges = getStoreTrustBadges(store);
   const socialLabels: Record<string, string> = {
     facebook: "FB",
     instagram: "IG",
@@ -199,6 +244,27 @@ export default async function Footer({
           </div>
         ))}
       </div>
+      {trustBadges.length > 0 && (
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 border-b border-b-white/12 py-5">
+          {trustBadges.map((badge) => {
+            const Icon = badgeIcons[badge.icon] ?? BadgeCheck;
+
+            return (
+              <li
+                key={badge.key}
+                className="flex items-center gap-1.5 text-[12px] text-secondary sm:text-[13px]">
+                <Icon
+                  aria-hidden="true"
+                  size={16}
+                  strokeWidth={1.7}
+                  className="shrink-0 text-theme"
+                />
+                <span>{badge.label}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <div className="flex flex-col gap-2 py-6 text-[11px] text-secondary sm:flex-row sm:justify-between sm:py-8 sm:text-[12.5px] lg:py-10">
         <p>
           © {new Date().getFullYear()} {store?.name || "سِوار"} — جميع الحقوق

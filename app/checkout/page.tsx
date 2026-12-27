@@ -1,11 +1,21 @@
 import Checkout from "@/components/pages/checkout";
-import { getStoreOrNull } from "@/services/store";
+import { getStoreBranchesOrNull, getStoreOrNull } from "@/services/store";
 
 export default async function CheckoutPage() {
-  const store = await getStoreOrNull();
+  const [store, branches] = await Promise.all([
+    getStoreOrNull(),
+    getStoreBranchesOrNull(),
+  ]);
+  const pickupNotices = (branches ?? []).flatMap((branch) =>
+    (branch.pickup_notices ?? []).map((notice) => ({
+      ...notice,
+      store_id: branch.id,
+    })),
+  );
   return (
     <Checkout
       guestCheckoutEnabled={store?.features?.guest_checkout === true}
+      pickupNotices={pickupNotices}
     />
   );
 }
